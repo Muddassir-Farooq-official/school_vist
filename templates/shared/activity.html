@@ -1,0 +1,132 @@
+{% extends "admin/_base.html" %}
+{% from "_icons.html" import nav_icon %}
+{% block allowed_roles %}ADMIN,PRINCIPAL{% endblock %}
+{% block title %}Activity log{% endblock %}
+{% block page_title %}Activity log{% endblock %}
+{% block page_subtitle %}<div class="content-subtitle">Everything done in the system: who did it (administrator, staff, student, parent or the system itself), what, when and from where.</div>{% endblock %}
+
+{% block content %}
+<div class="portal-tabs" role="tablist" data-auto-tabs>
+  <button class="portal-tab active" data-tab="activity" role="tab">{{ nav_icon("file") }}<span>Activity</span></button>
+  <button class="portal-tab" data-tab="security" role="tab">{{ nav_icon("shield") }}<span>Security</span></button>
+  {% if portal == "admin" %}<button class="portal-tab" data-tab="money" role="tab">{{ nav_icon("fees") }}<span>Money changes</span> <span class="ss-count" id="mr-count"></span></button>{% endif %}
+</div>
+
+<div class="dash" id="activity-page" data-tab-panel="activity">
+  <section class="panel dash-panel" aria-labelledby="al-filter-h">
+    <div class="dash-panel-head"><h2 id="al-filter-h">Find activity</h2>
+      <button type="button" class="role-btn small-btn secondary-btn" id="al-export" hidden>Download CSV</button></div>
+    <div class="al-chips" role="group" aria-label="Quick filters">
+      <button type="button" class="chip-btn" data-quick="today">Today</button>
+      <button type="button" class="chip-btn" data-quick="week">Last 7 days</button>
+      <button type="button" class="chip-btn" data-quick="logins">Sign-ins</button>
+      <button type="button" class="chip-btn" data-quick="money">Money</button>
+      <button type="button" class="chip-btn" data-quick="viewas">View as</button>
+      <button type="button" class="chip-btn" data-quick="clear">Clear filters</button>
+    </div>
+    <form class="al-filters" id="al-form">
+      <label class="al-q">Search<input id="al-q" class="text-input" type="search" placeholder="Username, action, record or record ID" /></label>
+      <label>Done by<select id="al-kind" class="select-input">
+        <option value="">Anyone</option><option value="admin">Administrators</option><option value="staff">Staff</option>
+        <option value="student">Students</option><option value="parent">Parents</option><option value="system">The system</option></select></label>
+      <label>Area<select id="al-action" class="select-input"><option value="">All areas</option></select></label>
+      <label>Record<select id="al-entity" class="select-input"><option value="">All records</option></select></label>
+      <label>From<input id="al-from" class="text-input" type="date" /></label>
+      <label>To<input id="al-to" class="text-input" type="date" /></label>
+      <button type="submit" class="role-btn">Show</button>
+    </form>
+    <p class="al-person" id="al-person" hidden></p>
+  </section>
+
+  <section class="panel dash-panel" aria-labelledby="al-list-h">
+    <div class="dash-panel-head"><h2 id="al-list-h">Activity</h2><small class="al-count" id="al-count"></small></div>
+    <ol class="al-list" id="al-list" aria-live="polite"><li class="skeleton-line"></li><li class="skeleton-line"></li></ol>
+    <p class="empty-state" id="al-empty" hidden>No activity matches these filters.</p>
+    <div class="pager">
+      <button type="button" class="page-btn" id="al-prev">&larr; Newer</button>
+      <span class="page-info" id="al-page"></span>
+      <button type="button" class="page-btn" id="al-next">Older &rarr;</button>
+    </div>
+  </section>
+</div>
+
+<div class="dash" data-tab-panel="security" hidden>
+  <section class="panel dash-panel" aria-labelledby="sec-h">
+    <div class="dash-panel-head"><h2 id="sec-h">Security</h2>
+      <label class="sec-days">Period <select id="sec-days" class="select-input"><option value="1">Last 24 hours</option><option value="7" selected>Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select></label></div>
+    <p class="panel-hint">Attempts the system refused or that looked like an attack. Nothing here got through: database queries never run typed text as code, pages show typed text as plain text, and every action checks the person&rsquo;s permission. This list shows who tried, from which network address, and when. Administrators get a notification and an email (Settings &rarr; Email) when attempts pile up.</p>
+    <div class="sec-tiles" id="sec-tiles"></div>
+  </section>
+
+  <section class="panel dash-panel" aria-labelledby="tfa-h">
+    <div class="dash-panel-head"><h2 id="tfa-h">Two-step sign-in for administrators</h2><small class="al-count" id="tfa-state"></small></div>
+    <p class="panel-hint">After their password, administrators type a 6-digit code from an authenticator app on their phone. Someone who lost their phone can be reset here by another administrator; they set it up again at their next sign-in. If no other administrator can, it is reset on the server (<code>scripts/reset_2fa.py</code>). Turn the requirement on or off in Settings &rarr; Sign-in security.</p>
+    <div class="table-scroll"><table class="dash-table"><thead><tr><th>Administrator</th><th>Two-step sign-in</th><th>Last signed in</th><th></th></tr></thead><tbody id="tfa-body"></tbody></table></div>
+  </section>
+
+  <div class="sec-grid">
+    <section class="panel dash-panel" aria-labelledby="sec-ip-h">
+      <div class="dash-panel-head"><h2 id="sec-ip-h">Addresses behind the most attempts</h2></div>
+      <div class="table-scroll"><table class="dash-table"><thead><tr><th>Network address</th><th class="num">Refused / suspicious</th><th class="num">Wrong passwords</th><th>Last seen</th></tr></thead><tbody id="sec-ips"></tbody></table></div>
+      <p class="empty-state" id="sec-ips-empty" hidden>Nothing in this period.</p>
+    </section>
+    <section class="panel dash-panel" aria-labelledby="sec-acc-h">
+      <div class="dash-panel-head"><h2 id="sec-acc-h">Accounts with the most wrong passwords</h2></div>
+      <div class="table-scroll"><table class="dash-table"><thead><tr><th>Username tried</th><th class="num">Wrong</th><th class="num">From addresses</th><th>Last</th></tr></thead><tbody id="sec-accounts"></tbody></table></div>
+      <p class="empty-state" id="sec-accounts-empty" hidden>No wrong passwords in this period.</p>
+    </section>
+  </div>
+
+  <section class="panel dash-panel" aria-labelledby="sec-ev-h">
+    <div class="dash-panel-head"><h2 id="sec-ev-h">Every attempt</h2><small class="al-count" id="sec-count"></small></div>
+    <form class="al-filters" id="sec-form">
+      <label>What<select id="sec-kind" class="select-input"><option value="">Everything</option></select></label>
+      <label>Network address<input id="sec-ip" class="text-input" type="search" placeholder="e.g. 203.0.113.7" /></label>
+      <label class="al-q">Search<input id="sec-q" class="text-input" type="search" placeholder="Username, page or detail" /></label>
+      <button type="submit" class="role-btn">Show</button>
+    </form>
+    <div class="table-scroll"><table class="dash-table sec-table"><thead><tr><th>When</th><th>What</th><th>Who</th><th>Address</th><th>Page</th><th>Detail</th></tr></thead><tbody id="sec-events"></tbody></table></div>
+    <p class="empty-state" id="sec-empty" hidden>No attempts match.</p>
+  </section>
+</div>
+
+{% if portal == "admin" %}
+<div class="dash" data-tab-panel="money" hidden>
+  <section class="panel dash-panel" aria-labelledby="mr-h">
+    <div class="dash-panel-head"><h2 id="mr-h">Money changes to review</h2><small class="al-count" id="mr-summary"></small></div>
+    <p class="panel-hint">Everything that moved money outside a normal fee payment: discounts given, changed or ended; fines waived; payments reversed; due dates moved; payments dated before the day they were entered; refunds; voided entries. Look through each day and tick what you have checked. Every morning you get a notice when yesterday has something to review.</p>
+    <div class="mr-days" id="mr-days" aria-label="Days with changes nobody has checked"></div>
+    <form class="al-filters" id="mr-form">
+      <label>Day<input id="mr-day" class="text-input" type="date" /></label>
+      <label class="mr-only"><input type="checkbox" id="mr-unchecked" /> Only not checked yet</label>
+      <button type="submit" class="role-btn">Show</button>
+    </form>
+    <div class="mr-groups" id="mr-groups"></div>
+    <div class="table-scroll"><table class="dash-table mr-table"><thead><tr>
+      <th class="mr-tick"><input type="checkbox" id="mr-all" aria-label="Select every change not checked yet" /></th>
+      <th>When</th><th>What</th><th>Student</th><th>Details</th><th>By</th><th>Checked</th></tr></thead><tbody id="mr-body"></tbody></table></div>
+    <p class="empty-state" id="mr-empty" hidden>No money changes on this day.</p>
+    <div class="form-actions"><button type="button" class="role-btn" id="mr-mark" disabled>Mark selected as checked</button></div>
+  </section>
+</div>
+{% endif %}
+
+<dialog id="al-dialog" class="modal modal-wide" aria-labelledby="al-d-title">
+  <div class="modal-body">
+    <h2 id="al-d-title">Activity</h2>
+    <dl class="al-meta" id="al-d-meta"></dl>
+    <h3 class="dash-sub-h">What changed</h3>
+    <div class="table-scroll"><table class="dash-table al-diff"><thead><tr><th>Field</th><th>Before</th><th>After</th></tr></thead><tbody id="al-d-diff"></tbody></table></div>
+    <p class="dash-empty" id="al-d-nodiff" hidden>This entry records an event; no stored values changed.</p>
+    <h3 class="dash-sub-h">Other details</h3>
+    <pre class="al-json" id="al-d-extra"></pre>
+    <button type="button" class="modal-close-btn" id="al-d-close">Close</button>
+  </div>
+</dialog>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="/static/js/activity.js"></script>
+<script src="/static/js/activity-security.js"></script>
+{% if portal == "admin" %}<script src="/static/js/money-review.js"></script>{% endif %}
+{% endblock %}

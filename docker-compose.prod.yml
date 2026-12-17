@@ -1,0 +1,115 @@
+# Production stack for the VPS. The database is NOT here: it is the remote
+# Postgres named in the server's .env (the REAL database).
+#
+# One file serves every institute on the server (docs/multi-institute.md). Vertex runs it as it always has, from
+# /opt/vist-lms with its .env, on port 8000. Every other institute runs it as its own project (-p lms-<name>) with
+# --env-file /opt/lms-sites/<name>/compose.env, which sets the LMS_* values below: its own .env (own database, own
+# secrets), its own uploaded files, its own port, and its own Redis (one per project). Without those values every
+# default below is exactly the Vertex set-up.
+#
+# LMS_IMAGE is the version an institute runs (vist-lms:v1.78.0-abc1234, set by scripts/deploy.sh in its compose.env, and
+# for Vertex in /opt/vist-lms/.env), so institutes can run different versions while an update waits for approval
+# (scripts/server/rollout.sh). Without it: vist-lms:latest, as before.
+name: vist-lms
+
+# Each container keeps at most 3 x 10 MB of logs (Docker's default keeps them forever).
+x-logging: &logging
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  redis:
+    <<: *logging
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Runs "alembic upgrade head" against the REAL database, then exits.
+  # scripts/deploy.sh runs it explicitly before restarting the app.
+  migrate:
+    <<: *logging
+    image: ${LMS_IMAGE:-vist-lms:latest}
+    command: ["alembic", "upgrade", "head"]
+    env_file: ${LMS_ENV_FILE:-.env}
+    restart: "no"
+    profiles: ["tools"]
+
+  app:
+    <<: *logging
+    image: ${LMS_IMAGE:-vist-lms:latest}
+    build: .
+    restart: unless-stopped
+    # Same as the image's own command; the number of web workers can be lowered per institute to save memory.
+    command: ["gunicorn", "app.main:app", "--worker-class", "uvicorn.workers.UvicornWorker", "--workers", "${LMS_WEB_WORKERS:-4}",
+              "--bind", "0.0.0.0:8000", "--access-logfile", "-", "--error-logfile", "-"]
+    env_file: ${LMS_ENV_FILE:-.env}
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      # nginx runs on the host. Uvicorn must NOT rewrite the client address from X-Forwarded-For ("*" let any
+      # visitor fake their IP and dodge the login limits - audit SEC-02). The app reads the header itself
+      # (app/core/net.py), trusting only the proxies in TRUSTED_PROXIES and taking the address nginx appended.
+      FORWARDED_ALLOW_IPS: "127.0.0.1"
+    # Only reachable from the VPS itself; nginx exposes it to the internet.
+    ports:
+      - "127.0.0.1:${LMS_PORT:-8000}:8000"
+    volumes:
+      - ${LMS_STORAGE:-./var/storage}:/app/var/storage
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  # Background worker for CSV imports (jobs queue in Redis).
+  worker:
+    <<: *logging
+    image: ${LMS_IMAGE:-vist-lms:latest}
+    restart: unless-stopped
+    command: ["rq", "worker", "--url", "redis://redis:6379/0", "imports"]
+    # The image's own health check asks the web app on port 8000, which this container does not run, so Docker
+    # called it "unhealthy" although it worked. Check what it really needs instead: Redis answers.
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os, redis; redis.Redis.from_url(os.environ['REDIS_URL'], socket_timeout=3).ping()"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+    env_file: ${LMS_ENV_FILE:-.env}
+    environment:
+      REDIS_URL: redis://redis:6379/0
+    volumes:
+      - ${LMS_STORAGE:-./var/storage}:/app/var/storage
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  # SMS sender (audit OPS-03): sends queued SMS (password reset codes, fee reminders, results) every 30 seconds and
+  # queues the daily overdue-fee reminders. Without SMS_PROVIDER_URL in .env messages are only logged, never sent.
+  sms:
+    <<: *logging
+    image: ${LMS_IMAGE:-vist-lms:latest}
+    restart: unless-stopped
+    command: ["python", "scripts/sms_sender.py"]
+    # The image's own health check asks the web app on port 8000, which this container does not run, so Docker
+    # called it "unhealthy" although it worked. Check what it really needs instead: Redis answers.
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os, redis; redis.Redis.from_url(os.environ['REDIS_URL'], socket_timeout=3).ping()"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+    env_file: ${LMS_ENV_FILE:-.env}
+    environment:
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      redis:
+        condition: service_healthy
+
+volumes:
+  redis_data:

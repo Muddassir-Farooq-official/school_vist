@@ -1,0 +1,110 @@
+{% extends "admin/_base.html" %}
+{% from "_icons.html" import nav_icon %}
+{% block allowed_roles %}ADMIN,ACCOUNTS_OFFICER,LIBRARIAN{% endblock %}
+{% block title %}Fines{% endblock %}
+{% block page_title %}Fines{% endblock %}
+{% block page_subtitle %}<div class="content-subtitle">Fines against students and employees — any reason, any source, tracked in one place.</div>{% endblock %}
+
+{% block content %}
+<div class="crs-chips tp-summary" id="fines-summary"></div>
+<section class="panel" id="lf-panel" hidden>
+  <div class="panel-header"><div class="panel-header-left"><div class="panel-icon-badge">{{ nav_icon("fees") }}</div><h2>Late fees building up</h2></div>
+    <button type="button" class="role-btn small-btn" id="lf-post" hidden>Post them as fines now</button></div>
+  <p class="panel-hint" id="lf-summary"></p>
+  <div class="table-scroll"><table class="dash-table"><thead><tr><th>Who</th><th>Fee</th><th class="num">Late fee so far</th><th class="num">Growing by</th><th>Oldest due</th></tr></thead>
+    <tbody id="lf-tbody"></tbody></table></div>
+</section>
+<section class="panel sd-panel">
+  <div class="sd-toolbar">
+    <label class="sd-search">{{ nav_icon("search") }}<input type="search" id="fines-q" placeholder="Search name, roll no. or reason" aria-label="Search fines" /></label>
+    <select id="filter-payer-type" class="select-input" aria-label="Payer">
+      <option value="">Students and staff</option>
+      <option value="STUDENT">Students</option>
+      <option value="EMPLOYEE">Staff</option>
+    </select>
+    <select id="filter-status" class="select-input" aria-label="Status">
+      <option value="">All statuses</option>
+      <option value="PENDING" selected>Unpaid</option>
+      <option value="PAID">Paid</option>
+      <option value="WAIVED">Waived</option>
+    </select>
+    <select id="filter-source" class="select-input" aria-label="Source">
+      <option value="">All sources</option>
+      <option value="LIBRARY">Library</option>
+      <option value="DISCIPLINARY">Disciplinary</option>
+      <option value="ATTENDANCE">Attendance</option>
+      <option value="FEE_LATE_PAYMENT">Late fee payment</option>
+      <option value="GATE">Gate (late arrival)</option>
+      <option value="INVENTORY">Store / inventory</option>
+      <option value="HOSTEL">Hostel charge</option>
+      <option value="OTHER">Other</option>
+    </select>
+    <div class="sd-tools"><button id="open-issue-fine" class="role-btn" type="button">+ Issue a fine</button></div>
+  </div>
+
+  <table class="dash-table" id="fines-table">
+    <thead><tr><th>Payer</th><th class="num">Amount</th><th>Reason</th><th>Source</th><th>Issued</th><th>Status</th><th class="crs-actions"></th></tr></thead>
+    <tbody id="fines-tbody"></tbody>
+  </table>
+  <p class="empty-state" id="fines-empty" hidden>No fines match this filter.</p>
+</section>
+
+<dialog id="issue-fine-modal" class="modal">
+  <div class="modal-body">
+    <h2>Issue a Fine</h2>
+    <form id="issue-fine-form" class="form-grid">
+      <div class="form-field">
+        <label for="fine-payer-type">Payer Type</label>
+        <select id="fine-payer-type" class="select-input" required>
+          <option value="STUDENT">Student</option>
+          <option value="EMPLOYEE">Employee</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label for="fine-payer-search">Search by name / roll no / employee code</label>
+        <input type="text" id="fine-payer-search" class="text-input" autocomplete="off" required />
+        <div id="fine-payer-results" class="search-results-dropdown" hidden></div>
+        <input type="hidden" id="fine-payer-id" />
+      </div>
+      <div class="form-field"><label for="fine-amount">Amount</label><input type="number" id="fine-amount" class="text-input" min="1" step="0.01" required /></div>
+      <div class="form-field">
+        <label for="fine-source">Source</label>
+        <select id="fine-source" class="select-input">
+          <option value="LIBRARY">Library</option>
+          <option value="DISCIPLINARY">Disciplinary</option>
+          <option value="OTHER" selected>Other</option>
+        </select>
+      </div>
+      <div class="form-field two-span"><label for="fine-reason">Reason</label><input type="text" id="fine-reason" class="text-input" maxlength="500" required /></div>
+      <div class="form-actions two-span"><button type="submit" class="role-btn" id="issue-fine-submit">Issue Fine</button></div>
+    </form>
+    <p id="issue-fine-error" class="dash-alert error" hidden></p>
+    <p id="issue-fine-success" class="success-text" hidden></p>
+    <button id="close-issue-fine-modal" class="back-link modal-close-btn" type="button">Close</button>
+  </div>
+</dialog>
+
+<dialog id="resolve-fine-modal" class="modal">
+  <div class="modal-body">
+    <h2 id="resolve-fine-title">Resolve Fine</h2>
+    <p id="resolve-fine-summary" class="panel-hint"></p>
+    <form id="resolve-fine-form" class="form-grid">
+      <div class="form-field" data-paid-only><label for="resolve-fine-method">Paid by</label>
+        <select id="resolve-fine-method" class="select-input"><option value="CASH">Cash</option><option value="BANK_TRANSFER">Bank transfer / deposit</option><option value="CHEQUE">Cheque</option><option value="ONLINE">Online</option></select></div>
+      <div class="form-field" data-paid-only><label for="resolve-fine-paid-on">Paid on</label><input type="date" id="resolve-fine-paid-on" class="text-input" /></div>
+      <div class="form-field two-span" data-paid-only><label for="resolve-fine-reference">Slip / transaction / cheque no. (not needed for cash)</label><input type="text" id="resolve-fine-reference" class="text-input" maxlength="80" /></div>
+      <div class="form-field two-span">
+        <label for="resolve-fine-note">Note (optional)</label>
+        <input type="text" id="resolve-fine-note" class="text-input" maxlength="500" />
+      </div>
+      <div class="form-actions two-span"><button type="submit" class="role-btn" id="resolve-fine-submit">Confirm</button></div>
+    </form>
+    <p id="resolve-fine-error" class="dash-alert error" hidden></p>
+    <button id="close-resolve-fine-modal" class="back-link modal-close-btn" type="button">Cancel</button>
+  </div>
+</dialog>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="/static/js/fines.js"></script>
+{% endblock %}

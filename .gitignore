@@ -1,0 +1,18 @@
+__pycache__/
+*.pyc
+.venv/
+.env
+.env.*
+!.env.example
+.pytest_cache/
+*.egg-info/
+var/storage/
+# the server's local backup copies (root only: app/backups is code)
+/backups/
+.mypy_cache/
+.ruff_cache/
+# Local data
+dump.rdb
+deploy_key*
+# written by the deploy job
+app/build_info.json

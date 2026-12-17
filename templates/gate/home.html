@@ -1,0 +1,36 @@
+{% extends "gate/_base.html" %}
+{% block title %}Visitors{% endblock %}
+{% block page_title %}Visitors{% endblock %}
+{% block page_subtitle %}<div class="content-subtitle">Write every visitor in the log book when they arrive, and mark them out when they leave.</div>{% endblock %}
+
+{% block content %}
+<div id="vg-tiles"></div>
+<section class="sh-card">
+  <div class="sh-card-head"><h2>A visitor arrives</h2></div>
+  <form id="vg-form" class="form-grid two-col" novalidate>
+    <div class="form-field"><label for="vg-cnic">CNIC <small class="field-hint inline">(type it first: a returning visitor's details fill in)</small></label><input id="vg-cnic" class="text-input" inputmode="numeric" maxlength="15" placeholder="35202-1234567-1" autocomplete="off" /></div>
+    <div class="form-field"><label for="vg-name">Name</label><input id="vg-name" class="text-input" maxlength="150" required /></div>
+    <div class="form-field"><label for="vg-phone">Phone</label><input id="vg-phone" class="text-input" inputmode="tel" maxlength="20" /></div>
+    <div class="form-field"><label for="vg-from">Coming from (address / organisation)</label><input id="vg-from" class="text-input" maxlength="150" /></div>
+    <div class="form-field"><label for="vg-purpose">Purpose of visit</label><input id="vg-purpose" class="text-input" maxlength="200" required placeholder="Admission inquiry, meeting, delivery&hellip;" list="vg-purposes" />
+      <datalist id="vg-purposes"><option value="Admission inquiry"><option value="Meeting"><option value="Parent visit"><option value="Fee deposit"><option value="Delivery"><option value="Interview"><option value="Maintenance / repair"></datalist></div>
+    <div class="form-field"><label for="vg-meet">Whom to meet</label><input id="vg-meet" class="text-input" maxlength="150" /></div>
+    <div class="form-field"><label for="vg-vehicle">Vehicle no.</label><input id="vg-vehicle" class="text-input" maxlength="30" /></div>
+    <div class="form-field"><label for="vg-count">People</label><input id="vg-count" class="text-input" type="number" min="1" max="200" value="1" /></div>
+    <div class="form-field"><label for="vg-card">Visitor card no.</label><input id="vg-card" class="text-input" maxlength="20" /></div>
+    <div class="form-field"><label for="vg-note">Note</label><input id="vg-note" class="text-input" maxlength="300" /></div>
+    <p id="vg-hint" class="panel-hint two-span" hidden></p>
+    <p id="vg-error" class="dash-alert error two-span" hidden></p>
+    <div class="form-actions two-span"><button type="submit" class="role-btn" id="vg-save">Write in the log book</button></div>
+  </form>
+</section>
+<section class="sh-card">
+  <div class="sh-card-head"><h2>Inside now</h2></div>
+  <div class="table-scroll"><table class="dash-table"><thead><tr><th>In at</th><th>Visitor</th><th>Purpose / meeting</th><th>Vehicle / card</th><th></th></tr></thead><tbody id="vg-inside"></tbody></table></div>
+  <p class="empty-state" id="vg-inside-empty" hidden>No visitor is inside.</p>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="/static/js/gate-visitors.js"></script>
+{% endblock %}

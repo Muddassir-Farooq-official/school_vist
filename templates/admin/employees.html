@@ -1,0 +1,219 @@
+{% extends "admin/_base.html" %}
+{% from "_icons.html" import nav_icon %}
+{% block title %}Employees{% endblock %}
+{% block page_title %}Employees{% endblock %}
+{% block page_subtitle %}<div class="content-subtitle">Everyone on staff. Open a person to see their record, pay and access, change their photo or update their details.</div>{% endblock %}
+
+{% block content %}
+<div class="portal-tabs" role="tablist">
+  <button class="portal-tab active" data-tab="list" role="tab">{{ nav_icon("employees") }}<span>Employees</span></button>
+  <button class="portal-tab" data-tab="performance" role="tab" data-need="bonus.manage">{{ nav_icon("check-circle") }}<span>Performance</span></button>
+  <button class="portal-tab" data-tab="jobroles" role="tab">{{ nav_icon("settings") }}<span>Job titles</span></button>
+</div>
+
+<!-- ============ EMPLOYEES ============ -->
+<div class="portal-tab-panel" data-tab-panel="list">
+<section class="panel sd-panel">
+  <div class="sd-toolbar">
+    <label class="sd-search">{{ nav_icon("search") }}<input type="search" id="search-input" placeholder="Search name, code, CNIC or phone" aria-label="Search employees" /></label>
+    <select id="status-filter" class="select-input" aria-label="Status">
+      <option value="">All statuses</option>
+      <option value="ACTIVE">Active</option>
+      <option value="ON_LEAVE">On leave</option>
+      <option value="TERMINATED">Left (terminated)</option>
+    </select>
+    <select id="jobrole-filter" class="select-input" aria-label="Job title"><option value="">All job titles</option></select>
+    <div class="sd-tools">
+      <button id="open-add-employee" data-need="employee.create" class="role-btn" type="button">{{ nav_icon("plus") }}<span>Add employee</span></button>
+      <details class="sd-menu">
+        <summary class="role-btn secondary-btn" aria-label="More actions">{{ nav_icon("more") }}<span>More</span></summary>
+        <div class="sd-menu-list" role="menu">
+          <button type="button" role="menuitem" data-incomplete="employees">{{ nav_icon("file") }}<span>Incomplete profiles &amp; reminders&hellip;</span></button>
+          <button id="open-import-employees" data-need="employee.create" type="button" role="menuitem">{{ nav_icon("cloud-upload") }}<span>Import from CSV&hellip;</span></button>
+          <a id="export-employees-link" href="/api/v1/employees/export" download role="menuitem">{{ nav_icon("download") }}<span>Export list (CSV)</span></a>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <div class="sd-table-wrap" id="employees-table-wrap">
+    <table class="dash-table sd-table no-stack" id="employees-table">
+      <thead><tr><th>Employee</th><th>Job title</th><th>Mobile</th><th>Joined</th><th>Status</th><th>Profile</th><th><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody id="employees-tbody"></tbody>
+    </table>
+    <p class="empty-state" id="employees-empty" hidden>No employees match this search.</p>
+  </div>
+
+  <div class="pager" id="pager">
+    <button id="prev-page" class="page-btn" type="button">&larr; Prev</button>
+    <span id="page-info" class="page-info"></span>
+    <button id="next-page" class="page-btn" type="button">Next &rarr;</button>
+  </div>
+</section>
+</div>
+
+<!-- ============ PERFORMANCE ============ -->
+<div class="portal-tab-panel" data-tab-panel="performance" hidden>
+<section class="panel sd-panel">
+  <div class="pf-head">
+    <div>
+      <h2>Staff scorecard</h2>
+      <p class="panel-hint">One score out of 100 for each month, from records already kept: attendance (40), punctuality (25), tasks done on time (25) and
+        complaints against them (10). A part with nothing to measure is left out. It never changes pay; bonuses are your decision.</p>
+    </div>
+    <label class="pf-month-pick">Month<input type="month" id="pf-month" class="text-input" /></label>
+  </div>
+  <div class="pf-summary" id="pf-summary"></div>
+  <div class="sd-table-wrap">
+    <table class="dash-table sd-table pf-table no-stack" id="pf-table">
+      <thead><tr><th class="num">#</th><th>Employee</th><th>Score</th><th>Attendance</th><th>Punctuality</th><th>Tasks</th><th>Conduct</th><th><span class="sr-only">Bonus</span></th></tr></thead>
+      <tbody id="pf-body"></tbody>
+    </table>
+  </div>
+  <p class="empty-state" id="pf-empty" hidden>No staff to score for this month.</p>
+</section>
+</div>
+
+<!-- ============ JOB TITLES ============ -->
+<div class="portal-tab-panel" data-tab-panel="jobroles" hidden>
+<section class="panel sd-panel">
+  <div class="jr-head">
+    <div>
+      <h2>Job titles</h2>
+      <p class="panel-hint">Each job title gives its people one portal and its access, for example "Driver" &rarr; General Staff. Add titles before adding employees.</p>
+    </div>
+  </div>
+  <form id="create-jobrole-form" class="jr-form">
+    <label>Code<input type="text" id="jr-code" class="text-input" placeholder="DRV" required maxlength="30" /></label>
+    <label>Title<input type="text" id="jr-title" class="text-input" placeholder="Driver" required maxlength="100" /></label>
+    <label>Portal and access
+      <select id="jr-default-role" class="select-input" required>
+        <option value="">Select&hellip;</option>
+        <option value="TEACHER">Teacher</option>
+          <option value="ACCOUNTS_OFFICER">Accounts Officer</option>
+          <option value="LIBRARIAN">Librarian</option>
+          <option value="EXAM_CONTROLLER">Exam Controller</option>
+          <option value="HOSTEL_WARDEN">Hostel Warden</option>
+          <option value="SECURITY_GUARD">Security Guard</option>
+          <option value="STAFF">General Staff</option>
+      </select>
+    </label>
+    <button type="submit" class="role-btn" id="create-jobrole-btn" data-need="job_role.manage">{{ nav_icon("plus") }}<span>Add title</span></button>
+  </form>
+  <p id="jobrole-error" class="dash-alert error" hidden></p>
+  <div class="sd-table-wrap">
+    <table class="dash-table sd-table jr-table no-stack" id="jobroles-table">
+      <thead><tr><th>Title</th><th>Code</th><th>Portal and access</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody id="jobroles-tbody"></tbody>
+    </table>
+  </div>
+</section>
+</div>
+
+<dialog id="edit-jobrole-modal" class="modal">
+  <div class="modal-body">
+    <h2>Edit Job Role</h2>
+    <p class="panel-hint" id="edit-jobrole-code-hint"></p>
+    <form id="edit-jobrole-form" class="form-grid">
+      <div class="form-field"><label for="ejr-title">Title</label><input type="text" id="ejr-title" class="text-input" required maxlength="100" /></div>
+      <div class="form-field">
+        <label for="ejr-default-role">System Access Role</label>
+        <select id="ejr-default-role" class="select-input" required>
+          <option value="TEACHER">Teacher</option>
+          <option value="ACCOUNTS_OFFICER">Accounts Officer</option>
+          <option value="LIBRARIAN">Librarian</option>
+          <option value="EXAM_CONTROLLER">Exam Controller</option>
+          <option value="HOSTEL_WARDEN">Hostel Warden</option>
+          <option value="SECURITY_GUARD">Security Guard</option>
+          <option value="STAFF">General Staff</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label for="ejr-active">Status</label>
+        <select id="ejr-active" class="select-input">
+          <option value="true">Active</option>
+          <option value="false">Inactive</option>
+        </select>
+      </div>
+      <div class="form-actions"><button type="submit" class="role-btn" id="edit-jobrole-submit">Save Changes</button></div>
+    </form>
+    <p id="edit-jobrole-error" class="dash-alert error" hidden></p>
+    <p id="edit-jobrole-success" class="success-text" hidden></p>
+    <button id="close-edit-jobrole-modal" class="back-link modal-close-btn" type="button">Close</button>
+  </div>
+</dialog>
+
+{% include "_employee_sheet.html" %}
+{% include "_bonus_dialog.html" %}
+
+<dialog id="import-employees-modal" class="modal">
+  <div class="modal-body">
+    <h2>Import Employees from CSV</h2>
+    <p class="panel-hint">Load existing staff in one go. If ANY row has a problem, nothing is imported and every problem is listed by row number. All imported staff get the same initial password below and must change it at first login. <a href="/api/v1/employees/import-template" download>Download CSV template</a></p>
+    <div class="form-field"><label for="import-emp-file">CSV file</label><input type="file" id="import-emp-file" accept=".csv,text/csv" /></div>
+    <div class="form-field"><label for="import-emp-password">Initial password for these staff (min 10 characters)</label><input type="text" id="import-emp-password" class="text-input" autocomplete="off" /></div>
+    <div class="form-actions"><button id="import-emp-submit" class="role-btn" type="button">Import</button></div>
+    <p id="import-emp-error" class="dash-alert error" hidden></p>
+    <div id="import-emp-errors" class="panel-hint" hidden></div>
+    <p id="import-emp-success" class="success-text" hidden></p>
+    <button id="close-import-employees-modal" class="back-link modal-close-btn" type="button">Close</button>
+  </div>
+</dialog>
+
+<dialog id="add-employee-modal" class="modal modal-wide">
+  <div class="modal-body">
+    <h2>Add Employee</h2>
+    <form id="add-employee-form" class="form-grid two-col">
+      <h3 class="form-section">Personal details</h3>
+      <div class="form-field"><label for="ae-first-name">First Name</label><input type="text" id="ae-first-name" class="text-input" required maxlength="100" /></div>
+      <div class="form-field"><label for="ae-last-name">Last Name</label><input type="text" id="ae-last-name" class="text-input" required maxlength="100" /></div>
+      <div class="form-field"><label for="ae-dob">Date of Birth</label><input type="date" id="ae-dob" class="text-input" required /></div>
+      <div class="form-field">
+        <label for="ae-gender">Gender</label>
+        <select id="ae-gender" class="select-input" required>
+          <option value="">Select&hellip;</option>
+          <option value="Male">Male</option>
+          <option value="Female">Female</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+      <div class="form-field"><label for="ae-cnic">CNIC</label><input type="text" id="ae-cnic" class="text-input" placeholder="12345-1234567-1" required /></div>
+      <div class="form-field"><label for="ae-contact">Contact No.</label><input type="text" id="ae-contact" class="text-input" placeholder="03XXXXXXXXX" required /></div>
+      <h3 class="form-section">Job</h3>
+      <div class="form-field"><label for="ae-hire-date">Hire Date</label><input type="date" id="ae-hire-date" class="text-input" required /></div>
+      <div class="form-field"><label for="ae-department">Department (optional)</label><input type="text" id="ae-department" class="text-input" /></div>
+      <div class="form-field">
+        <label for="ae-job-role">Job Role</label>
+        <select id="ae-job-role" class="select-input" required><option value="">Select&hellip;</option></select>
+      </div>
+      <div class="form-field"><label for="ae-base-salary">Basic salary <small class="field-hint inline">(optional)</small></label><input type="number" id="ae-base-salary" class="text-input" step="0.01" min="0" placeholder="Leave empty if not decided yet" /><small class="field-hint">You can set or correct it later: open the employee, Pay tab.</small></div>
+      <h3 class="form-section">Address</h3>
+      <div class="form-field"><label for="ae-religion">Religion (optional)</label><select id="ae-religion" class="select-input"><option value="">Select&hellip;</option></select></div>
+      <div class="form-field"><label for="ae-province">Province (optional)</label><select id="ae-province" class="select-input"><option value="">Select&hellip;</option></select></div>
+      <div class="form-field"><label for="ae-district">District (optional)</label><select id="ae-district" class="select-input"><option value="">Choose a province first&hellip;</option></select></div>
+      <div class="form-field"><label for="ae-city">City (optional)</label><select id="ae-city" class="select-input"><option value="">Select&hellip;</option></select></div>
+      <div class="form-field two-span"><label for="ae-address">Address (optional)</label><input type="text" id="ae-address" class="text-input" maxlength="255" /></div>
+      <h3 class="form-section">Optional</h3>
+      <div class="form-field"><label for="ae-employment-type">Employment Type</label><select id="ae-employment-type" class="select-input"><option value="">Not set</option><option value="PERMANENT">Permanent</option><option value="CONTRACT">Contract</option><option value="VISITING">Visiting</option><option value="PART_TIME">Part time</option></select></div>
+      <div class="form-field"><label for="ae-email">Email (optional)</label><input type="email" id="ae-email" class="text-input" maxlength="255" /></div>
+      <div class="form-field"><label for="ae-blood-group">Blood Group (optional)</label><select id="ae-blood-group" class="select-input"><option value="">Unknown</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option><option>O+</option><option>O-</option></select></div>
+      <div class="form-field"><label for="ae-marital">Marital Status (optional)</label><select id="ae-marital" class="select-input"><option value="">Not set</option><option>Single</option><option>Married</option><option>Divorced</option><option>Widowed</option></select></div>
+      <div class="form-field"><label for="ae-emergency-name">Emergency Contact Name (optional)</label><input type="text" id="ae-emergency-name" class="text-input" maxlength="150" /></div>
+      <div class="form-field"><label for="ae-emergency-no">Emergency Contact No. (optional)</label><input type="text" id="ae-emergency-no" class="text-input" placeholder="03XXXXXXXXX" /></div>
+      <h3 class="form-section">Login</h3>
+      <div class="form-field two-span"><label for="ae-password">Password (set by admin, min 10 characters)</label><input type="password" id="ae-password" class="text-input" minlength="10" required /></div>
+      <div class="form-actions two-span"><button type="submit" class="role-btn" id="add-employee-submit">Create Employee</button></div>
+    </form>
+    <p id="add-employee-error" class="dash-alert error" hidden></p>
+    <p id="add-employee-success" class="success-text" hidden></p>
+    <button id="close-add-employee-modal" class="back-link modal-close-btn" type="button">Close</button>
+  </div>
+</dialog>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="/static/js/profile-completeness.js"></script>
+<script src="/static/js/records-panel.js"></script>
+<script src="/static/js/employees.js"></script>
+<script src="/static/js/performance.js"></script>
+{% endblock %}

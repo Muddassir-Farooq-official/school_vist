@@ -1,0 +1,228 @@
+{% extends "admin/_base.html" %}
+{% block allowed_roles %}{{ allowed_roles|default("ADMIN") }}{% endblock %}
+{% block title %}Attendance{% endblock %}
+{% block page_title %}Attendance{% endblock %}
+{% block page_subtitle %}<div class="content-subtitle">Classes nobody marked, teachers' correction requests, marking a register yourself, locking a course at the end of term, and holidays or approved leave.</div>{% endblock %}
+
+{% block content %}
+<div class="portal-tabs" role="tablist" data-auto-tabs>
+  <button class="portal-tab active" data-tab="attention" role="tab" aria-selected="true"><span>Needs attention</span> <span class="ss-count" id="att-attn-count"></span></button>
+  <button class="portal-tab" data-tab="corrections" role="tab" aria-selected="false"><span>Correction requests</span> <span class="ss-count" id="att-corr-count"></span></button>
+  {% if not hod_view %}<button class="portal-tab" data-tab="teachers" role="tab" aria-selected="false"><span>Teachers</span> <span class="ss-count" id="att-teach-count"></span></button>{% endif %}
+  {% if not hod_view %}<button class="portal-tab" data-tab="mark" role="tab" aria-selected="false"><span>Mark attendance</span></button>{% endif %}
+  {% if not hod_view %}<button class="portal-tab" data-tab="fines" role="tab" aria-selected="false"><span>Attendance fines</span> <span class="ss-count" id="att-fines-count"></span></button>{% endif %}
+  {% if not hod_view %}<button class="portal-tab" data-tab="lock" role="tab" aria-selected="false"><span>Lock the term</span></button>{% endif %}
+  {% if not hod_view %}<button class="portal-tab" data-tab="holiday" role="tab" aria-selected="false"><span>Holidays</span></button>{% endif %}
+</div>
+
+<div class="portal-tab-panel" data-tab-panel="attention">
+<section class="panel" id="needs-attention-panel">
+  <div class="panel-header">
+    <div class="panel-header-left">
+      <div class="panel-icon-badge">{{ nav_icon("attendance") }}</div>
+      <h2>Needs Attention</h2>
+    </div>
+  </div>
+  <p class="panel-hint">Sessions whose marking window closed with attendance never taken by the teacher. Mark these yourself — a note is required since it's outside the normal window.</p>
+  <p id="needs-attention-cap" class="home-alert" hidden></p>
+  <table class="dash-table" id="needs-attention-table">
+    <thead><tr><th>Date</th><th>Time</th><th>Course</th><th>Teacher</th><th>Room</th><th></th></tr></thead>
+    <tbody id="needs-attention-tbody"></tbody>
+  </table>
+  <p class="empty-state" id="needs-attention-empty" hidden>Nothing needs attention — every session's attendance was taken on time.</p>
+</section>
+</div>
+
+{% if not hod_view %}
+<div class="portal-tab-panel" data-tab-panel="teachers" hidden>
+<section class="panel" id="tc-day-panel">
+  <div class="panel-header"><div class="panel-header-left"><div class="panel-icon-badge">{{ nav_icon("clock") }}</div><h2>Classes and teachers on a day</h2></div></div>
+  <p class="panel-hint">Every class with its teacher's check-in and whether attendance was taken in the marking window. <b>Red</b>: the teacher had checked in but the class was not taken. <b>Amber</b>: the teacher has not checked in or is on leave: give the class to someone free with <b>Find cover</b>.</p>
+  <div class="td-daynav">
+    <button type="button" class="role-btn small-btn" id="tc-prev" aria-label="Previous day">&larr;</button>
+    <input type="date" id="tc-day" class="text-input" aria-label="Day" />
+    <button type="button" class="role-btn small-btn" id="tc-next" aria-label="Next day">&rarr;</button>
+    <button type="button" class="role-btn small-btn" id="tc-today">Today</button>
+  </div>
+  <div class="tc-chips" id="tc-chips"></div>
+  <p class="dash-alert" id="tc-absent" hidden></p>
+  <div class="table-scroll"><table class="dash-table tc-table" id="tc-table">
+    <thead><tr><th>Time</th><th>Class</th><th>Teacher</th><th>Attendance</th><th>Cover</th><th></th></tr></thead>
+    <tbody id="tc-tbody"></tbody>
+  </table></div>
+  <p class="empty-state" id="tc-empty" hidden>No classes on this day.</p>
+</section>
+
+<section class="panel" id="tc-punct-panel">
+  <div class="panel-header"><div class="panel-header-left"><div class="panel-icon-badge">{{ nav_icon("attendance") }}</div><h2>Attendance-taking punctuality</h2></div>
+    <a class="role-btn small-btn" id="tc-csv" href="#">Download (CSV)</a></div>
+  <p class="panel-hint">For classes already due: <b>on time</b> = taken within the marking window; <b>after the window</b> = taken afterwards by the administration or a correction; <b>never taken</b> = still not marked. "Average" is how many minutes after the start the teacher took attendance. A covered class counts for whoever covered it. Click a teacher to see their classes.</p>
+  <div class="ar-form">
+    <label>From<input type="date" id="tc-from" class="text-input" /></label>
+    <label>To<input type="date" id="tc-to" class="text-input" /></label>
+    <div class="att-go"><button type="button" class="role-btn" id="tc-load">Show</button></div>
+  </div>
+  <p class="panel-hint" id="tc-totals"></p>
+  <div class="table-scroll"><table class="dash-table" id="tc-punct-table">
+    <thead><tr><th>Teacher</th><th class="num">Due</th><th class="num">On time</th><th class="num">After window</th><th class="num">Never taken</th><th class="num">On time %</th><th class="num">Average</th><th>Verdict</th></tr></thead>
+    <tbody id="tc-punct-tbody"></tbody>
+  </table></div>
+  <p class="empty-state" id="tc-punct-empty" hidden>No classes were due in this period.</p>
+</section>
+
+<section class="panel" id="tc-covers-panel">
+  <div class="panel-header"><div class="panel-header-left"><div class="panel-icon-badge">{{ nav_icon("employees") }}</div><h2>Class covers and cover pay</h2></div></div>
+  <p class="panel-hint">Cover pay is the absent teacher's day's pay (basic &divide; working days, as payroll works it out) shared by their classes that day. It goes on the substitute's payslip only after the class is held (its attendance was taken), once. You can change it or take the cover back until it is on a payroll. Shown for the report&rsquo;s period and the coming month.</p>
+  <div class="table-scroll"><table class="dash-table" id="tc-covers-table">
+    <thead><tr><th>Date</th><th>Class</th><th>Covered by</th><th class="num">Pay</th><th>Status</th><th>Payroll</th><th></th></tr></thead>
+    <tbody id="tc-covers-tbody"></tbody>
+  </table></div>
+  <p class="empty-state" id="tc-covers-empty" hidden>No covers in this period.</p>
+</section>
+
+<dialog id="tc-dialog" class="modal modal-wide" aria-labelledby="tc-d-title"><div class="modal-body">
+  <h2 id="tc-d-title">Find cover</h2>
+  <p class="cc-meta" id="tc-d-class"></p>
+  <p class="panel-hint">Free at that time and not on leave, best first: teachers, then those who teach this course, same department, already checked in, and fewer classes that day.</p>
+  <div class="table-scroll"><table class="dash-table"><thead><tr><th></th><th>Person</th><th>Why</th></tr></thead><tbody id="tc-d-people"></tbody></table></div>
+  <p class="empty-state" id="tc-d-none" hidden>Nobody is free at that time.</p>
+  <div class="form-field"><label for="tc-d-amount">Cover pay (Rs.)</label><input type="number" id="tc-d-amount" class="text-input small-input" min="0" step="1" inputmode="decimal" />
+    <small class="list-sub" id="tc-d-note"></small></div>
+  <p class="dash-alert error" id="tc-d-error" role="alert" hidden></p>
+  <div class="form-actions"><button type="button" class="role-btn" id="tc-d-save">Give this class</button></div>
+  <button type="button" class="back-link modal-close-btn" id="tc-d-close">Cancel</button>
+</div></dialog>
+</div>
+{% endif %}
+
+<div class="portal-tab-panel" data-tab-panel="corrections" hidden>
+<section class="panel" id="corrections-panel">
+  <div class="panel-header"><div class="panel-header-left"><div class="panel-icon-badge">{{ nav_icon("attendance") }}</div><h2>Teacher Correction Requests</h2></div></div>
+  <p class="panel-hint">Teachers ask here when the marking window has closed. Approving applies the register they proposed.</p>
+  <table class="dash-table">
+    <thead><tr><th>Date</th><th>Course</th><th>Teacher</th><th>Reason</th><th>Register</th><th></th></tr></thead>
+    <tbody id="corrections-tbody"></tbody>
+  </table>
+  <p class="empty-state" id="corrections-empty" hidden>No requests waiting.</p>
+</section>
+</div>
+
+<div class="portal-tab-panel" data-tab-panel="mark" hidden>
+<section class="panel">
+  <div class="panel-header">
+    <div class="panel-header-left">
+      <div class="panel-icon-badge">{{ nav_icon("attendance") }}</div>
+      <h2>Mark Attendance</h2>
+    </div>
+  </div>
+  <p class="panel-hint">Pick the term, then the course, then the class. Classes outside the normal marking window need a note.</p>
+  <div class="ar-form att-pick">
+    <label>Term<select id="term-label-input" class="select-input"><option value="">Select a term…</option></select></label>
+    <label class="att-span3">Course<select id="offering-select" class="select-input" disabled><option value="">Choose a term first</option></select></label>
+  </div>
+
+  <div id="session-picker-area" hidden>
+    <div class="ar-form att-pick">
+      <label class="att-span4">Class<select id="session-select" class="select-input"></select></label>
+    </div>
+    <div id="session-details" class="panel-hint" hidden></div>
+    <div id="window-notice" class="dash-alert" hidden></div>
+
+    <div class="form-actions" id="roster-tools" hidden>
+      <button type="button" class="role-btn small-btn" id="mark-all-present-btn">Mark all present</button>
+      <button type="button" class="role-btn small-btn" id="mark-all-absent-btn">Mark all absent</button>
+    </div>
+    <table class="dash-table" id="roster-table" hidden>
+      <thead><tr><th>Student</th><th>Attendance</th></tr></thead>
+      <tbody id="roster-tbody"></tbody>
+    </table>
+
+    <div class="form-field" id="late-note-field" hidden>
+      <label for="late-note-input">Note (required — this session is outside the normal marking window)</label>
+      <input type="text" id="late-note-input" class="text-input" maxlength="500" placeholder="e.g. Teacher was unwell that day" />
+    </div>
+
+    <div class="form-actions" id="save-actions" hidden>
+      <button type="button" class="role-btn" id="save-attendance-btn">Save Attendance</button>
+      <a class="role-btn" id="register-csv-link" href="#" download hidden>Download register (CSV)</a>
+    </div>
+    <p id="attendance-error" class="dash-alert error" hidden></p>
+    <p id="attendance-success" class="dash-alert" hidden></p>
+  </div>
+</section>
+</div>
+
+{% if not hod_view %}
+<div class="portal-tab-panel" data-tab-panel="fines" hidden>
+<section class="panel" id="af-panel">
+  <div class="panel-header"><div class="panel-header-left"><div class="panel-icon-badge">{{ nav_icon("attendance") }}</div><h2>Charge attendance fines (before final exams)</h2></div></div>
+  <p class="panel-hint">Each subject below the minimum to pass is fined by its band. Check first: nothing is charged until you press Charge. Running it again never charges twice; if a student has fallen into a worse band since, only the difference is charged. Bands and amounts are in Settings &rarr; Attendance.</p>
+  <div class="ar-form">
+    <label>Term<select id="af-term" class="select-input"></select></label>
+    <div class="ar-go"><button type="button" class="role-btn" id="af-check">Check this term</button></div>
+  </div>
+  <div id="af-preview" class="att-lock-box"></div>
+  <div class="form-actions"><button type="button" class="danger-btn" id="af-charge" hidden>Charge</button></div>
+  <p id="af-error" class="dash-alert error" role="alert" hidden></p>
+</section>
+<section class="panel" id="sf-panel">
+  <div class="panel-header"><div class="panel-header-left"><div class="panel-icon-badge">{{ nav_icon("attendance") }}</div><h2>Below the lowest band: decisions, and every fine charged</h2></div></div>
+  <p class="panel-hint">Students below the lowest band are not fined or dropped automatically. Decide for each: allow with a fine (they continue once it is paid), excuse (e.g. medical), or drop from the course. Once a fine is paid or waived, the exam marks decide the result.</p>
+  <div class="ar-form">
+    <label>Term<select id="sf-term" class="select-input"><option value="">Every term</option></select></label>
+    <label>Show<select id="sf-status" class="select-input">
+      <option value="AWAITING_DECISION" selected>Awaiting a decision</option><option value="FINED">Fined</option><option value="ALLOWED_WITH_FINE">Allowed with a fine</option>
+      <option value="EXCUSED">Excused</option><option value="DROPPED">Dropped</option><option value="">Everything</option></select></label>
+  </div>
+  <div class="table-scroll"><table class="dash-table"><thead><tr><th>Roll no.</th><th>Student</th><th>Subject</th><th>Attendance</th><th>Status</th><th>Fine</th><th>Decision</th></tr></thead>
+    <tbody id="sf-body"></tbody></table></div>
+  <p id="sf-error" class="dash-alert error" role="alert" hidden></p>
+</section>
+</div>
+{% endif %}
+
+<div class="portal-tab-panel" data-tab-panel="lock" hidden>
+<section class="panel" id="lock-panel">
+  <div class="panel-header"><div class="panel-header-left"><div class="panel-icon-badge">{{ nav_icon("attendance") }}</div><h2>Lock Attendance (end of term)</h2></div></div>
+  <p class="panel-hint">Locking freezes this course's attendance for good. With fines by band (Settings &rarr; Attendance), it also charges any fine not charged yet and lists anyone below the lowest band for a decision; with the older rule it fines or drops students below the thresholds. It cannot be undone. Every held class must first be marked (Needs Attention) or cancelled.</p>
+  <div id="lock-preview" class="att-lock-box"><p class="empty-state">Choose a term and course on the <a href="#mark" data-goto-tab="mark">Mark attendance</a> tab first; its lock check shows here.</p></div>
+  <div class="form-actions"><button type="button" class="danger-btn" id="lock-attendance-btn" disabled hidden>Lock Attendance</button></div>
+  <p id="lock-error" class="dash-alert error" hidden></p>
+  <p id="lock-success" class="success-text" hidden></p>
+</section>
+</div>
+
+<div class="portal-tab-panel" data-tab-panel="holiday" hidden>
+<section class="panel" id="holiday-panel">
+  <div class="panel-header"><div class="panel-header-left"><div class="panel-icon-badge">{{ nav_icon("attendance") }}</div><h2>Cancel a Whole Day (holiday / strike)</h2></div></div>
+  <p class="panel-hint">Cancels every still-scheduled class on that date. Classes whose attendance was already taken are left alone.</p>
+  <div class="ar-form">
+    <label>Date<input type="date" id="holiday-date" class="text-input" /></label>
+    <label class="att-span2">Reason<input type="text" id="holiday-reason" class="text-input" placeholder="e.g. Independence Day" maxlength="255" /></label>
+    <div class="att-go"><button type="button" class="danger-btn" id="holiday-btn">Cancel this day</button></div>
+  </div>
+  <p id="holiday-error" class="dash-alert error" hidden></p>
+  <p id="holiday-success" class="success-text" hidden></p>
+</section>
+<section class="panel" id="leave-panel">
+  <div class="panel-header"><div class="panel-header-left"><div class="panel-icon-badge">{{ nav_icon("attendance") }}</div><h2>Approved Leave for One Student</h2></div></div>
+  <p class="panel-hint">Medical or other approved leave: the student's classes on these days are marked Leave and are not counted for or against their attendance. Classes they attended stay Present.</p>
+  <div class="ar-form">
+    <label>Roll number<input type="text" id="leave-roll" class="text-input" placeholder="e.g. 26001" maxlength="30" /></label>
+    <label>First day<input type="date" id="leave-from" class="text-input" /></label>
+    <label>Last day<input type="date" id="leave-to" class="text-input" /></label>
+    <label>Reason<input type="text" id="leave-reason" class="text-input" placeholder="e.g. medical certificate no." maxlength="300" /></label>
+    <div class="ar-go"><button type="button" class="role-btn" id="leave-btn">Record leave</button></div>
+  </div>
+  <p id="leave-error" class="dash-alert error" role="alert" hidden></p>
+  <p id="leave-success" class="success-text" role="status" hidden></p>
+</section>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="/static/js/attendance-common.js"></script>
+<script src="/static/js/admin-attendance.js"></script>
+{% if not hod_view %}<script src="/static/js/admin-teachers.js"></script>
+<script src="/static/js/attendance-fines.js"></script>{% endif %}
+{% endblock %}

@@ -1,0 +1,59 @@
+{% extends "admin/_base.html" %}
+{% block allowed_roles %}ADMIN,EXAM_CONTROLLER{% endblock %}
+{% block title %}Datesheets{% endblock %}
+{% block page_title %}Datesheets &amp; Admit Cards{% endblock %}
+{% block page_subtitle %}<div class="content-subtitle">Plan each exam's papers, put teachers on duty, fix clashes, publish, and print admit cards. Students see a datesheet only after it is published.</div>{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="/static/css/exam-duty.css" />{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <div class="panel-header">
+    <div class="panel-header-left"><div class="panel-icon-badge">{{ nav_icon("clock") }}</div><h2>Datesheets</h2></div>
+    <div class="crs-chips" id="ds-summary"></div>
+  </div>
+  <div class="ar-form">
+    <label>Term or session<select id="ds-term" class="select-input term-select" data-sessions="1"><option value="">Select a term&hellip;</option></select></label>
+    <label class="att-span2">Exam name<input id="ds-name" class="text-input" maxlength="80" placeholder="e.g. Mid-term exams" /></label>
+    <label>Marks go into<select id="ds-assess" class="select-input"><option value="">Same name as the exam</option></select></label>
+    <div class="att-go"><button id="ds-create" class="role-btn" type="button">Create datesheet</button></div>
+  </div>
+  <p id="ds-error" class="dash-alert error" hidden></p>
+  <table class="dash-table ds-list"><thead><tr><th>Exam</th><th>Term</th><th>Status</th><th class="crs-actions"></th></tr></thead><tbody id="ds-list"></tbody></table>
+</section>
+
+<section class="panel" id="ds-detail" hidden>
+  <div class="panel-header">
+    <div class="panel-header-left"><div class="panel-icon-badge">{{ nav_icon("exams") }}</div><h2 id="ds-title"></h2> <span id="ds-status"></span></div>
+    <div class="crs-chips" id="ds-detail-summary"></div>
+  </div>
+  <div id="ds-add-box">
+    <h3 class="tt-sub">Add a paper</h3>
+    <div class="ar-form ds-paper-form">
+      <label class="att-span2">Course<select id="pp-offering" class="select-input"></select></label>
+      <label>Date<input id="pp-date" type="date" class="text-input" /></label>
+      <label>Room / hall<input id="pp-room" class="text-input" maxlength="50" placeholder="e.g. Hall A" /></label>
+      <label>Starts<input id="pp-start" type="time" class="text-input" value="09:00" /></label>
+      <label>Ends<input id="pp-end" type="time" class="text-input" value="12:00" /></label>
+      <div class="att-go att-span2"><button id="pp-add" class="role-btn" type="button">Add paper</button></div>
+    </div>
+  </div>
+  <div id="ds-clashes"></div>
+  <table class="dash-table"><thead><tr><th>Date</th><th>Time</th><th>Course</th><th>Room</th><th>On duty</th><th class="crs-actions"></th></tr></thead><tbody id="pp-list"></tbody></table>
+  <div id="dt-box" class="dt-box" hidden></div>
+  <div id="er-box" class="er-box" hidden></div>
+  <div class="ds-foot">
+    <button id="ds-publish" class="role-btn" type="button">Publish datesheet</button>
+    <div class="ds-admit" id="ac-row" hidden>
+      <label class="sd-search">{{ nav_icon("search") }}<input id="ac-roll" placeholder="Roll number for an admit card" aria-label="Roll number" /></label>
+      <button id="ac-print" class="role-btn secondary-btn" type="button">{{ nav_icon("download") }} Admit card</button>
+    </div>
+  </div>
+  <div id="ds-cases"></div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="/static/js/academic-terms.js"></script>
+<script src="/static/js/exam-roll.js"></script>
+<script src="/static/js/datesheets.js"></script>
+{% endblock %}

@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+{% set _lang = ui_lang(request) %}<html lang="{{ _lang }}" dir="{{ 'rtl' if _lang == 'ur' else 'ltr' }}">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1f4d" />
+  <title>Sign in &mdash; {{ brand.short_name }}</title>
+  <link rel="stylesheet" href="/static/css/theme.css" />
+  {% from "_brand.html" import brand_head %}{{ brand_head() }}
+  {% include "_share_meta.html" %}
+  <!-- While the person types, quietly fetch what every portal page needs, so
+       the page they land on appears instantly after sign-in. -->
+  <link rel="prefetch" href="/static/css/dashboard.css" as="style" />
+  <link rel="prefetch" href="/static/js/admin-common.js" as="script" />
+  {% include "_i18n_head.html" %}
+  {% if admission_bot %}<link rel="stylesheet" href="/static/css/admission-chat.css" />{% endif %}
+</head>
+<body class="signin-body{% if signin_new %} signin-v2{% endif %}">
+  <div class="signin">
+    <!-- The institute's side: who we are and what the portal is for (on a phone: a short header). -->
+    <aside class="signin-panel">
+      <div class="signin-brand">
+        <span class="signin-chip{% if brand.has_logo %} has-logo{% endif %}" aria-hidden="true">{% if brand.has_logo %}<img src="{{ brand.logo_url }}" alt="" />{% else %}{{ brand.initials }}{% endif %}</span>
+        <span class="signin-brand-text">
+          <strong>{{ brand.short_name }}</strong>
+          <small>{{ brand.name }}</small>
+        </span>
+      </div>
+
+      <div class="signin-pitch">
+        <h2>Your campus,<br />one sign-in.</h2>
+        <p>Fees and challans, results, attendance, assignments and notices &mdash; for students, parents and staff.</p>
+        <ul class="signin-points">
+          <li><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><span>Pay fees and download challans</span></li>
+          <li><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><span>See results, attendance and timetable</span></li>
+          <li><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><span>Get every notice the moment it is sent</span></li>
+        </ul>
+      </div>
+
+      {% if site_host %}<p class="signin-host">{{ site_host }}</p>{% endif %}
+    </aside>
+
+    <!-- The form. Element ids are what static/js/login.js works with: keep them. -->
+    <main class="signin-main">
+      <section class="signin-card" aria-labelledby="auth-title">
+        <div class="signin-card-top">
+          <h1 id="auth-title">Sign in</h1>
+          {% include "_lang_switch.html" %}
+        </div>
+        <p class="auth-sub">Students use their roll number, staff their employee code, parents their CNIC.</p>
+
+        {% set pc = portal_closure() %}{% if pc.closed %}<p class="signin-closed" role="status"><b>{{ pc.title or "This portal is closed for now" }}.</b>{% if pc.message %} {{ pc.message }}{% endif %} Only administrators can sign in.</p>{% endif %}
+        <form id="login-form" novalidate>
+          {% if signin_new %}
+          <!-- New design (owner console → Designs): who is signing in, so the box asks for the right ID.
+               It only changes the label and the example; the server accepts any username as before. -->
+          <fieldset class="signin-who" id="signin-who">
+            <legend>I am</legend>
+            <label class="signin-who-opt"><input type="radio" name="who" value="student" checked />
+              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></svg><span>Student</span></label>
+            <label class="signin-who-opt"><input type="radio" name="who" value="parent" />
+              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>Parent</span></label>
+            <label class="signin-who-opt"><input type="radio" name="who" value="staff" />
+              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg><span>Staff</span></label>
+          </fieldset>
+          {% endif %}
+          <div class="auth-field">
+            <label for="username" id="username-label">Username</label>
+            <input class="auth-input" type="text" id="username" name="username" autocomplete="username"
+                   autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next"
+                   inputmode="text" aria-describedby="username-error" required autofocus />
+            {% if signin_new %}<p class="signin-who-hint" id="username-hint"></p>{% endif %}
+            <p class="auth-field-error" id="username-error" hidden></p>
+          </div>
+
+          <div class="auth-field">
+            <div class="signin-label-row">
+              <label for="password">Password</label>
+              <a class="signin-forgot" href="/forgot-password">Forgot password?</a>
+            </div>
+            <div class="auth-pw">
+              <input class="auth-input" type="password" id="password" name="password" autocomplete="current-password"
+                     enterkeyhint="go" aria-describedby="password-error" required />
+              <button type="button" class="auth-pw-toggle" id="pw-toggle" aria-controls="password" aria-pressed="false">Show</button>
+            </div>
+            <p class="auth-field-error" id="password-error" hidden></p>
+          </div>
+
+          <p class="auth-error" id="login-error" role="alert" hidden></p>
+
+          <button type="submit" class="auth-submit" id="submit-btn">
+            <span class="auth-spinner" aria-hidden="true"></span>
+            <span id="submit-label">Sign in</span>
+          </button>
+        </form>
+
+        <!-- Two-step sign-in (administrators): shown by login.js after the right password. -->
+        <form id="tfa-code-form" class="tfa-step" novalidate hidden>
+          <p class="auth-sub">Open the authenticator app on your phone and type the 6-digit code for this account.</p>
+          <div class="auth-field">
+            <label for="tfa-code">Code from your authenticator app</label>
+            <input class="auth-input tfa-code" type="text" id="tfa-code" inputmode="numeric" autocomplete="one-time-code"
+                   pattern="[0-9 ]*" maxlength="7" enterkeyhint="go" aria-describedby="tfa-code-error" />
+          </div>
+          <label class="tfa-remember"><input type="checkbox" id="tfa-remember" /> Remember this device for <span class="tfa-days">30</span> days</label>
+          <p class="auth-error" id="tfa-code-error" role="alert" hidden></p>
+          <button type="submit" class="auth-submit" id="tfa-code-btn"><span class="auth-spinner" aria-hidden="true"></span><span>Verify and sign in</span></button>
+          <p class="signin-note">Lost your phone? Ask another administrator to reset your two-step sign-in (Activity &rarr; Security). <button type="button" class="link-btn tfa-back">Use a different account</button></p>
+        </form>
+
+        <form id="tfa-setup-form" class="tfa-step" novalidate hidden>
+          <p class="auth-sub">Your account needs a second step: a code from an authenticator app on your phone. Set it up once:</p>
+          <ol class="tfa-steps">
+            <li>Install <strong>Google Authenticator</strong> or <strong>Microsoft Authenticator</strong> on your phone (free).</li>
+            <li>In the app, tap <strong>+</strong> and scan this code:
+              <div class="tfa-qr" id="tfa-qr" aria-label="QR code for the authenticator app"></div>
+              <details class="tfa-key"><summary>Can't scan? Type this key instead</summary><code id="tfa-key"></code></details></li>
+            <li>Type the 6-digit code the app shows:</li>
+          </ol>
+          <div class="auth-field">
+            <label for="tfa-setup-code">Code from your authenticator app</label>
+            <input class="auth-input tfa-code" type="text" id="tfa-setup-code" inputmode="numeric" autocomplete="one-time-code"
+                   pattern="[0-9 ]*" maxlength="7" enterkeyhint="go" />
+          </div>
+          <label class="tfa-remember"><input type="checkbox" id="tfa-setup-remember" /> Remember this device for <span class="tfa-days">30</span> days</label>
+          <p class="auth-error" id="tfa-setup-error" role="alert" hidden></p>
+          <button type="submit" class="auth-submit" id="tfa-setup-btn"><span class="auth-spinner" aria-hidden="true"></span><span>Turn on and sign in</span></button>
+          <p class="signin-note"><button type="button" class="link-btn tfa-back">Use a different account</button></p>
+        </form>
+
+        <p class="signin-note" id="signin-first-note">First time here? Use the one-time password the office gave you; you will choose your own right after. Forgot it? <a href="/forgot-password">Get a reset code by SMS</a>, or ask the administration office.</p>
+        <p class="signin-foot">&copy; {{ brand.name }}{% if product_name() %} &middot; {{ product_name() }}{% endif %}</p>
+      </section>
+    </main>
+  </div>
+
+  <script src="/static/js/login.js"></script>
+  {% if signin_new %}<script src="/static/js/login-who.js"></script>{% endif %}
+  {% if admission_bot %}{% from "_admission_chat.html" import admission_chat %}{{ admission_chat(admission_bot, "launcher") }}
+  <script src="/static/js/admission-chat.js"></script>{% endif %}
+</body>
+</html>

@@ -1,0 +1,136 @@
+{% extends "faculty/_base.html" %}
+{% from "_icons.html" import nav_icon %}
+{% block title %}Home{% endblock %}
+{% block page_title %}Home{% endblock %}
+
+{% block content %}
+{% set skeleton %}<div class="skeleton-stack" aria-label="Loading"><div class="skeleton-line"></div><div class="skeleton-line short"></div></div>{% endset %}
+<div class="dash{% if home_new %} home-v2{% endif %}" id="faculty-dash" data-home="faculty">
+
+  <section class="dash-hero" aria-labelledby="fh-greet">
+    <div class="dash-hero-text">
+      <h2 id="fh-greet">Welcome</h2>
+      <p><span id="fh-date"></span><span class="dash-chip" id="fh-term" hidden></span></p>
+    </div>
+    <nav class="dash-actions" aria-label="Quick actions">
+      {% if school_mode() %}<a href="/dashboard/faculty/my-class" class="dash-action">{{ nav_icon("attendance") }}<span>Roll call</span></a>
+      {% else %}<a href="{{ attendance_href('faculty') }}" class="dash-action">{{ nav_icon("attendance") }}<span>Attendance</span></a>{% endif %}
+      <a href="/dashboard/faculty/courses" class="dash-action">{{ nav_icon("graduation-cap") }}<span>Lesson plans</span></a>
+      <a href="{{ '/dashboard/faculty/exam-marks' if school_mode() else '/dashboard/faculty/grading' }}" class="dash-action">{{ nav_icon("exams") }}<span>{{ 'Exam marks' if school_mode() else 'Grading' }}</span></a>
+      <a href="/dashboard/faculty/assignments" class="dash-action">{{ nav_icon("file") }}<span>Assignments</span></a>
+      <a href="/api/v1/academics/timetable/weekly.pdf" data-download="timetable.pdf" data-label="PDF" class="dash-action">{{ nav_icon("clock") }}<span>Timetable PDF</span></a>
+    </nav>
+  </section>
+
+  <section class="kpi-row" aria-label="Key numbers">
+    <a class="kpi" href="/dashboard/faculty/timetable" data-tone="blue">
+      <span class="kpi-icon">{{ nav_icon("clock") }}</span>
+      <span class="kpi-label">Classes today</span>
+      <strong class="kpi-value" id="k-today">&mdash;</strong>
+      <span class="kpi-sub" id="k-today-sub">&nbsp;</span>
+    </a>
+    <a class="kpi" href="/dashboard/faculty/courses" data-tone="teal">
+      <span class="kpi-icon">{{ nav_icon("students") }}</span>
+      <span class="kpi-label">My students</span>
+      <strong class="kpi-value" id="k-students">&mdash;</strong>
+      <span class="kpi-sub" id="k-students-sub">&nbsp;</span>
+    </a>
+    <a class="kpi" href="{{ attendance_href('faculty') }}" data-tone="purple">
+      <span class="kpi-icon">{{ nav_icon("attendance") }}</span>
+      <span class="kpi-label">Class attendance</span>
+      <strong class="kpi-value" id="k-att">&mdash;</strong>
+      <span class="kpi-sub" id="k-att-sub">&nbsp;</span>
+    </a>
+    <a class="kpi" href="/dashboard/faculty/courses" data-tone="green">
+      <span class="kpi-icon">{{ nav_icon("check-circle") }}</span>
+      <span class="kpi-label">Topics covered</span>
+      <strong class="kpi-value" id="k-topics">&mdash;</strong>
+      <span class="kpi-sub" id="k-topics-sub">&nbsp;</span>
+    </a>
+    <a class="kpi" href="/dashboard/faculty/assignments" data-tone="orange">
+      <span class="kpi-icon">{{ nav_icon("file") }}</span>
+      <span class="kpi-label">Work to check</span>
+      <strong class="kpi-value" id="k-review">&mdash;</strong>
+      <span class="kpi-sub" id="k-review-sub">&nbsp;</span>
+    </a>
+    <a class="kpi" href="{{ attendance_href('faculty') }}" data-tone="red">
+      <span class="kpi-icon">{{ nav_icon("ban") }}</span>
+      <span class="kpi-label">Classes not marked</span>
+      <strong class="kpi-value" id="k-unmarked">&mdash;</strong>
+      <span class="kpi-sub" id="k-unmarked-sub">&nbsp;</span>
+    </a>
+  </section>
+
+  {% if home_new %}
+  <!-- New home design (owner console → Designs → Home pages: New): a big tile for every page in this person's menu,
+       "Given to you" pages included, with a red count when something waits (static/js/home-tiles.js). -->
+  <section class="home-tiles" id="home-tiles" aria-label="Your pages"></section>
+  {% endif %}
+
+  <div class="dash-grid dash-grid--2-1">
+    <section class="panel dash-panel" aria-labelledby="fh-day-h">
+      <div class="dash-panel-head">
+        <h2 id="fh-day-h">Today</h2>
+        <a href="/dashboard/faculty/timetable" class="view-all-link">Timetable {{ nav_icon("arrow-right") }}</a>
+      </div>
+      <ol class="agenda" id="today-list" aria-live="polite"><li class="agenda-loading">{{ skeleton }}</li></ol>
+      <p class="dash-empty" id="today-empty" hidden>No classes today.</p>
+      <h3 class="dash-sub-h">This week</h3>
+      <div class="week-strip" id="week-strip"></div>
+      <h3 class="dash-sub-h">Next classes</h3>
+      <ol class="agenda agenda--compact" id="next-list"></ol>
+      <p class="dash-empty" id="next-empty" hidden>No more classes scheduled.</p>
+    </section>
+
+    <section class="panel dash-panel" id="dh-attention-panel" aria-labelledby="fh-att-h">
+      <div class="dash-panel-head"><h2 id="fh-att-h">Needs your attention</h2></div>
+      <ul class="attn-list" id="attn-list"><li class="skeleton-line"></li><li class="skeleton-line short"></li></ul>
+      <p class="attn-clear" id="attn-clear" hidden>{{ nav_icon("check-circle") }} All clear. Nothing needs you right now.</p>
+    </section>
+  </div>
+
+  <section class="panel dash-panel" aria-labelledby="fh-courses-h">
+    <div class="dash-panel-head">
+      <h2 id="fh-courses-h">My courses</h2>
+      <a href="/dashboard/faculty/courses" class="view-all-link">Details {{ nav_icon("arrow-right") }}</a>
+    </div>
+    <div class="course-cards" id="course-cards">{{ skeleton }}</div>
+    <p class="dash-empty" id="courses-empty" hidden>You have no courses this term. The office assigns them in Courses.</p>
+  </section>
+
+  <div class="dash-grid dash-grid--3">
+    <section class="panel dash-panel" aria-labelledby="fh-asg-h">
+      <div class="dash-panel-head">
+        <h2 id="fh-asg-h">Assignments</h2>
+        <a href="/dashboard/faculty/assignments" class="view-all-link">All {{ nav_icon("arrow-right") }}</a>
+      </div>
+      <ul class="person-list" id="asg-list"></ul>
+      <p class="dash-empty" id="asg-empty" hidden>No assignments set yet. <a href="/dashboard/faculty/assignments">Set one</a>.</p>
+    </section>
+
+    <section class="panel dash-panel" aria-labelledby="fh-cal-h">
+      <div class="dash-panel-head">
+        <h2 id="fh-cal-h">Coming up</h2>
+        <a href="/dashboard/faculty/calendar" class="view-all-link">Calendar {{ nav_icon("arrow-right") }}</a>
+      </div>
+      <ul class="event-list" id="cal-list"></ul>
+      <p class="dash-empty" id="cal-empty" hidden>Nothing on the calendar for the next two weeks.</p>
+    </section>
+
+    <section class="panel dash-panel" aria-labelledby="fh-ann-h">
+      <div class="dash-panel-head">
+        <h2 id="fh-ann-h">Announcements</h2>
+        <a href="/dashboard/faculty/announcements" class="view-all-link">View all {{ nav_icon("arrow-right") }}</a>
+      </div>
+      <ul class="note-list" id="ann-list"></ul>
+      <p class="dash-empty" id="ann-empty" hidden>No announcements yet.</p>
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="/static/js/dash-common.js"></script>
+<script src="/static/js/faculty-home.js"></script>
+{% if home_new %}<script src="/static/js/home-tiles.js"></script>{% endif %}
+{% endblock %}

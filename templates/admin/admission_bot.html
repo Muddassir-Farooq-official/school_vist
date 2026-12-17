@@ -1,0 +1,353 @@
+{% extends "admin/_base.html" %}
+{% block title %}Admission bot{% endblock %}
+{% block page_title %}Admission bot{% endblock %}
+{% block page_subtitle %}<div class="content-subtitle">A chat that answers admission questions, takes call-back requests and full applications, on the sign-in page and on a link for your website or Facebook. It only uses what you write here and the programs and fees you choose; it never sees student records.</div>{% endblock %}
+
+{% block content %}
+<p class="dash-alert" id="ab-owner" hidden></p>
+
+<div class="ab-layout">
+<div class="ab-main">
+<div class="portal-tabs" role="tablist" data-auto-tabs>
+  <button class="portal-tab active" data-tab="setup" role="tab" aria-selected="true"><span>Set-up &amp; look</span></button>
+  <button class="portal-tab" data-tab="menu" role="tab" aria-selected="false"><span>Menu &amp; answers</span></button>
+  <button class="portal-tab" data-tab="form" role="tab" aria-selected="false"><span>Application form</span></button>
+  <button class="portal-tab" data-tab="public" role="tab" aria-selected="false"><span>Programs &amp; fees</span></button>
+  <button class="portal-tab" data-tab="portal" role="tab" aria-selected="false"><span>Admission portal</span></button>
+  <button class="portal-tab" data-tab="apps" role="tab" aria-selected="false"><span>Applications</span> <b class="tab-count" id="ab-n-apps" hidden></b></button>
+  <button class="portal-tab" data-tab="calls" role="tab" aria-selected="false"><span>Call-backs</span> <b class="tab-count" id="ab-n-calls" hidden></b></button>
+  <button class="portal-tab" data-tab="merit" role="tab" aria-selected="false"><span>Tests &amp; merit</span></button>
+  <button class="portal-tab" data-tab="visits" role="tab" aria-selected="false"><span>Visits</span> <b class="tab-count" id="ab-n-visits" hidden></b></button>
+  <button class="portal-tab" data-tab="live" role="tab" aria-selected="false"><span>Live chat</span> <b class="tab-count" id="ab-n-live" hidden></b></button>
+  <button class="portal-tab" data-tab="unanswered" role="tab" aria-selected="false"><span>Unanswered</span> <b class="tab-count" id="ab-n-un" hidden></b></button>
+  <button class="portal-tab" data-tab="chats" role="tab" aria-selected="false"><span>Chats</span></button>
+  <button class="portal-tab" data-tab="report" role="tab" aria-selected="false"><span>Report</span></button>
+  <button class="portal-tab" data-tab="campaigns" role="tab" aria-selected="false"><span>Campaigns &amp; website</span></button>
+</div>
+
+<section class="panel dash-panel" data-tab-panel="setup">
+  <div class="ab-switches">
+    <label class="check-row"><input type="checkbox" id="ab-enabled" /> <span><b>Bot is on</b><small class="cc-meta">Switch it off at any time; nothing you wrote is lost.</small></span></label>
+    <label class="check-row"><input type="checkbox" id="ab-signin" /> <span><b>On the sign-in page</b><small class="cc-meta">A chat button in the corner for visitors.</small></span></label>
+    <label class="check-row"><input type="checkbox" id="ab-link" /> <span><b>Public link</b><small class="cc-meta">A page you can put on your website, Facebook or prospectus.</small></span></label>
+  </div>
+  <div class="ab-where" id="ab-where" aria-live="polite">
+    <p class="ab-where-line" id="ab-where-signin"></p>
+    <p class="ab-where-line" id="ab-where-link"></p>
+    <p class="ab-where-line is-warn" id="ab-where-blanks" hidden></p>
+    <div class="ab-link-row">
+      <input id="ab-link-url" class="text-input" readonly aria-label="Public link" />
+      <button type="button" class="role-btn secondary" id="ab-link-copy">Copy link</button>
+      <a class="role-btn secondary" id="ab-link-open" href="/admissions-chat" target="_blank" rel="noopener">Open</a>
+    </div>
+  </div>
+  <div class="form-grid two-col">
+    <div class="form-field"><label for="ab-name">Bot's name</label><input id="ab-name" class="text-input" maxlength="60" placeholder="e.g. Admissions assistant" /></div>
+    <div class="form-field"><label for="ab-phone">Admissions office phone</label><input id="ab-phone" class="text-input" maxlength="40" placeholder="e.g. 0992-123456" />
+      <small class="cc-meta">Given when the bot can't answer, and dialled by the call button in the WhatsApp-style chat.</small></div>
+    <div class="form-field"><label for="ab-wa">WhatsApp number</label><input id="ab-wa" class="text-input" maxlength="30" inputmode="tel" placeholder="e.g. 0300-1234567" />
+      <small class="cc-meta">Shows a “Continue on WhatsApp” button that opens a chat with this number, with the applicant's reference already typed. Leave empty for no button.</small></div>
+    <div class="form-field two-span"><label for="ab-greeting">Welcome message</label><textarea id="ab-greeting" class="text-input" rows="2" maxlength="600"></textarea>
+      <small class="cc-meta">Shown above the menu. Leave it empty for the standard one.</small></div>
+    <div class="form-field two-span"><label for="ab-after">After an application is sent</label><textarea id="ab-after" class="text-input" rows="2" maxlength="600" placeholder="e.g. The admissions office will call you within 2 working days."></textarea></div>
+  </div>
+  <h3 class="dash-sub-h">Look</h3>
+  <div class="form-field"><label for="ab-view">Chat style visitors see first</label>
+    <select id="ab-view" class="text-input">
+      <option value="whatsapp">WhatsApp style: bubbles, reply buttons, the form opens as a sheet</option>
+      <option value="easy">Easy mode: very big buttons, number pad, read aloud, اردو labels (for parents)</option>
+      <option value="cards">Form cards: the application form as full cards, quickest for students</option>
+      <option value="classic">Classic: the colours below</option>
+    </select>
+    <small class="cc-meta">Visitors can switch style from the chat's ⋮ menu; their choice is remembered on their phone.</small></div>
+  <div class="ab-themes" id="ab-themes" role="radiogroup" aria-label="Look of the chat"></div>
+  <div class="form-grid two-col">
+    <div class="form-field"><label for="ab-accent">Main colour</label><input id="ab-accent" type="color" class="ab-color" value="#1d4ed8" /></div>
+    <div class="form-field"><label for="ab-launcher">Greeting next to the chat button</label><input id="ab-launcher" class="text-input" maxlength="40" placeholder="Questions about admission?" /></div>
+  </div>
+  <div class="form-actions"><button type="button" class="role-btn" id="ab-save">Save</button></div>
+</section>
+
+<section class="panel dash-panel" data-tab-panel="menu" hidden>
+  <div class="dash-panel-head"><h2>Menu questions and answers</h2><button type="button" class="role-btn" id="ab-add-item">Add a menu question</button></div>
+  <p class="panel-hint">People press the number, tap the button or just type their question. The order here is the number they press; 0 always brings the menu back. After each answer the bot offers next steps (apply, see the fees, ask for a call back), so nobody gets stuck.</p>
+  <ol class="ab-list" id="ab-items"></ol>
+</section>
+
+<section class="panel dash-panel" data-tab-panel="form" hidden>
+  <div class="dash-panel-head"><h2>What "Apply for admission" asks</h2><button type="button" class="role-btn" id="ab-add-field">Add a question</button></div>
+  <p class="panel-hint">Asked one at a time, in this order, with each answer checked (a phone number has 10 to 13 digits, a CNIC 13). Optional questions can be skipped; Off leaves a question out. At the end the applicant sees everything once more, confirms, and gets a reference number.</p>
+  <ol class="ab-list" id="ab-fields"></ol>
+</section>
+
+<section class="panel dash-panel" data-tab-panel="public" hidden>
+  <h2>What the bot may tell people</h2>
+  <p class="panel-hint">Used in "Programs we offer", "Fee structure" and the program question of the application form, straight from the portal, so they are always up to date. Nothing else from the portal is ever used.</p>
+  <div class="form-grid two-col">
+    <div><h3 class="dash-sub-h">Programs</h3>
+      <div class="ab-modes" role="radiogroup" aria-label="Which programs">
+        <label class="check-row"><input type="radio" name="ab-pmode" value="all" /> All active programs</label>
+        <label class="check-row"><input type="radio" name="ab-pmode" value="chosen" /> Only the ones I tick</label>
+      </div>
+      <div class="ab-ticks" id="ab-programs"></div></div>
+    <div><h3 class="dash-sub-h">Fee structures</h3>
+      <div class="ab-modes" role="radiogroup" aria-label="Which fee structures">
+        <label class="check-row"><input type="radio" name="ab-fmode" value="latest" /> The newest term's student fees (each program gets its own list and total)</label>
+        <label class="check-row"><input type="radio" name="ab-fmode" value="chosen" /> Only the ones I tick</label>
+        <label class="check-row"><input type="radio" name="ab-fmode" value="none" /> Don't show fees (people are asked to contact the office)</label>
+      </div>
+      <div class="ab-ticks" id="ab-fees"></div></div>
+  </div>
+  <div class="form-actions"><button type="button" class="role-btn" id="ab-save-public">Save</button></div>
+</section>
+
+<section class="panel dash-panel" data-tab-panel="portal" hidden>
+  <h2>Admission portal</h2>
+  <p class="panel-hint">Turns the bot into a full admission portal: eligibility and merit, a fee calculator with scholarships, applications with a confirmed email,
+    document uploads, the processing fee (JazzCash, Easypaisa or bank, with transaction ID and screenshot), a downloadable receipt, “Check my application”,
+    campus visits and live chat. Applicants are emailed at every step.</p>
+  <p class="dash-alert error" id="pt-email" hidden>Email isn't set up yet. The admission portal emails every applicant, so set up email first in
+    <a href="/dashboard/admin/settings#email">Settings → Email</a>.</p>
+  <label class="check-row ab-big-switch"><input type="checkbox" id="pt-on" /> <span><b>Admission portal is on</b>
+    <small class="cc-meta">Off: the bot is the simple question-and-answer bot. Nothing below is lost when you switch it off.</small></span></label>
+
+  <h3 class="ab-h3">Dates and processing fee</h3>
+  <div class="form-grid three-col">
+    <div class="form-field"><label for="pt-deadline">Last date to apply</label><input id="pt-deadline" class="text-input" type="date" /></div>
+    <div class="form-field"><label for="pt-fee">Processing fee (Rs)</label><input id="pt-fee" class="text-input" type="number" min="0" step="1" inputmode="numeric" />
+      <small class="cc-meta">For every program, unless a program has its own below. 0: no fee.</small></div>
+  </div>
+
+  <h3 class="ab-h3">How applicants pay</h3>
+  <p class="panel-hint">Only the ones you fill in are shown. The applicant then types the transaction ID and uploads a screenshot; you confirm it under Applications.</p>
+  <div class="form-grid three-col">
+    <div class="form-field"><label for="pt-jc-n">JazzCash number</label><input id="pt-jc-n" class="text-input" maxlength="40" inputmode="tel" placeholder="0300-1234567" /></div>
+    <div class="form-field two-span"><label for="pt-jc-t">JazzCash account title</label><input id="pt-jc-t" class="text-input" maxlength="80" /></div>
+    <div class="form-field"><label for="pt-ep-n">Easypaisa number</label><input id="pt-ep-n" class="text-input" maxlength="40" inputmode="tel" placeholder="0345-1234567" /></div>
+    <div class="form-field two-span"><label for="pt-ep-t">Easypaisa account title</label><input id="pt-ep-t" class="text-input" maxlength="80" /></div>
+    <div class="form-field"><label for="pt-bk-b">Bank</label><input id="pt-bk-b" class="text-input" maxlength="80" placeholder="Meezan Bank, Abbottabad branch" /></div>
+    <div class="form-field"><label for="pt-bk-t">Account title</label><input id="pt-bk-t" class="text-input" maxlength="80" /></div>
+    <div class="form-field"><label for="pt-bk-a">Account number</label><input id="pt-bk-a" class="text-input" maxlength="40" /></div>
+    <div class="form-field two-span"><label for="pt-bk-i">IBAN</label><input id="pt-bk-i" class="text-input" maxlength="40" placeholder="PK36MEZN0000000000000000" /></div>
+    <div class="form-field"><label for="pt-ch-days">Bank challan due after (days)</label><input id="pt-ch-days" class="text-input" type="number" min="1" max="60" inputmode="numeric" /></div>
+    <p class="cc-meta two-span">With a bank account here (or under Settings → Institute), applicants can also download a <b>fee challan</b> in the portal's usual format (bank, institute and applicant copies) and pay at any branch. They then send a photo of the stamped copy; you confirm it under Applications.</p>
+  </div>
+
+  <h3 class="ab-h3">Merit and eligibility, per program</h3>
+  <p class="panel-hint">Tick the programs the merit checker covers. Weights are the share of the aggregate (they add up to 100%), e.g. Matric 10, Inter 40, entry test 50.</p>
+  <div class="table-scroll"><table class="dash-table ab-rules"><thead><tr><th>Program</th><th>Min Matric %</th><th>Min Inter %</th><th>Matric weight</th>
+    <th>Inter weight</th><th>Test weight</th><th>Required subjects</th><th>Processing fee</th><th>Seats</th><th>Quota seats</th></tr></thead><tbody id="pt-rules"></tbody></table></div>
+  <p class="cc-meta">Quota seats like “Sports:4, Disabled:3, Hafiz:3”. Open merit gets the rest. Quota seats nobody qualifies for go back to open merit.</p>
+
+  <h3 class="ab-h3">Scholarships (fee calculator)</h3>
+  <div class="form-grid three-col">
+    <div class="form-field two-span"><label for="pt-sch-merit">Merit scholarships: marks % → discount %</label><input id="pt-sch-merit" class="text-input" placeholder="80:25, 90:50" />
+      <small class="cc-meta">80:25 means 80% marks or more get 25% off.</small></div>
+    <div class="form-field"><label for="pt-sch-hafiz">Hafiz-e-Quran %</label><input id="pt-sch-hafiz" class="text-input" type="number" min="0" max="100" /></div>
+    <div class="form-field"><label for="pt-sch-sib">Sibling studying here %</label><input id="pt-sch-sib" class="text-input" type="number" min="0" max="100" /></div>
+    <div class="form-field"><label for="pt-sch-emp">Parent works here %</label><input id="pt-sch-emp" class="text-input" type="number" min="0" max="100" /></div>
+    <div class="form-field"><label for="pt-sch-on">Discount applies to</label><select id="pt-sch-on" class="select-input"><option value="tuition">Tuition fee only</option><option value="total">The whole first semester</option></select></div>
+    <div class="form-field"><label for="pt-sch-how">More than one applies</label><select id="pt-sch-how" class="select-input"><option value="largest">Only the largest</option><option value="add">Add them up (max 100%)</option></select></div>
+    <div class="form-field two-span"><label for="pt-sch-need">Need-based / orphan support (what the bot says)</label><input id="pt-sch-need" class="text-input" maxlength="300" placeholder="Apply at the accounts office with an income certificate." /></div>
+  </div>
+
+  <h3 class="ab-h3">Documents to upload</h3>
+  <ul class="ab-list" id="pt-docs"></ul>
+  <button type="button" class="role-btn secondary small-btn" id="pt-doc-add">Add a document</button>
+
+  <h3 class="ab-h3">Entry tests and interviews</h3>
+  <label class="check-row"><input type="checkbox" id="pt-tests-on" /> Applicants book a test (and then an interview) in the chat once their fee is confirmed, and get a roll number slip</label>
+  <div class="form-grid three-col">
+    <div class="form-field"><label for="pt-roll">Roll numbers start with</label><input id="pt-roll" class="text-input" maxlength="10" placeholder="T27-" /></div>
+    <div class="form-field"><label for="pt-offer-days">Days to accept a seat</label><input id="pt-offer-days" class="text-input" type="number" min="1" max="30" /></div>
+  </div>
+  <div class="table-scroll"><table class="dash-table ab-slots"><thead><tr><th>What</th><th>Date</th><th>Time</th><th>Venue</th><th>Places</th><th>Program</th><th></th></tr></thead>
+    <tbody id="pt-slots"></tbody></table></div>
+  <button type="button" class="role-btn secondary small-btn" id="pt-slot-add">Add a time</button>
+
+  <h3 class="ab-h3">Live chat with an admission officer</h3>
+  <label class="check-row"><input type="checkbox" id="pt-live-on" /> Visitors can talk to an officer during these hours (you reply in the Live chat tab)</label>
+  <div class="form-grid three-col"><div class="form-field two-span"><span class="field-label">Days</span><div class="ab-days" id="pt-live-days"></div></div>
+    <div class="form-field"><label for="pt-live-from">From – to</label><span class="ab-range"><input id="pt-live-from" class="text-input" type="time" /> – <input id="pt-live-to" class="text-input" type="time" /></span></div></div>
+
+  <h3 class="ab-h3">Campus visits</h3>
+  <label class="check-row"><input type="checkbox" id="pt-vis-on" /> Visitors can book a campus visit or counselling session</label>
+  <div class="form-grid three-col"><div class="form-field two-span"><span class="field-label">Days</span><div class="ab-days" id="pt-vis-days"></div></div>
+    <div class="form-field"><label for="pt-vis-times">Times</label><input id="pt-vis-times" class="text-input" placeholder="10:00, 12:00, 14:00" /></div>
+    <div class="form-field"><label for="pt-vis-per">People per time</label><input id="pt-vis-per" class="text-input" type="number" min="1" max="200" /></div>
+    <div class="form-field"><label for="pt-vis-ahead">Bookable days ahead</label><input id="pt-vis-ahead" class="text-input" type="number" min="1" max="60" /></div></div>
+
+  <p class="dash-alert error" id="pt-error" hidden></p>
+  <div class="form-actions sticky-actions"><button type="button" class="role-btn" id="pt-save">Save the admission portal</button></div>
+</section>
+
+<section class="panel dash-panel" data-tab-panel="merit" hidden>
+  <h2>Entry tests and interviews</h2>
+  <p class="panel-hint">Who booked each time. Type scores (like 65/100 or 65%) or results and save: each applicant is emailed their result.</p>
+  <div class="ab-exam"><ul class="ab-list" id="mt-slots"></ul>
+    <div id="mt-people" hidden><h3 id="mt-slot-title"></h3>
+      <div class="table-scroll"><table class="dash-table"><thead><tr><th>Roll no</th><th>Name</th><th>Program</th><th id="mt-col">Score</th></tr></thead><tbody id="mt-rows"></tbody></table></div>
+      <div class="form-actions"><button type="button" class="role-btn" id="mt-save">Save results</button></div></div></div>
+  <p class="empty-state" id="mt-empty" hidden>No test or interview times yet. Add them under Admission portal → Entry tests and interviews.</p>
+
+  <h2 class="ab-h3">Merit lists</h2>
+  <div class="ab-filters"><select id="ml-program" class="select-input" aria-label="Program"></select></div>
+  <div id="ml-body"></div>
+</section>
+
+<section class="panel dash-panel" data-tab-panel="visits" hidden>
+  <div class="dash-panel-head"><h2>Campus visits</h2>
+    <span class="ab-filters"><select id="vs-when" class="select-input" aria-label="Which visits"><option value="upcoming">Upcoming</option><option value="past">Past</option></select></span></div>
+  <div class="table-scroll"><table class="dash-table"><thead><tr><th>When</th><th>Name</th><th>Phone</th><th>Email</th><th>Status</th><th>Notes</th></tr></thead>
+    <tbody id="vs-rows"></tbody></table></div>
+  <p class="empty-state" id="vs-empty" hidden>No visits booked.</p>
+</section>
+
+<section class="panel dash-panel" data-tab-panel="live" hidden>
+  <h2>Live chat</h2>
+  <p class="panel-hint" id="lv-hint">Visitors who asked to talk to an admission officer. New messages appear by themselves.</p>
+  <div class="ab-live"><ul class="ab-list" id="lv-list"></ul>
+    <div class="ab-live-chat" id="lv-chat" hidden>
+      <div class="dash-panel-head"><h3 id="lv-who"></h3><button type="button" class="role-btn secondary small-btn" id="lv-end">End chat</button></div>
+      <div class="ab-chat" id="lv-log" aria-live="polite"></div>
+      <form class="ab-chat-input" id="lv-form"><input id="lv-text" class="text-input" maxlength="1000" placeholder="Type your reply…" aria-label="Reply" autocomplete="off" />
+        <button type="submit" class="role-btn">Send</button></form>
+    </div></div>
+  <p class="empty-state" id="lv-empty" hidden>No one is waiting.</p>
+</section>
+
+<section class="panel dash-panel" data-tab-panel="apps" hidden>
+  <div class="dash-panel-head"><h2>Applications</h2>
+    <span class="ab-filters"><select id="ab-app-status" class="select-input" aria-label="Status"><option value="">All</option></select>
+      <select id="ab-app-pay" class="select-input" aria-label="Payment"><option value="">Any payment</option><option value="SUBMITTED">Payment to confirm</option>
+        <option value="DUE">Not paid</option><option value="PAID">Paid</option><option value="REJECTED">Not confirmed</option></select>
+      <input id="ab-app-q" class="text-input" type="search" placeholder="Name, phone, email, CNIC or reference" aria-label="Search applications" />
+      <a class="role-btn secondary small-btn" id="ab-app-xlsx" href="/api/v1/admission-bot/admin/applications/export.xlsx" download>Download Excel</a></span></div>
+  <div class="table-scroll"><table class="dash-table"><thead><tr><th>Reference</th><th>Name</th><th>Program</th><th>Phone</th><th>Received</th><th>Status</th><th>Fee</th><th>Notes</th></tr></thead>
+    <tbody id="ab-apps"></tbody></table></div>
+  <p class="empty-state" id="ab-apps-empty" hidden>No applications yet.</p>
+</section>
+
+<section class="panel dash-panel" data-tab-panel="calls" hidden>
+  <div class="dash-panel-head"><h2>Call-back requests</h2>
+    <span class="ab-filters"><select id="ab-cb-status" class="select-input" aria-label="Status"><option value="">All</option></select>
+      <a class="role-btn secondary small-btn" id="ab-cb-xlsx" href="/api/v1/admission-bot/admin/callbacks/export.xlsx" download>Download Excel</a></span></div>
+  <div class="table-scroll"><table class="dash-table"><thead><tr><th>Name</th><th>Phone</th><th>Program</th><th>Asked</th><th>Status</th><th>Notes</th></tr></thead>
+    <tbody id="ab-calls"></tbody></table></div>
+  <p class="empty-state" id="ab-calls-empty" hidden>No call-back requests yet.</p>
+</section>
+
+<section class="panel dash-panel" data-tab-panel="unanswered" hidden>
+  <h2>Questions the bot couldn't answer</h2>
+  <p class="panel-hint">Add the common ones to the menu with an answer, so the next person gets it. Mark the rest as done.</p>
+  <ul class="ab-list" id="ab-un"></ul>
+  <p class="empty-state" id="ab-un-empty" hidden>Nothing here. The bot has answered everything so far.</p>
+</section>
+
+<section class="panel dash-panel" data-tab-panel="campaigns" hidden>
+  <h2>Campaigns</h2>
+  <p class="panel-hint">Give each advert its own link and QR code (Facebook, newspaper, banners, school visits), and see which one brings applicants.</p>
+  <div class="table-scroll"><table class="dash-table"><thead><tr><th>Campaign</th><th>Chats</th><th>Applications</th><th>Admitted</th><th>Visits</th><th>Link &amp; QR</th></tr></thead>
+    <tbody id="cp-rows"></tbody></table></div>
+  <form class="ab-inline-form" id="cp-form"><input id="cp-name" class="text-input" maxlength="60" placeholder="New campaign, e.g. Facebook ads" aria-label="Campaign name" />
+    <button type="submit" class="role-btn secondary">Add campaign</button></form>
+  <h3 class="ab-h3">Put the chat on your own website</h3>
+  <p class="panel-hint">Paste this line before &lt;/body&gt; on your website. A chat button appears in the corner (the public link must be on). Chats from it count as “Your website”.</p>
+  <div class="ab-link-row"><input id="cp-embed" class="text-input mono" readonly aria-label="Website code" /><button type="button" class="role-btn secondary" id="cp-embed-copy">Copy code</button></div>
+</section>
+
+<section class="panel dash-panel" data-tab-panel="report" hidden>
+  <p class="panel-hint">Where people stop in the chat, for the chats started between two dates. Each step counts out of everyone who opened the chat; the biggest drop is marked, so you know which step to make easier.</p>
+  <div class="form-grid rp-range">
+    <div class="form-field"><label for="rp-from">From</label><input id="rp-from" type="date" class="text-input" /></div>
+    <div class="form-field"><label for="rp-to">To</label><input id="rp-to" type="date" class="text-input" /></div>
+    <div class="form-field rp-actions"><button type="button" id="rp-show" class="btn btn-primary">Show</button>
+      <a id="rp-xlsx" class="btn btn-secondary" href="#">Download Excel</a></div>
+  </div>
+  <p id="rp-empty" class="dash-empty" hidden>No chats were started in these dates.</p>
+  <ol id="rp-steps" class="rp-steps" aria-label="Drop-off, step by step"></ol>
+  <div id="rp-stopped-wrap" hidden>
+    <h3 class="dash-sub-h">Stopped in the application form, at this question</h3>
+    <table class="dash-table"><thead><tr><th>Question</th><th>Chats</th></tr></thead><tbody id="rp-stopped"></tbody></table>
+  </div>
+</section>
+
+<section class="panel dash-panel" data-tab-panel="chats" hidden>
+  <h2>Recent chats</h2>
+  <p class="panel-hint" id="ab-chats-hint">Chats are kept for 90 days.</p>
+  <div class="ab-chats"><ul class="ab-list" id="ab-chats"></ul><div class="ab-transcript" id="ab-transcript" hidden></div></div>
+  <p class="empty-state" id="ab-chats-empty" hidden>No chats yet.</p>
+</section>
+</div>
+
+<aside class="panel dash-panel ab-try" aria-labelledby="ab-try-h">
+  <div class="dash-panel-head"><h2 id="ab-try-h">Try it</h2><button type="button" class="role-btn small-btn secondary-btn" id="ab-try-restart">Start again</button></div>
+  <p class="cc-meta">Exactly what people see, even while the bot is off. Nothing you do here is saved.</p>
+  <div class="ab-chat" id="ab-try-log" aria-live="polite"></div>
+  <form class="ab-chat-input" id="ab-try-form"><input id="ab-try-text" class="text-input" maxlength="500" placeholder="Type a number or a question…" aria-label="Message" autocomplete="off" />
+    <button type="submit" class="role-btn">Send</button></form>
+</aside>
+</div>
+
+<dialog id="ab-item-modal" class="modal modal-wide" aria-labelledby="ab-item-title"><form class="modal-body" id="ab-item-form" novalidate>
+  <h2 id="ab-item-title">Menu question</h2>
+  <div class="form-grid two-col">
+    <div class="form-field"><label for="ab-item-text">Question (as people see it in the menu)</label><input id="ab-item-text" class="text-input" maxlength="120" /></div>
+    <div class="form-field"><label for="ab-item-kind">Answer</label><select id="ab-item-kind" class="select-input">
+      <option value="text">A written answer</option><option value="programs">Programs (the ones you ticked)</option><option value="fees">Fee structure (the ones you ticked)</option>
+      <option value="apply">Apply for admission (the form)</option><option value="callback">Ask the office to call me</option><option value="link">A link (e.g. prospectus PDF)</option>
+      <optgroup label="Admission portal (when it is on)"><option value="merit">Check eligibility and merit</option><option value="calculator">Fee calculator and scholarships</option>
+      <option value="status">Check my application</option><option value="visit">Book a campus visit</option><option value="human">Talk to an admission officer</option></optgroup></select></div>
+    <div class="form-field two-span" id="ab-item-answer-wrap"><label for="ab-item-answer">Answer</label><textarea id="ab-item-answer" class="text-input" rows="6" maxlength="4000"></textarea></div>
+    <div class="form-field two-span" id="ab-item-url-wrap" hidden><label for="ab-item-url">Link</label><input id="ab-item-url" class="text-input" maxlength="500" inputmode="url" placeholder="https://…" /></div>
+    <label class="check-row"><input type="checkbox" id="ab-item-active" checked /> Shown in the menu</label>
+  </div>
+  <p class="dash-alert error" id="ab-item-error" hidden></p>
+  <div class="form-actions"><button type="submit" class="role-btn">Save</button></div>
+  <button type="button" class="modal-close-btn" data-close>Cancel</button>
+</form></dialog>
+
+<dialog id="ab-field-modal" class="modal" aria-labelledby="ab-field-title"><form class="modal-body" id="ab-field-form" novalidate>
+  <h2 id="ab-field-title">Question</h2>
+  <div class="form-field"><label for="ab-field-label">Name (in the Applications list)</label><input id="ab-field-label" class="text-input" maxlength="80" /></div>
+  <div class="form-field"><label for="ab-field-prompt">What the bot asks</label><input id="ab-field-prompt" class="text-input" maxlength="300" /></div>
+  <div class="form-grid two-col">
+    <div class="form-field"><label for="ab-field-type">Kind of answer</label><select id="ab-field-type" class="select-input">
+      <option value="text">Text</option><option value="phone">Phone number</option><option value="cnic">CNIC / B-form</option><option value="email">Email</option>
+      <option value="marks">Marks</option><option value="number">Number</option><option value="program">A program (the ones you ticked)</option><option value="choice">One of a list</option></select></div>
+    <div class="form-field"><label for="ab-field-rule">Asked</label><select id="ab-field-rule" class="select-input">
+      <option value="required">Required</option><option value="optional">Optional</option><option value="off">Off (not asked)</option></select></div>
+  </div>
+  <div class="form-field" id="ab-field-choices-wrap" hidden><label for="ab-field-choices">Choices, one per line</label><textarea id="ab-field-choices" class="text-input" rows="4"></textarea>
+    <small class="cc-meta">Empty: Matric / O-level, FSc / FA / ICS / ICom / A-level, Bachelor's, Other.</small></div>
+  <p class="dash-alert error" id="ab-field-error" hidden></p>
+  <div class="form-actions"><button type="submit" class="role-btn">Save</button></div>
+  <button type="button" class="modal-close-btn" data-close>Cancel</button>
+</form></dialog>
+
+<dialog id="ab-app-modal" class="modal modal-wide" aria-labelledby="ab-app-title"><div class="modal-body">
+  <h2 id="ab-app-title">Application</h2><p class="cc-meta" id="ab-app-meta"></p>
+  <dl class="ab-answers" id="ab-app-answers"></dl>
+  <div id="ab-app-portal"></div>
+  <div class="form-grid two-col">
+    <div class="form-field"><label for="ab-app-set">Status</label><select id="ab-app-set" class="select-input"></select></div>
+    <div class="form-field two-span"><label for="ab-app-notes">Office notes</label><textarea id="ab-app-notes" class="text-input" rows="3" maxlength="2000"></textarea></div>
+  </div>
+  <div class="form-actions"><button type="button" class="role-btn" id="ab-app-save">Save</button></div>
+  <button type="button" class="modal-close-btn" data-close>Close</button>
+</div></dialog>
+<dialog id="ab-cb-modal" class="modal" aria-labelledby="ab-cb-title"><div class="modal-body">
+  <h2 id="ab-cb-title">Call-back</h2><p class="cc-meta" id="ab-cb-meta"></p>
+  <div class="form-field"><label for="ab-cb-set">Status</label><select id="ab-cb-set" class="select-input"></select></div>
+  <div class="form-field"><label for="ab-cb-notes">Office notes</label><textarea id="ab-cb-notes" class="text-input" rows="4" maxlength="2000" placeholder="e.g. Called on Monday, will visit with documents on Thursday."></textarea></div>
+  <div class="form-actions"><button type="button" class="role-btn" id="ab-cb-save">Save</button></div>
+  <button type="button" class="modal-close-btn" data-close>Close</button>
+</div></dialog>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="/static/js/admission-bot-admin.js"></script>
+<script src="/static/js/admission-portal-admin.js"></script>
+<script src="/static/js/admission-merit-admin.js"></script>
+<script src="/static/js/admission-report-admin.js"></script>
+{% endblock %}

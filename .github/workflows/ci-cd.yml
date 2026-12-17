@@ -1,0 +1,189 @@
+name: CI/CD
+
+# Every push / PR: run checks. Push to main AND checks pass: a deploy to the VPS WAITS for a person to approve it
+# (GitHub Environment "production" with required reviewers - set up once in Settings -> Environments; audit OPS-01).
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:        # lets you press "Run workflow" to redeploy manually
+
+env:
+  PYTHON_VERSION: "3.12"
+  APP_DIR: /opt/vist-lms     # folder on the VPS
+
+jobs:
+  # Every page script uses only names it defines or the browser has: a missing one ("VA is not defined") stops that
+  # page completely in people's browsers (it happened to Videos and Support), so a deploy waits for this check.
+  page-scripts:
+    name: Page scripts (no undefined names)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: No undefined names in static/js
+        run: |
+          npm install --no-save --no-package-lock eslint@9 globals@15 >/dev/null
+          npx eslint -c scripts/eslint.config.mjs --no-config-lookup static/js/*.js
+
+  # Migration checks run once, on their own (fast). The test suite runs as 4 parallel jobs, each with its own
+  # PostgreSQL + Redis, so a push is checked in about a quarter of the time. scripts/ci_shard.py splits the test
+  # files into 4 groups of about equal run time; every file is in exactly one group (checked in the first step).
+  migrations:
+    name: Migrations
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: vist_lms_migcheck
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/vist_lms_migcheck
+      DATABASE_URL_SYNC: postgresql+psycopg://postgres:postgres@localhost:5432/vist_lms_migcheck
+      REDIS_URL: redis://localhost:6379/0
+      JWT_SECRET: ci-test-secret-not-used-anywhere-real-32bytes-minimum
+      COOKIE_SECURE: "false"
+      APP_ENV: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+      - name: Install dependencies
+        run: pip install -e ".[dev]"
+      # --- Migration safety net: these stop a broken migration BEFORE it can touch the real DB ---
+      - name: Exactly one migration head (no forked history)
+        run: |
+          alembic heads
+          test "$(alembic heads | grep -c '(head)')" -eq 1
+      - name: Migrations apply cleanly on a blank database
+        run: |
+          PGPASSWORD=postgres psql -h localhost -U postgres -d vist_lms_migcheck -c 'CREATE EXTENSION IF NOT EXISTS pg_trgm;'
+          alembic upgrade head
+      - name: Models match migrations
+        run: alembic check
+
+  test:
+    name: Tests (group ${{ matrix.group }} of 4)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false            # let every group finish, so one push shows every failure
+      matrix:
+        group: [1, 2, 3, 4]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: vist_lms_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/vist_lms_test
+      DATABASE_URL_SYNC: postgresql+psycopg://postgres:postgres@localhost:5432/vist_lms_test
+      REDIS_URL: redis://localhost:6379/0
+      JWT_SECRET: ci-test-secret-not-used-anywhere-real-32bytes-minimum
+      COOKIE_SECURE: "false"
+      APP_ENV: test
+      DEBUG: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+      - name: Install dependencies
+        run: pip install -e ".[dev]"
+      - name: Create pg_trgm extension
+        run: |
+          PGPASSWORD=postgres psql -h localhost -U postgres -d vist_lms_test \
+            -c 'CREATE EXTENSION IF NOT EXISTS pg_trgm;'
+      - name: Every test file is in exactly one group
+        run: python scripts/ci_shard.py --check 4
+      - name: Run this group's tests
+        run: pytest -q -p no:cacheprovider $(python scripts/ci_shard.py ${{ matrix.group }} 4)
+
+  secrets:
+    name: No secrets in the repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - run: python scripts/check_no_secrets.py
+
+  lint:
+    name: Lint (ruff)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+      - run: pip install "ruff>=0.6.0"
+      # Rules in pyproject.toml: syntax errors, undefined names, duplicate definitions.
+      - run: ruff check .
+
+  # A pull request that changes what people see (app/, static/, templates/) must add a NEW version at the top of
+  # app/releases.json. The version number is what makes every institute show "A new version is here", tells each
+  # institute's administrators their portal was updated, and shows the owner console what an update contains: without
+  # a new number all of these stay silent and every institute looks unchanged. Put [no release] in the pull request's
+  # title for a change nobody will notice (tests only, comments, a server script).
+  release-notes:
+    name: Release notes for changes people will notice
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: A new version at the top of app/releases.json
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: python3 scripts/ci_release_notes.py "$BASE"
+
+  typecheck:
+    name: Type check (mypy, report only)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+      - run: pip install -e ".[dev]"
+      # The code base predates strict typing; this reports the count without failing the run.
+      - run: |
+          mypy app/ > mypy.txt 2>&1 || true
+          tail -n 1 mypy.txt
+          echo "::notice::mypy: $(tail -n 1 mypy.txt)"
+
+  # No deploy yet: school_vist runs its checks only. A deploy job (own containers and databases) is added when
+  # there is a school to run it for.

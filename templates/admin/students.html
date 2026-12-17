@@ -1,0 +1,179 @@
+{% extends "admin/_base.html" %}
+{% block title %}Students{% endblock %}
+{% block page_title %}Students{% endblock %}
+
+{% block page_subtitle %}<div class="content-subtitle">Every student on record. Open one to see their details, guardians and courses, change their photo or update their record.</div>{% endblock %}
+
+{% block content %}
+{% from "_icons.html" import nav_icon %}
+<section class="panel sd-panel">
+  <div class="sd-toolbar">
+    <label class="sd-search">{{ nav_icon("search") }}<input type="search" id="search-input" placeholder="Search name, roll no, Reg No, CNIC or phone" aria-label="Search students" /></label>
+    <select id="status-filter" class="select-input" aria-label="Status">
+      <option value="">All statuses</option>
+      <option value="ACTIVE">Active</option>
+      <option value="SUSPENDED">Suspended</option>
+      <option value="GRADUATED">Graduated</option>
+      <option value="DROPPED">Left</option>
+    </select>
+    <select id="program-filter" class="select-input" aria-label="Program"><option value="">All programs</option></select>
+    <select id="semester-filter" class="select-input" aria-label="Semester"><option value="">All semesters</option>
+      {% for n in range(1, 13) %}<option value="{{ n }}">Semester {{ n }}</option>{% endfor %}</select>
+    <input type="text" id="section-filter" class="text-input small-input" maxlength="30" placeholder="Section" aria-label="Section" style="max-width:110px" />
+    <div class="sd-tools">
+      <button id="open-add-student" data-need="student.create" class="role-btn" type="button">{{ nav_icon("plus") }}<span>Add student</span></button>
+      <details class="sd-menu">
+        <summary class="role-btn secondary-btn" aria-label="More actions">{{ nav_icon("more") }}<span>More</span></summary>
+        <div class="sd-menu-list" role="menu">
+          <button type="button" role="menuitem" data-incomplete="students">{{ nav_icon("file") }}<span>Incomplete profiles &amp; reminders&hellip;</span></button>
+          <button id="open-advance-semester" data-need="student.update" type="button" role="menuitem">{{ nav_icon("graduation-cap") }}<span>Advance semester&hellip;</span></button>
+          <a id="export-students-link" href="/api/v1/students/export" download role="menuitem">{{ nav_icon("download") }}<span>Export list (CSV)</span></a>
+          <button id="print-cards" type="button" role="menuitem">{{ nav_icon("printer") }}<span>Print ID cards (this page)</span></button>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <p class="panel-hint" id="students-count" aria-live="polite"></p>
+  <div class="sd-table-wrap" id="students-table-wrap">
+    <table class="dash-table sd-table no-stack" id="students-table">
+      <thead><tr><th>Student</th><th>Program</th><th>Mobile</th><th>Session</th><th>Status</th><th>Profile</th><th><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody id="students-tbody"></tbody>
+    </table>
+    <p class="empty-state" id="students-empty" hidden>No students match this search.</p>
+  </div>
+
+  <div class="pager" id="pager">
+    <button id="prev-page" class="page-btn" type="button">&larr; Prev</button>
+    <span id="page-info" class="page-info"></span>
+    <button id="next-page" class="page-btn" type="button">Next &rarr;</button>
+  </div>
+</section>
+
+{% with editable = True %}{% include "_student_sheet.html" %}{% endwith %}
+
+<dialog id="identity-modal" class="modal">
+  <form id="identity-form" class="form-grid" novalidate>
+    <h2>Correct CNIC / guardian details</h2>
+    <p class="panel-hint">Only for mistakes made when the details were typed. Change only what is wrong. A new guardian CNIC means a different person: the old guardian's parent-portal access to this student is removed. Every correction is recorded with its reason.</p>
+    <label>Student CNIC<input id="id-cnic" class="text-input" type="text" inputmode="numeric" placeholder="12345-1234567-1" /></label>
+    <label>Guardian name<input id="id-gname" class="text-input" type="text" maxlength="150" /></label>
+    <label>Guardian CNIC<input id="id-gcnic" class="text-input" type="text" inputmode="numeric" placeholder="12345-1234567-1" /></label>
+    <label>Relation<input id="id-grel" class="text-input" type="text" maxlength="50" /></label>
+    <label>Guardian phone (leave empty to keep)<input id="id-gphone" class="text-input" type="tel" /></label>
+    <label>Why is this being corrected? (at least 10 letters)<input id="id-reason" class="text-input" type="text" maxlength="300" required /></label>
+    <p id="identity-error" class="dash-alert error" role="alert" hidden></p>
+    <div class="toolbar"><button type="submit" class="role-btn">Save correction</button><button id="identity-close" type="button" class="back-link modal-close-btn">Cancel</button></div>
+  </form>
+</dialog>
+
+<dialog id="add-student-modal" class="modal modal-wide">
+  <div class="modal-body">
+    <h2>Add Student</h2>
+    <form id="add-student-form" class="form-grid two-col">
+      <h3 class="form-section">Personal details</h3>
+      <div class="form-field"><label for="as-first-name">First Name</label><input type="text" id="as-first-name" class="text-input" required maxlength="100" /></div>
+      <div class="form-field"><label for="as-last-name">Last Name</label><input type="text" id="as-last-name" class="text-input" required maxlength="100" /></div>
+      <div class="form-field"><label for="as-dob">Date of Birth</label><input type="date" id="as-dob" class="text-input" required /></div>
+      <div class="form-field">
+        <label for="as-gender">Gender</label>
+        <select id="as-gender" class="select-input" required>
+          <option value="">Select&hellip;</option>
+          <option value="Male">Male</option>
+          <option value="Female">Female</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+      <div class="form-field"><label for="as-cnic">CNIC</label><input type="text" id="as-cnic" class="text-input" placeholder="12345-1234567-1" required /></div>
+      <div class="form-field"><label for="as-contact">Contact No.</label><input type="text" id="as-contact" class="text-input" placeholder="03XXXXXXXXX" required /></div>
+      <div class="form-field">
+        <label for="as-marital">Marital Status</label>
+        <select id="as-marital" class="select-input" required>
+          <option value="">Select&hellip;</option>
+          <option value="Single">Single</option>
+          <option value="Married">Married</option>
+          <option value="Divorced">Divorced</option>
+          <option value="Widowed">Widowed</option>
+        </select>
+      </div>
+      <div class="form-field"><label for="as-religion">Religion</label><select id="as-religion" class="select-input" required></select></div>
+      <div class="form-field"><label for="as-nationality">Nationality</label><input type="text" id="as-nationality" class="text-input" required maxlength="50" value="Pakistani" /></div>
+
+      <h3 class="form-section">Guardian &amp; emergency contact</h3>
+      <div class="form-field"><label for="as-guardian-name">Guardian Name</label><input type="text" id="as-guardian-name" class="text-input" required maxlength="150" /></div>
+      <div class="form-field"><label for="as-guardian-cnic">Guardian CNIC</label><input type="text" id="as-guardian-cnic" class="text-input" placeholder="12345-1234567-1" required /></div>
+      <div class="form-field"><label for="as-guardian-contact">Guardian Contact</label><input type="text" id="as-guardian-contact" class="text-input" placeholder="03XXXXXXXXX" /></div>
+      <div class="form-field"><label for="as-relation">Relation with Guardian</label><input type="text" id="as-relation" class="text-input" required maxlength="50" value="Father" /></div>
+      <div class="form-field"><label for="as-emergency">Emergency Contact No.</label><input type="text" id="as-emergency" class="text-input" placeholder="03XXXXXXXXX" required /></div>
+
+      <h3 class="form-section">Address</h3>
+      <div class="form-field two-span"><label for="as-address">Present Address</label><input type="text" id="as-address" class="text-input" required maxlength="255" /></div>
+      <div class="form-field"><label for="as-province">Province</label><select id="as-province" class="select-input" required></select></div>
+      <div class="form-field"><label for="as-district">District</label><select id="as-district" class="select-input" required></select></div>
+      <div class="form-field"><label for="as-city">City</label><select id="as-city" class="select-input" required></select></div>
+
+      <h3 class="form-section">Admission</h3>
+      <div class="form-field">
+        <label for="as-program">Program</label>
+        <select id="as-program" class="select-input"><option value="">None</option></select>
+      </div>
+      <div class="form-field"><label for="as-section">Section / Shift</label><input type="text" id="as-section" class="text-input" maxlength="30" placeholder="A, B, Morning, Evening" /></div>
+      <div class="form-field"><label for="as-semester">Starting Semester (defaults to 1)</label><input type="number" id="as-semester" class="text-input" min="1" max="20" placeholder="1" /></div>
+      <div class="form-field"><label for="as-enrollment-date">Enrollment Date</label><input type="date" id="as-enrollment-date" class="text-input" /></div>
+      <div class="form-field"><label for="as-admission-session">Admission Session</label><input type="text" id="as-admission-session" class="text-input" maxlength="50" placeholder="e.g. Fall 2026" /></div>
+      <div class="form-field"><label for="as-admission-category">Admission Category</label><input type="text" id="as-admission-category" class="text-input" maxlength="50" placeholder="e.g. Open Merit" /></div>
+      <div class="form-field"><label for="as-reg-number">University Reg No</label><input type="text" id="as-reg-number" class="text-input" maxlength="40" placeholder="e.g. KMU-2026-0123 (can be added later)" /></div>
+      <h3 class="form-section">Optional</h3>
+      <div class="form-field"><label for="as-email">Email</label><input type="email" id="as-email" class="text-input" maxlength="255" /></div>
+      <div class="form-field"><label for="as-blood-group">Blood Group</label>
+        <select id="as-blood-group" class="select-input"><option value="">Unknown</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option><option>O+</option><option>O-</option></select>
+      </div>
+      <p class="panel-hint two-span">Fields marked <span class="req-star">*</span> are required. An administrator chooses which on
+        <a href="/dashboard/admin/imports#field-rules">Students &rarr; Import &rarr; Field rules</a>.
+        Roll number is generated automatically once the program is known (or assigned later if left blank now) and will also be this student's login username.</p>
+
+      <div class="form-actions two-span">
+        <button type="submit" class="role-btn" id="add-student-submit">Create Student</button>
+      </div>
+    </form>
+    <p id="add-student-error" class="dash-alert error" hidden></p>
+    <p id="add-student-success" class="success-text" hidden></p>
+    <button id="close-add-student-modal" class="back-link modal-close-btn" type="button">Close</button>
+  </div>
+</dialog>
+
+<dialog id="advance-semester-modal" class="modal">
+  <div class="modal-body">
+    <h2>Advance Semester</h2>
+    <p class="panel-hint">Bumps current semester by 1 for eligible active students. Use Preview first: it shows exactly who will be held back and why (courses in progress, failed courses, low CGPA, unpaid fines or fees, final semester). Nothing changes until you press Advance.</p>
+    <div class="form-field">
+      <label for="advance-program-select">Program</label>
+      <select id="advance-program-select" class="select-input">
+        <option value="">All programs</option>
+      </select>
+    </div>
+    <div class="form-field"><label><input type="checkbox" id="advance-skip-open" checked /> Hold back students whose courses are still in progress</label></div>
+    <div class="form-field"><label><input type="checkbox" id="advance-skip-fees" /> Hold back students with overdue fees</label></div>
+    <div class="form-field"><label><input type="checkbox" id="advance-skip-failed" checked /> Hold back students with too many failed courses still to clear</label></div>
+    <div class="form-field"><label><input type="checkbox" id="advance-skip-cgpa" checked /> Hold back students whose CGPA is below the minimum</label></div>
+    <div class="form-field"><label><input type="checkbox" id="advance-skip-fines" checked /> Hold back students with unpaid fines</label></div>
+    <div class="form-actions">
+      <button id="preview-advance-semester-btn" class="role-btn" type="button">Preview</button>
+      <button id="confirm-advance-semester-btn" class="role-btn" type="button">Advance</button>
+    </div>
+    <div id="advance-preview" class="panel-hint" hidden></div>
+    <p id="advance-semester-error" class="dash-alert error" hidden></p>
+    <p id="advance-semester-success" class="success-text" hidden></p>
+    <button id="close-advance-semester-modal" class="back-link modal-close-btn" type="button">Close</button>
+  </div>
+</dialog>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="/static/js/records-panel.js"></script>
+<script src="/static/js/profile-completeness.js"></script>
+<script src="/static/js/student-sheet.js"></script>
+<script src="/static/js/missed-fees.js"></script>
+<script src="/static/js/students.js"></script>
+{% endblock %}

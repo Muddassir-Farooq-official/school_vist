@@ -1,0 +1,245 @@
+{% extends "admin/_base.html" %}
+{% block title %}Settings{% endblock %}
+{% block page_title %}Settings{% endblock %}
+{% block page_subtitle %}<div class="content-subtitle">Your institute's name, logo and details (they appear on every page, document and SMS), its look, the rules the system applies, and your own account.</div>{% endblock %}
+
+{% block content %}
+{% from "_icons.html" import nav_icon %}
+{# Setup pages kept off the menu list (app/main.py, hub=True); the menu's search finds them too. #}
+<section class="st-tools" data-admin-only aria-labelledby="st-tools-h">
+  <h2 id="st-tools-h" class="st-tools-h">More tools</h2>
+  <div class="st-tools-grid">
+    {% for item in nav_items if item.hub %}
+    <a class="st-tool" href="{{ item.href }}">{{ nav_icon(item.icon) }}<span>{{ item.label }}</span></a>
+    {% endfor %}
+  </div>
+</section>
+<label class="st-nav-mobile" for="st-nav-select"><span>Section</span>
+  <select id="st-nav-select" class="select-input" aria-label="Settings section"></select>
+</label>
+<div class="st-layout">
+<nav class="st-nav" id="st-nav" aria-label="Settings sections">
+  <p class="st-nav-head" data-admin-only>Institute</p>
+  <button type="button" class="st-nav-item" data-go="institute" data-admin-only>Profile &amp; contact</button>
+  <button type="button" class="st-nav-item" data-go="look" data-admin-only>Look &amp; documents</button>
+  <button type="button" class="st-nav-item" data-go="email" data-admin-only>Email</button>
+  <p class="st-nav-head" data-admin-only id="st-nav-rules-head" hidden>Rules</p>
+  <div id="st-nav-rules" data-admin-only></div>
+  <p class="st-nav-head">You</p>
+  <button type="button" class="st-nav-item" data-go="account">My account</button>
+</nav>
+<div class="st-main">
+<div class="st-search-row" data-admin-only>
+  <label class="st-search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+    <input id="policy-search" type="search" placeholder="Search rules, e.g. late fee" aria-label="Search rules" /></label>
+</div>
+
+<!-- ============================================================ institute -->
+<div class="st-panel st-grid" data-tab-panel="institute">
+  <section class="panel">
+    <h2>Institute details</h2>
+    <p class="panel-hint">Shown on the sign-in page, the menu, every PDF (challans, receipts, certificates, ID cards, result cards, payslips, admit cards) and in SMS.</p>
+    <form id="pf-form" class="form-grid two-col st-form" novalidate>
+      <div class="form-field two-span"><label for="pf-name">Full name *</label><input id="pf-name" class="text-input" maxlength="200" required data-field="name" /></div>
+      <div class="form-field"><label for="pf-short">Short name * <small>(menu, page titles, SMS)</small></label><input id="pf-short" class="text-input" maxlength="40" required data-field="short_name" /></div>
+      <div class="form-field"><label for="pf-tagline">Motto / tagline</label><input id="pf-tagline" class="text-input" maxlength="200" data-field="tagline" /></div>
+      <div class="form-field two-span"><label for="pf-address">Address</label><input id="pf-address" class="text-input" maxlength="300" data-field="address" placeholder="Street, area" /></div>
+      <div class="form-field"><label for="pf-city">City</label><input id="pf-city" class="text-input" maxlength="80" data-field="city" /></div>
+      <div class="form-field"><label for="pf-phone">Phone</label><input id="pf-phone" class="text-input" maxlength="60" data-field="phone" inputmode="tel" /></div>
+      <div class="form-field"><label for="pf-email">Email</label><input id="pf-email" class="text-input" maxlength="150" data-field="email" type="email" /></div>
+      <div class="form-field"><label for="pf-website">Website</label><input id="pf-website" class="text-input" maxlength="150" data-field="website" placeholder="www.example.edu.pk" /></div>
+      <div class="form-field two-span"><label for="pf-reg">Registration / affiliation no.</label><input id="pf-reg" class="text-input" maxlength="120" data-field="registration_no" placeholder="e.g. Affiliated with … / Reg. No. …" /></div>
+    </form>
+  </section>
+
+  <section class="panel">
+    <h2>Logo</h2>
+    <p class="panel-hint">PNG or JPG, at most 2 MB. A square or wide logo with a transparent background looks best. It is resized automatically.</p>
+    <div class="st-images">
+      <div class="st-image" data-kind="logo">
+        <div class="st-image-box"><img id="img-logo" alt="Logo" /></div>
+        <strong>Logo</strong><small>Pages, PDFs, browser tab</small>
+        <div class="st-image-actions"><label class="role-btn small-btn">Upload<input type="file" accept="image/png,image/jpeg" hidden data-upload="logo" /></label>
+          <button type="button" class="role-btn small-btn secondary-btn" data-remove="logo">Remove</button></div>
+      </div>
+      <div class="st-image" data-kind="logo_dark">
+        <div class="st-image-box dark"><img id="img-logo_dark" alt="Logo for dark backgrounds" /></div>
+        <strong>Logo on dark</strong><small>The menu (optional; a white version)</small>
+        <div class="st-image-actions"><label class="role-btn small-btn">Upload<input type="file" accept="image/png,image/jpeg" hidden data-upload="logo_dark" /></label>
+          <button type="button" class="role-btn small-btn secondary-btn" data-remove="logo_dark">Remove</button></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ============================================================ look and documents -->
+<div class="st-panel st-grid" data-tab-panel="look" hidden>
+  <section class="panel">
+    <h2>Main colour</h2>
+    <p class="panel-hint">Used for the side menu, buttons and links, and headings on PDFs. Pick a ready-made colour (royal blue, royal red, emerald&hellip;) or your own. Leave empty for the standard royal blue.</p>
+    <div class="st-color-row">
+      <input id="pf-color-pick" type="color" value="#1d4ed8" aria-label="Pick a colour" />
+      <input id="pf-color" class="text-input small-input" maxlength="7" data-field="primary_color" form="pf-form" placeholder="#1d4ed8" aria-label="Colour code" />
+      <button type="button" class="role-btn small-btn secondary-btn" id="pf-color-clear">Standard royal blue</button>
+    </div>
+    <div class="st-swatches" id="pf-swatches" aria-label="Suggested colours"></div>
+    <p class="dash-alert error" id="pf-contrast" hidden></p>
+
+    <h3>Preview</h3>
+    <div class="st-preview" id="st-preview">
+      <div class="st-prev-menu"><span class="st-prev-mark" id="pv-mark"></span><span><b id="pv-short"></b><small>Admin</small></span></div>
+      <div class="st-prev-body">
+        <div class="st-prev-doc">
+          <div class="st-prev-head"><img id="pv-logo" alt="" hidden /><div><strong id="pv-name"></strong><small id="pv-address"></small><small id="pv-contact"></small></div></div>
+          <div class="st-prev-title">PAYMENT RECEIPT <span>RCPT-2026-000123</span></div>
+          <div class="st-prev-line"><span>Received from</span><b>Sample Student</b></div>
+          <div class="st-prev-line"><span>Amount</span><b>Rs. 22,500.00</b></div>
+          <div class="st-prev-foot" id="pv-footer"></div>
+        </div>
+        <button type="button" class="role-btn st-prev-btn">Button</button> <a href="#" class="st-prev-link" tabindex="-1">A link</a>
+      </div>
+    </div>
+    <p class="cc-meta"><a href="/api/v1/institute/preview/challan.pdf" target="_blank" rel="noopener">Open a sample challan (PDF)</a> &mdash; saved details only.</p>
+  </section>
+
+  <section class="panel">
+    <h2>On documents</h2>
+    <div class="form-grid two-col st-form">
+      <div class="form-field two-span"><label for="pf-footer">Footer line</label><input id="pf-footer" class="text-input" maxlength="300" data-field="document_footer" form="pf-form"
+        placeholder="e.g. This is a computer-generated document. Fees once paid are not refundable except as per policy." /><small class="panel-hint">At the foot of receipts, challans, certificates, payslips, result cards and admit cards.</small></div>
+    </div>
+    <h3>Bank details on fee challans</h3>
+    <div class="form-grid two-col st-form">
+      <div class="form-field"><label for="pf-bank">Bank</label><input id="pf-bank" class="text-input" maxlength="120" data-field="bank_name" form="pf-form" /></div>
+      <div class="form-field"><label for="pf-branch">Branch</label><input id="pf-branch" class="text-input" maxlength="150" data-field="bank_branch" form="pf-form" /></div>
+      <div class="form-field"><label for="pf-acct-title">Account title</label><input id="pf-acct-title" class="text-input" maxlength="150" data-field="bank_account_title" form="pf-form" /></div>
+      <div class="form-field"><label for="pf-acct-no">Account no. / IBAN</label><input id="pf-acct-no" class="text-input" maxlength="60" data-field="bank_account_no" form="pf-form" /></div>
+    </div>
+    <h3>Signature on certificates and result cards</h3>
+    <div class="form-grid two-col st-form">
+      <div class="form-field"><label for="pf-sig-name">Name</label><input id="pf-sig-name" class="text-input" maxlength="120" data-field="signatory_name" form="pf-form" placeholder="e.g. Dr. Ayesha Khan" /></div>
+      <div class="form-field"><label for="pf-sig-title">Title</label><input id="pf-sig-title" class="text-input" maxlength="120" data-field="signatory_title" form="pf-form" placeholder="Principal" /></div>
+    </div>
+    <h3>Back of ID cards</h3>
+    <div class="form-grid two-col st-form">
+      <div class="form-field two-span"><label for="pf-card">Instructions (one per line, at most 8)</label>
+        <textarea id="pf-card" class="text-input" rows="7" style="min-height:160px;resize:vertical" maxlength="900" data-field="card_instructions" form="pf-form"
+          placeholder="This card must be carried at all times on the campus and shown when asked.&#10;It is not transferable. Misuse leads to disciplinary action.&#10;Report a lost card to the office at once; a duplicate is issued on payment.&#10;Return the card when you leave the institute."></textarea>
+        <small class="panel-hint">Printed on the back of every ID card with the logo, the address above (&ldquo;If found, please return to&rdquo;) and the signature. Left empty, the four lines shown are used. Card validity: Settings &rarr; Rules &rarr; Certificates.</small></div>
+    </div>
+    <div class="st-images">
+      <div class="st-image wide" data-kind="signature">
+        <div class="st-image-box"><img id="img-signature" alt="Signature" /></div>
+        <strong>Signature image</strong><small>Optional. Sign on white paper, scan or photograph it, crop tightly. Leave empty to sign by hand.</small>
+        <div class="st-image-actions"><label class="role-btn small-btn">Upload<input type="file" accept="image/png,image/jpeg" hidden data-upload="signature" /></label>
+          <button type="button" class="role-btn small-btn secondary-btn" data-remove="signature">Remove</button></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ============================================================ rules -->
+<div class="st-panel" data-tab-panel="rules" hidden>
+<section id="policy-panel" aria-labelledby="policy-h">
+  <div class="st-section-head"><h2 id="policy-h">Rules</h2><p id="policy-about"></p></div>
+  <div id="policy-groups"><div class="skeleton-stack"><div class="skeleton-line"></div><div class="skeleton-line short"></div></div></div>
+  <p class="empty-state" id="policy-none" hidden>No rule matches your search.</p>
+  <p class="st-foot">Changes apply to everyone straight away and are kept in the activity log.</p>
+</section>
+</div>
+
+<!-- ============================================================ my account -->
+<!-- ============================================================ email -->
+<div class="st-panel st-grid" data-tab-panel="email" hidden>
+  <section class="panel">
+    <div class="panel-header"><div class="panel-header-left"><h2>Mail server</h2></div><span class="status-pill" id="em-state">Off</span></div>
+    <p class="panel-hint">The account the institute sends email from. When email is on, every notification (fees, results, approvals, announcements, tasks&hellip;) also goes to the person&rsquo;s email, like Google Classroom. People can switch it off on their own profile.</p>
+    <form id="em-form" class="form-grid two-col st-form" novalidate>
+      <div class="form-field two-span"><label class="check-row"><input type="checkbox" id="em-enabled" /> <span>Send email</span></label></div>
+      <div class="form-field"><label for="em-host">Mail server (SMTP host) *</label><input id="em-host" class="text-input" maxlength="255" placeholder="smtp.gmail.com" autocomplete="off" /></div>
+      <div class="form-field"><label for="em-port">Port</label><input id="em-port" class="text-input" type="number" min="1" max="65535" value="587" /></div>
+      <div class="form-field"><label for="em-security">Security</label><select id="em-security" class="select-input"><option value="starttls">STARTTLS (usually port 587)</option><option value="ssl">SSL/TLS (usually port 465)</option><option value="none">None (port 25, not recommended)</option></select></div>
+      <div class="form-field"><label for="em-user">Username</label><input id="em-user" class="text-input" maxlength="255" autocomplete="off" placeholder="usually the full email address" /></div>
+      <div class="form-field"><label for="em-pass">Password</label><input id="em-pass" class="text-input" type="password" maxlength="500" autocomplete="new-password" placeholder="leave empty to keep the saved one" />
+        <small class="field-hint" id="em-pass-hint">Stored encrypted. For Gmail / Google Workspace create an App Password (Google Account &rarr; Security &rarr; App passwords).</small></div>
+      <div class="form-field"><label for="em-from-name">From name</label><input id="em-from-name" class="text-input" maxlength="120" placeholder="e.g. Admissions Office" /></div>
+      <div class="form-field"><label for="em-from">From address *</label><input id="em-from" class="text-input" type="email" maxlength="255" placeholder="office@vist.edu.pk" /></div>
+      <div class="form-field"><label for="em-reply">Reply-to address <small class="field-hint inline">(optional)</small></label><input id="em-reply" class="text-input" type="email" maxlength="255" /></div>
+      <div class="form-field two-span"><label class="check-row"><input type="checkbox" id="em-notify" checked /> <span>Also email every notification to the person it is for</span></label></div>
+      <div class="form-field two-span em-block">
+        <h3 class="dash-sub-h">Verified email for every account</h3>
+        <label class="check-row"><input type="checkbox" id="em-require" /> <span>Every account (staff, students, parents and administrators) must confirm an email address with a one-time code before using the portal</span></label>
+        <small class="field-hint" id="em-verified-count"></small>
+        <small class="field-hint">Before you turn this on: email must be on, a test email must have arrived, and your own email must be verified (menu &rarr; <a href="/verify-email?from=menu">My email</a>). If email stops working, people who are already verified keep working; new sign-ins wait until email works again.</small>
+      </div>
+      <div class="form-field two-span em-block">
+        <h3 class="dash-sub-h">Administration email addresses</h3>
+        <label for="em-admin-emails">Get a copy of every notification the system sends <small class="field-hint inline">(one address per line, up to 10)</small></label>
+        <textarea id="em-admin-emails" class="text-input" rows="3" maxlength="3000" placeholder="principal@vist.edu.pk&#10;office@vist.edu.pk"></textarea>
+        <small class="field-hint">The same notice sent to many people (for example an announcement to a whole class) arrives as ONE email that lists who got it.</small>
+        <p class="field-label-sm">Which kinds of notifications to copy</p>
+        <div class="em-cats" id="em-cats"></div>
+      </div>
+      <p class="dash-alert error two-span" id="em-error" hidden></p>
+      <div class="form-actions two-span"><button type="submit" class="role-btn" id="em-save">Save</button>
+        <button type="button" class="role-btn secondary-btn" id="em-remove-pass" hidden>Remove saved password</button></div>
+    </form>
+  </section>
+  <section class="panel">
+    <h2>Send a test email</h2>
+    <p class="panel-hint">Sends one email now with the saved settings and shows exactly what the mail server answered.</p>
+    <form id="em-test-form" class="form-grid st-form" novalidate>
+      <div class="form-field"><label for="em-test-to">Send it to</label><input id="em-test-to" class="text-input" type="email" maxlength="255" /></div>
+      <div class="form-actions"><button type="submit" class="role-btn" id="em-test-go">Send test email</button></div>
+      <p class="cc-meta" id="em-test-result" hidden></p>
+    </form>
+    <h3 class="dash-sub-h">Recent emails</h3>
+    <p class="cc-meta" id="em-counts"></p>
+    <div class="table-scroll"><table class="tk-table no-skeleton"><thead><tr><th>To</th><th>Subject</th><th>Status</th><th>When</th></tr></thead><tbody id="em-outbox"></tbody></table></div>
+    <div class="form-actions"><button type="button" class="role-btn small-btn secondary-btn" id="em-retry" hidden>Try failed emails again</button></div>
+  </section>
+</div>
+
+<div class="st-panel st-grid" data-tab-panel="account" hidden>
+  <section class="panel">
+    <h2>Account</h2>
+    <dl class="detail-list" id="account-details">
+      <dt>Username</dt><dd id="acct-username">&mdash;</dd>
+      <dt>Roles</dt><dd id="acct-roles">&mdash;</dd>
+    </dl>
+  </section>
+  <section class="panel">
+    <h2>Change password</h2>
+    <form id="change-password-form" class="form-grid">
+      <div class="form-field">
+        <label for="current-password">Current password</label>
+        <input type="password" id="current-password" class="text-input" required autocomplete="current-password" />
+      </div>
+      <div class="form-field">
+        <label for="new-password">New password <small>(at least 10 characters)</small></label>
+        <input type="password" id="new-password" class="text-input" required minlength="10" autocomplete="new-password" />
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="role-btn" id="change-password-btn">Update password</button>
+      </div>
+    </form>
+    <p id="password-error" class="dash-alert error" hidden></p>
+    <p id="password-success" class="success-text" hidden></p>
+  </section>
+</div>
+
+</div>
+</div>
+
+<div class="st-savebar" id="st-savebar" hidden role="region" aria-label="Unsaved changes">
+  <span id="st-savebar-text">Unsaved changes</span>
+  <button type="button" class="role-btn secondary-btn" id="st-discard">Discard</button>
+  <button type="button" class="role-btn" id="st-save">Save changes</button>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="/static/js/settings.js"></script>
+<script src="/static/js/policy-settings.js"></script>
+<script src="/static/js/email-settings.js"></script>
+{% endblock %}

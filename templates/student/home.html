@@ -1,0 +1,179 @@
+{% extends "student/_base.html" %}
+{% from "_icons.html" import nav_icon %}
+{% block title %}Home{% endblock %}
+{% block page_title %}Home{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="/static/css/student-home.css?v={{ app_version() }}" />{% endblock %}
+
+{% block content %}
+{% set skeleton %}<div class="skeleton-stack" aria-label="Loading"><div class="skeleton-line"></div><div class="skeleton-line short"></div></div>{% endset %}
+<div class="dash" id="student-dash" data-home="student">
+
+  <section class="dash-hero" aria-labelledby="st-greet">
+    <div class="dash-hero-text">
+      <h2 id="st-greet">Welcome</h2>
+      <p><span id="st-date"></span><span class="dash-chip" id="st-program" hidden></span></p>
+    </div>
+    <nav class="dash-actions" aria-label="Quick actions">
+      <a href="/api/v1/academics/timetable/weekly.pdf" data-download="timetable.pdf" data-label="PDF" class="dash-action">{{ nav_icon("clock") }}<span>Timetable PDF</span></a>
+      <a href="/dashboard/student/assignments" class="dash-action">{{ nav_icon("file") }}<span>Assignments</span></a>
+      <a href="{{ '/dashboard/student/report-cards' if school_mode() else '/dashboard/student/results' }}" class="dash-action">{{ nav_icon("graduation-cap") }}<span>Results</span></a>
+      <a href="/dashboard/student/fees" class="dash-action">{{ nav_icon("fees") }}<span>Fees</span></a>
+      <a href="/dashboard/student/library" class="dash-action">{{ nav_icon("library") }}<span>Library</span></a>
+    </nav>
+  </section>
+
+  <section class="fam-cards" id="family-cards" aria-label="Today" data-who="student"></section>
+
+  <section class="panel dash-panel news-strip" aria-labelledby="st-latest-h">
+    <div class="dash-panel-head">
+      <h2 id="st-latest-h">{{ nav_icon("megaphone") }} Latest announcement</h2>
+      <a href="/dashboard/student/announcements" class="view-all-link">View all {{ nav_icon("arrow-right") }}</a>
+    </div>
+    <ul class="news-cards" id="news-cards" aria-live="polite"><li class="skeleton-line"></li></ul>
+    <p class="dash-empty" id="news-empty" hidden>No announcements yet.</p>
+  </section>
+
+  <section class="kpi-row kpi-row--compact" aria-label="Key numbers">
+    <a class="kpi" href="{{ attendance_href('student') }}" data-tone="purple">
+      <span class="kpi-icon">{{ nav_icon("attendance") }}</span>
+      <span class="kpi-label">My attendance</span>
+      <strong class="kpi-value" id="k-att">&mdash;</strong>
+      <span class="kpi-sub" id="k-att-sub">&nbsp;</span>
+    </a>
+    <a class="kpi" href="/dashboard/student/timetable" data-tone="blue">
+      <span class="kpi-icon">{{ nav_icon("clock") }}</span>
+      <span class="kpi-label">Next class</span>
+      <strong class="kpi-value" id="k-next">&mdash;</strong>
+      <span class="kpi-sub" id="k-next-sub">&nbsp;</span>
+    </a>
+    <a class="kpi" href="/dashboard/student/assignments" data-tone="orange">
+      <span class="kpi-icon">{{ nav_icon("file") }}</span>
+      <span class="kpi-label">Assignments to do</span>
+      <strong class="kpi-value" id="k-asg">&mdash;</strong>
+      <span class="kpi-sub" id="k-asg-sub">&nbsp;</span>
+    </a>
+    <a class="kpi" href="{{ '/dashboard/student/report-cards' if school_mode() else '/dashboard/student/results' }}" data-tone="green">
+      <span class="kpi-icon">{{ nav_icon("graduation-cap") }}</span>
+      <span class="kpi-label">CGPA</span>
+      <strong class="kpi-value" id="k-cgpa">&mdash;</strong>
+      <span class="kpi-sub" id="k-cgpa-sub">&nbsp;</span>
+    </a>
+    <a class="kpi" href="/dashboard/student/fees" data-tone="red">
+      <span class="kpi-icon">{{ nav_icon("fees") }}</span>
+      <span class="kpi-label">Fees due now</span>
+      <strong class="kpi-value" id="k-fees">&mdash;</strong>
+      <span class="kpi-sub" id="k-fees-sub">&nbsp;</span>
+    </a>
+    <a class="kpi" href="/dashboard/student/library" data-tone="teal">
+      <span class="kpi-icon">{{ nav_icon("library") }}</span>
+      <span class="kpi-label">Library books</span>
+      <strong class="kpi-value" id="k-books">&mdash;</strong>
+      <span class="kpi-sub" id="k-books-sub">&nbsp;</span>
+    </a>
+  </section>
+
+  <section class="panel dash-panel" id="dh-attention-panel" aria-labelledby="st-alerts-h">
+    <div class="dash-panel-head"><h2 id="st-alerts-h">Alerts &amp; deadlines</h2></div>
+    <ul class="attn-list" id="attn-list"><li class="skeleton-line"></li><li class="skeleton-line short"></li></ul>
+    <p class="attn-clear" id="attn-clear" hidden>{{ nav_icon("check-circle") }} Nothing needs your attention. Well done.</p>
+  </section>
+
+  <section class="panel dash-panel today" aria-labelledby="st-today-h">
+    <div class="dash-panel-head"><h2 id="st-today-h">Today</h2><span class="today-date" id="today-date"></span></div>
+    <div class="today-grid">
+      <div class="today-col">
+        <h3 class="today-h">{{ nav_icon("clock") }} Classes today</h3>
+        <ul class="today-list" id="today-classes"><li class="skeleton-line"></li></ul>
+      </div>
+      <div class="today-col">
+        <h3 class="today-h">{{ nav_icon("file") }} Due this week</h3>
+        <ul class="today-list" id="today-due"><li class="skeleton-line"></li></ul>
+      </div>
+      <div class="today-col">
+        <h3 class="today-h">{{ nav_icon("graduation-cap") }} Latest marks</h3>
+        <ul class="today-list" id="today-marks"><li class="skeleton-line"></li></ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel dash-panel" aria-labelledby="st-classes-h">
+    <div class="dash-panel-head">
+      <h2 id="st-classes-h">Your next classes</h2>
+      <a href="/dashboard/student/timetable" class="view-all-link">Full timetable {{ nav_icon("arrow-right") }}</a>
+    </div>
+    <ol class="agenda" id="class-list" aria-live="polite"><li class="agenda-loading">{{ skeleton }}</li></ol>
+    <p class="dash-empty" id="class-empty" hidden>No upcoming classes scheduled.</p>
+    <h3 class="dash-sub-h">This week</h3>
+    <div class="week-strip" id="week-strip"></div>
+  </section>
+
+
+  <section class="panel dash-panel" aria-labelledby="st-courses-h">
+    <div class="dash-panel-head">
+      <h2 id="st-courses-h">My courses</h2>
+      <a href="/dashboard/student/courses" class="view-all-link">Details {{ nav_icon("arrow-right") }}</a>
+    </div>
+    <div class="course-cards" id="course-cards">{{ skeleton }}</div>
+    <p class="dash-empty" id="courses-empty" hidden>You are not enrolled in any course yet.</p>
+  </section>
+
+  <div class="dash-grid dash-grid--3">
+    <section class="panel dash-panel" aria-labelledby="st-asg-h">
+      <div class="dash-panel-head">
+        <h2 id="st-asg-h">Assignments</h2>
+        <a href="/dashboard/student/assignments" class="view-all-link">All {{ nav_icon("arrow-right") }}</a>
+      </div>
+      <ul class="person-list" id="asg-list"></ul>
+      <p class="dash-empty" id="asg-empty" hidden>No assignments to do right now.</p>
+    </section>
+
+    <section class="panel dash-panel" aria-labelledby="st-exams-h">
+      <div class="dash-panel-head">
+        <h2 id="st-exams-h">Exams</h2>
+        <a href="/dashboard/student/exams" class="view-all-link">Datesheet {{ nav_icon("arrow-right") }}</a>
+      </div>
+      <ul class="event-list" id="exam-list"></ul>
+      <p class="dash-empty" id="exam-empty" hidden>No exam datesheet has been published yet.</p>
+    </section>
+
+    <section class="panel dash-panel" aria-labelledby="st-fees-h">
+      <div class="dash-panel-head">
+        <h2 id="st-fees-h">Fees</h2>
+        <a href="/dashboard/student/fees" class="view-all-link">My fees {{ nav_icon("arrow-right") }}</a>
+      </div>
+      <div class="ring-row">
+        <div class="ring" id="fee-ring" aria-hidden="true"><span id="fee-ring-val">&mdash;</span></div>
+        <p class="ring-text" id="fee-ring-text">of your fees are paid.</p>
+      </div>
+      <ul class="fact-list" id="fee-list"></ul>
+    </section>
+  </div>
+
+  <div class="dash-grid dash-grid--2">
+    <section class="panel dash-panel" aria-labelledby="st-lib-h">
+      <div class="dash-panel-head">
+        <h2 id="st-lib-h">Library</h2>
+        <a href="/dashboard/student/library" class="view-all-link">Library {{ nav_icon("arrow-right") }}</a>
+      </div>
+      <ul class="person-list" id="loan-list"></ul>
+      <p class="dash-empty" id="loan-empty" hidden>You have no books out. <a href="/dashboard/student/library">Find a book</a>.</p>
+    </section>
+
+    <section class="panel dash-panel" aria-labelledby="st-cal-h">
+      <div class="dash-panel-head">
+        <h2 id="st-cal-h">Coming up</h2>
+        <a href="/dashboard/student/calendar" class="view-all-link">Calendar {{ nav_icon("arrow-right") }}</a>
+      </div>
+      <ul class="event-list" id="cal-list"></ul>
+      <p class="dash-empty" id="cal-empty" hidden>Nothing on the calendar for the next two weeks.</p>
+    </section>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="/static/js/dash-common.js?v={{ app_version() }}"></script>
+<script src="/static/js/student-home.js?v={{ app_version() }}"></script>
+<script src="/static/js/family-cards.js?v={{ app_version() }}"></script>
+{% endblock %}

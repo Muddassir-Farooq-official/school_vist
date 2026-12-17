@@ -1,0 +1,37 @@
+{% extends "library/_base.html" %}
+{% block title %}Overdue{% endblock %}
+{% block page_title %}Overdue Loans{% endblock %}
+{% block page_subtitle %}<div class="content-subtitle">Currently overdue, oldest due date first.</div>{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <div class="ann-toolbar">
+    <input id="overdue-q" class="text-input" type="search" placeholder="Search book, copy code or borrower" aria-label="Search" />
+    <button type="button" class="role-btn" id="overdue-remind-all">Remind all borrowers</button>
+  </div>
+  <p class="cc-meta" id="overdue-summary"></p>
+  <table class="dash-table" id="overdue-table">
+    <thead><tr><th>Book</th><th>Borrower</th><th>Was due</th><th class="num">Late fee so far</th><th></th></tr></thead>
+    <tbody id="overdue-tbody"></tbody>
+  </table>
+  <p class="empty-state" id="overdue-empty" hidden>Nothing overdue right now.</p>
+</section>
+
+<dialog id="overdue-fine-modal" class="modal">
+  <div class="modal-body">
+    <h2>Issue a Fine for Overdue Return</h2>
+    <p id="overdue-fine-summary" class="panel-hint"></p>
+    <form id="overdue-fine-form" class="form-grid">
+      <div class="form-field"><label for="overdue-fine-amount">Amount</label><input type="number" id="overdue-fine-amount" class="text-input" min="1" step="0.01" required /></div>
+      <div class="form-field two-span"><label for="overdue-fine-reason">Reason</label><input type="text" id="overdue-fine-reason" class="text-input" maxlength="500" required /></div>
+      <div class="form-actions two-span"><button type="submit" class="role-btn" id="overdue-fine-submit">Issue Fine</button></div>
+    </form>
+    <p id="overdue-fine-error" class="dash-alert error" hidden></p>
+    <button id="close-overdue-fine-modal" class="back-link modal-close-btn" type="button">Cancel</button>
+  </div>
+</dialog>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="/static/js/library-overdue.js"></script>
+{% endblock %}

@@ -1,0 +1,176 @@
+{% extends "admin/_base.html" %}
+{% block allowed_roles %}ADMIN,EXAM_CONTROLLER{% endblock %}
+{% from "_icons.html" import nav_icon %}
+{% block title %}Result approval{% endblock %}
+{% block page_title %}Result approval{% endblock %}
+{% block page_subtitle %}<div class="content-subtitle">Teachers submit each course's marks. Check them, approve or send them back, then publish. Students see nothing until you publish.</div>{% endblock %}
+
+{% block content %}
+<div class="portal-tabs" role="tablist" data-auto-tabs>
+  <button class="portal-tab active" data-tab="SUBMITTED" role="tab" aria-selected="true"><span id="rs-tab-SUBMITTED">Waiting for approval</span></button>
+  <button class="portal-tab" data-tab="APPROVED" role="tab" aria-selected="false"><span id="rs-tab-APPROVED">Ready to publish</span></button>
+  <button class="portal-tab" data-tab="PUBLISHED" role="tab" aria-selected="false"><span id="rs-tab-PUBLISHED">Published</span></button>
+  <button class="portal-tab" data-tab="RETURNED" role="tab" aria-selected="false"><span id="rs-tab-RETURNED">Sent back</span></button>
+  <button class="portal-tab" data-tab="OUTSTANDING" role="tab" aria-selected="false"><span id="rs-tab-OUTSTANDING">Not submitted</span></button>
+  <button class="portal-tab" data-tab="CARDS" role="tab" aria-selected="false"><span>Result cards</span></button>
+  <button class="portal-tab" data-tab="SCALE" role="tab" aria-selected="false"><span>Default scale</span></button>
+  <button class="portal-tab" data-tab="CLASS" role="tab" aria-selected="false"><span>Class results &amp; promotion</span></button>
+  <button class="portal-tab" data-tab="TABLES" role="tab" aria-selected="false"><span>Grading tables &amp; mark split</span></button>
+  <button class="portal-tab" data-tab="UNIVERSITY" role="tab" aria-selected="false"><span>University result</span></button>
+</div>
+
+<div class="portal-tab-panel" data-tab-panel="SUBMITTED"><section class="sh-card"><div id="rs-list-SUBMITTED" class="asg-list"></div><p class="empty-state" id="rs-empty-SUBMITTED" hidden>Nothing is waiting for approval.</p></section></div>
+<div class="portal-tab-panel" data-tab-panel="APPROVED" hidden><section class="sh-card">
+  <div class="ann-toolbar"><p class="panel-hint" style="margin:0;flex:1">Approved and waiting. Publish them one by one, or all together on result day.</p><button type="button" class="role-btn" id="rs-publish-all">Publish everything approved</button></div>
+  <div id="rs-list-APPROVED" class="asg-list"></div><p class="empty-state" id="rs-empty-APPROVED" hidden>Nothing is waiting to be published.</p></section></div>
+<div class="portal-tab-panel" data-tab-panel="PUBLISHED" hidden><section class="sh-card"><div id="rs-list-PUBLISHED" class="asg-list"></div><p class="empty-state" id="rs-empty-PUBLISHED" hidden>Nothing has been published yet.</p></section></div>
+<div class="portal-tab-panel" data-tab-panel="RETURNED" hidden><section class="sh-card"><div id="rs-list-RETURNED" class="asg-list"></div><p class="empty-state" id="rs-empty-RETURNED" hidden>Nothing has been sent back.</p></section></div>
+
+<div class="portal-tab-panel" data-tab-panel="OUTSTANDING" hidden><section class="sh-card">
+  <p class="panel-hint">Courses whose marks have not been submitted yet: still being entered, sent back, or not started. These are who to chase before result day.</p>
+  <div class="table-scroll"><table class="dash-table"><thead><tr><th>Course</th><th>Teacher</th><th>Students</th><th>Marks missing</th><th>Where it stands</th></tr></thead><tbody id="rs-outstanding"></tbody></table></div>
+  <p class="empty-state" id="rs-empty-OUTSTANDING" hidden>Every course has submitted its marks.</p></section></div>
+<div class="portal-tab-panel" data-tab-panel="CARDS" hidden><section class="sh-card">
+  <p class="panel-hint">Find a student to see, or download as a PDF, their result card: every published result term by term, with GPA and CGPA.</p>
+  <div class="ann-toolbar"><input id="rc-q" class="text-input" type="search" placeholder="Search by name or roll number&hellip;" aria-label="Search students" autocomplete="off" /></div>
+  <div id="rc-list" class="auth-list"></div><p class="empty-state" id="rc-empty" hidden>Type a name or roll number.</p>
+</section></div>
+
+<div class="portal-tab-panel" data-tab-panel="SCALE" hidden><section class="sh-card">
+  <div class="sh-card-head"><h2>Default grading scale</h2></div>
+  <p class="panel-hint">Used by every program that has no grading table of its own (see <b>Grading tables &amp; mark split</b>).</p>
+  <p class="panel-hint">A student who <b>passes</b> gets the highest grade whose &ldquo;from&rdquo; percentage they reach. A student who <b>fails</b> (low marks, or attendance below the limit) always gets the failing grade. GPA is the average of grade points weighted by credit hours. <b>Changing the scale does not change results that are already published.</b></p>
+  <div class="table-scroll"><table class="tk-table" id="gs-table"><thead><tr><th>Grade</th><th>From (%)</th><th>Grade points</th><th>Passing</th><th></th></tr></thead><tbody id="gs-body"></tbody></table></div>
+  <div class="form-actions" style="margin-top:12px"><button type="button" class="role-btn secondary-btn" id="gs-add">+ Add a grade</button><button type="button" class="role-btn" id="gs-save">Save the grading scale</button><button type="button" class="role-btn secondary-btn" id="gs-reset">Start again from the standard scale</button></div>
+  <p id="gs-error" class="dash-alert error" hidden></p><p id="gs-warning" class="dash-alert" hidden></p>
+</section></div>
+
+<div class="portal-tab-panel" data-tab-panel="CLASS" hidden><section class="sh-card">
+  <div class="sh-card-head"><h2>Class results &amp; promotion</h2></div>
+  <p class="panel-hint">Pick a program, semester (year, for annual programs) and term to see everyone's GPA &mdash; or total, % and division &mdash; and their status from the program's grading table.
+    Print the <b>result cards</b> and the <b>result gazette</b>, then tick who moves up and press <b>Promote</b>. A promotion can be undone.</p>
+  <div class="cr-bar">
+    <label>Program<select id="cl-program" class="select-input"></select></label>
+    <label>Semester / year<input id="cl-semester" type="number" min="1" max="20" value="1" class="text-input" /></label>
+    <label>Term<select id="cl-term" class="select-input"></select></label>
+    <div class="att-go"><button type="button" class="role-btn" id="cl-load">Show</button></div>
+  </div>
+  <div id="cl-summary" class="kpi-grid kpi-grid-6"></div>
+  <div class="form-actions" id="cl-actions" hidden>
+    <a class="role-btn secondary-btn" id="cl-cards" href="#" data-download="result-cards.pdf" data-label="file">Result cards (PDF)</a>
+    <a class="role-btn secondary-btn" id="cl-gazette" href="#" data-download="gazette.pdf" data-label="file">Result gazette (PDF)</a>
+    <button type="button" class="role-btn" id="cl-promote">Promote ticked students</button>
+    <button type="button" class="role-btn secondary-btn" id="cl-undo" hidden>Undo this promotion</button>
+  </div>
+  <div class="table-scroll"><table class="tk-table" id="cl-table"><thead></thead><tbody></tbody></table></div>
+</section></div>
+
+<div class="portal-tab-panel" data-tab-panel="UNIVERSITY" hidden><section class="sh-card">
+  <div class="sh-card-head"><h2>University result (affiliated programs)</h2>
+    <a class="role-btn secondary-btn" href="/api/v1/results/university/template.csv" data-download="university-result-template.csv" data-label="file">Template (.csv)</a></div>
+  <p class="panel-hint">When the university (KMU, AUST …) announces the result, enter it here so transcripts, GPA/CGPA and promotion use it.
+    One row per student per subject: <code>reg_number</code> (or <code>roll_number</code>), <code>course_code</code>, the university's
+    <code>marks_obtained</code> and <code>marks_total</code> for the subject, and/or its <code>grade</code>; <code>result</code> (PASS / FAIL) is optional
+    (without it, pass/fail follows the grade or the program's pass mark). Every row is checked first, and nothing is saved while any row has a problem.
+    Importing again replaces the earlier university result (when the university revises it).</p>
+  <div class="ur-form">
+    <label>Program<select id="ur-program" class="select-input"><option value="">Affiliated programs…</option></select></label>
+    <label>Term<input id="ur-term" class="text-input" list="ur-terms" maxlength="50" placeholder="e.g. Fall 2026" /><datalist id="ur-terms"></datalist></label>
+    <label>Result of<select id="ur-kind" class="select-input">
+      <option value="REGULAR">the first exam (regular)</option>
+      <option value="SUPPLEMENTARY">a supplementary (re-sit) exam</option></select></label>
+    <label>File<input id="ur-file" type="file" accept=".csv" /></label>
+    <button type="button" class="role-btn" id="ur-check">Check the file</button>
+  </div>
+  <p id="ur-error" class="dash-alert error" hidden></p>
+  <div id="ur-result"></div>
+</section></div>
+
+<div class="portal-tab-panel" data-tab-panel="TABLES" hidden>
+<section class="sh-card">
+  <div class="sh-card-head"><h2>Grading tables</h2>
+    <div class="form-actions"><button type="button" class="role-btn secondary-btn" id="gt-drafts">Add ready-made drafts</button><button type="button" class="role-btn" id="gt-new">+ New table</button></div></div>
+  <p class="panel-hint">One table per affiliating body (KMU, AUST, Sarhad, Board &hellip;): letters, grade points (fixed or sliding inside a band), divisions,
+    pass marks for theory and practical, the re-sit cap and the semester rules. Every value can be edited at any time. <b>Published results never change.</b>
+    Ready-made tables arrive as <b>Draft</b>: check each row against the official table, untick Draft, then give it to programs.</p>
+  <div id="gt-list" class="gt-list"><p class="cc-meta">Loading&hellip;</p></div>
+</section>
+<section class="sh-card">
+  <div class="sh-card-head"><h2>Programs: table and mark split</h2></div>
+  <p class="panel-hint"><b>Exams conducted by</b>: <i>This institute</i> for a degree-awarding program; <i>Affiliating university</i> when the university
+    (KMU, AUST …) takes some parts: tick which. Those parts cannot be added to subjects, entered or put on the institute's datesheet; teachers enter internal
+    marks (quiz 1 … n, assignments, sessional), you print the internal award list with Reg Nos, and the university's result is imported on the
+    <b>University result</b> tab.</p>
+  <p class="panel-hint">Pick each program's grading table, and how a subject's marks are split. Teachers' quizzes and assignments count in <b>Sessional</b>,
+    scaled to its marks; <b>Final</b> and <b>Practical</b> marks are entered by the exam office. Leave the split empty to keep adding up the marks as they are.</p>
+  <div class="table-scroll"><table class="tk-table" id="gt-programs"><thead><tr><th>Program</th><th>Grading table</th><th>Exams conducted by</th><th>Sessional</th><th>Mid</th><th>Final</th><th>Practical</th><th></th></tr></thead><tbody></tbody></table></div>
+</section>
+<section class="sh-card">
+  <div class="sh-card-head"><h2>Subjects with their own split</h2><button type="button" class="role-btn secondary-btn" id="gt-add-course">+ Subject split</button></div>
+  <p class="panel-hint">For example a theory-only subject (Practical 0), or a lab subject with a bigger practical.</p>
+  <div class="table-scroll"><table class="tk-table" id="gt-courses"><thead><tr><th>Subject</th><th>Sessional</th><th>Mid</th><th>Final</th><th>Practical</th><th></th></tr></thead><tbody></tbody></table></div>
+</section>
+<section class="sh-card">
+  <div class="sh-card-head"><h2>Which part each assessment counts in</h2></div>
+  <p class="panel-hint">Quizzes, assignments and anything left as Sessional are scaled into the Sessional marks.</p>
+  <div class="table-scroll"><table class="tk-table" id="gt-types"><thead><tr><th>Assessment</th><th>Marks</th><th>Part</th></tr></thead><tbody></tbody></table></div>
+</section>
+</div>
+
+<dialog id="gt-modal" class="modal modal-wide" aria-labelledby="gt-title"><div class="modal-body">
+  <h2 id="gt-title">Grading table</h2>
+  <div class="form-grid two-col">
+    <div class="form-field"><label for="gt-name">Name</label><input id="gt-name" class="text-input" maxlength="100" placeholder="e.g. KMU" /></div>
+    <div class="form-field"><label for="gt-body">Affiliating body (printed on documents)</label><input id="gt-body" class="text-input" maxlength="150" placeholder="e.g. Khyber Medical University, Peshawar" /></div>
+    <div class="form-field"><label for="gt-system">Results</label><select id="gt-system" class="select-input"><option value="SEMESTER">Semester (GPA / CGPA)</option><option value="ANNUAL">Annual (total, %, division)</option></select></div>
+    <div class="form-field"><label for="gt-pass">Pass mark, overall (%)</label><input id="gt-pass" type="number" min="0" max="100" step="0.5" class="text-input" /></div>
+    <div class="form-field"><label for="gt-tpass">Theory pass mark (%)</label><input id="gt-tpass" type="number" min="0" max="100" step="0.5" class="text-input" placeholder="empty = not checked" /></div>
+    <div class="form-field"><label for="gt-ppass">Practical / clinical pass mark (%)</label><input id="gt-ppass" type="number" min="0" max="100" step="0.5" class="text-input" placeholder="empty = not checked" /></div>
+    <div class="form-field"><label for="gt-cap">Re-sit can earn at most (%)</label><input id="gt-cap" type="number" min="0" max="100" step="0.5" class="text-input" placeholder="empty = no cap" /></div>
+    <div class="form-field"><label for="gt-promo">GPA to be promoted</label><input id="gt-promo" type="number" min="0" max="10" step="0.01" class="text-input" /></div>
+    <div class="form-field"><label for="gt-prob">Probation from GPA</label><input id="gt-prob" type="number" min="0" max="10" step="0.01" class="text-input" /></div>
+    <div class="form-field"><label for="gt-degree">CGPA for the degree</label><input id="gt-degree" type="number" min="0" max="10" step="0.01" class="text-input" /></div>
+  </div>
+  <label class="check-inline"><input type="checkbox" id="gt-sliding" /> Grade points slide inside a band (e.g. 76&ndash;79% = 3.6&ndash;3.9)</label>
+  <label class="check-inline"><input type="checkbox" id="gt-draft" /> Draft (not checked yet: programs cannot use it)</label>
+  <div class="table-scroll"><table class="tk-table"><thead><tr><th>Grade</th><th>From (%)</th><th>Points</th><th class="gt-low">Points at the bottom</th><th>Passing</th><th>Division</th><th>Remark</th><th></th></tr></thead><tbody id="gt-bands"></tbody></table></div>
+  <div class="form-actions"><button type="button" class="role-btn secondary-btn" id="gt-add-band">+ Add a grade</button></div>
+  <div class="form-field"><label for="gt-notes">Notes (where the table came from)</label><textarea id="gt-notes" class="text-input" rows="2" maxlength="2000"></textarea></div>
+  <p id="gt-error" class="dash-alert error" hidden></p>
+  <div class="form-actions"><button type="button" class="role-btn" id="gt-save">Save table</button></div>
+  <button id="gt-close" class="back-link modal-close-btn" type="button">Close</button></div></dialog>
+
+<dialog id="rc-modal" class="modal modal-wide" aria-labelledby="rc-title"><div class="modal-body">
+  <h2 id="rc-title"></h2><p class="cc-meta" id="rc-meta"></p>
+  <div id="rc-summary" class="kpi-grid kpi-grid-6"></div>
+  <div id="rc-terms"></div>
+  <div class="form-actions"><a class="role-btn" id="rc-pdf" href="#" data-download="result-card.pdf" data-label="file">Download PDF</a></div>
+  <button id="rc-close" class="back-link modal-close-btn" type="button">Close</button></div></dialog>
+
+<dialog id="rs-modal" class="modal modal-wide" aria-labelledby="rs-title"><div class="modal-body">
+  <div class="ann-detail-badges" id="rs-badges"></div>
+  <h2 id="rs-title"></h2><p class="cc-meta" id="rs-meta"></p>
+  <div id="rs-note"></div>
+  <div id="rs-stats" class="kpi-grid kpi-grid-6"></div>
+  <p class="panel-hint" id="rs-projection" hidden>The Result column is a <b>projection</b>: what each student's result will be if this is published. Nothing is decided until then. A student whose attendance is below the minimum shows the grade the marks earn so far and <b>Short attendance</b>: they are barred from the final exam (shown on the exam roll and admit card) and, if still short when the result is published, the subject is recorded as Short attendance and must be repeated.</p>
+  <div class="table-scroll"><table class="tk-table rs-table" id="rs-table"><thead id="rs-thead"></thead><tbody id="rs-tbody"></tbody></table></div>
+  <p id="rs-error" class="dash-alert error" hidden></p>
+  <p id="rs-regwarn" class="dash-alert error" role="status" hidden></p>
+  <div class="decision-bar" id="rs-actions"></div>
+  <button id="rs-close" class="back-link modal-close-btn" type="button">Close</button></div></dialog>
+
+<dialog id="rs-act" class="modal" aria-labelledby="rs-act-title"><div class="modal-body">
+  <h2 id="rs-act-title"></h2><p class="cc-meta" id="rs-act-intro"></p>
+  <div class="form-field" id="rs-act-num-wrap" hidden><label for="rs-act-num" id="rs-act-num-label"></label><input id="rs-act-num" class="text-input" type="number" step="0.01" min="0" /></div>
+  <div class="form-field"><label for="rs-act-text" id="rs-act-text-label"></label><textarea id="rs-act-text" class="text-input" rows="3" maxlength="1000"></textarea></div>
+  <p id="rs-act-error" class="dash-alert error" hidden></p>
+  <div class="form-actions"><button type="button" class="role-btn" id="rs-act-ok">OK</button></div>
+  <button id="rs-act-cancel" class="back-link modal-close-btn" type="button">Cancel</button></div></dialog>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="/static/js/result-sheets-admin.js"></script>
+<script src="/static/js/grading-tables.js"></script>
+<script src="/static/js/class-results.js"></script>
+<script src="/static/js/university-result.js"></script>
+{% endblock %}
