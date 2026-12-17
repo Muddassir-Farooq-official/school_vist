@@ -152,7 +152,7 @@ _DISPLAY = {
     "emergency_contact_no": "Emergency contact number", "present_address": "Present address", "province": "Province",
     "district": "District", "city": "City", "program": "Program", "current_semester": "Current semester", "section": "Section",
     "enrollment_date": "Enrollment date", "admission_session": "Admission session", "admission_category": "Admission category",
-    "admission_fee_paid": "Admission fee paid", "reg_number": "University Reg No", "email": "Email", "blood_group": "Blood group",
+    "admission_fee_paid": "Admission fee paid", "reg_number": "Board registration no. (BISE / FBISE)", "email": "Email", "blood_group": "Blood group",
 }
 _REG_NO_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ./-]{0,39}$")
 

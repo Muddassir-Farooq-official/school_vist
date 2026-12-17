@@ -144,7 +144,7 @@ async def _problems_part(session, first, last, today) -> list[str]:
     for t in (await overview(session))["terms"]:
         if t["reg_deadline"] and t["missing"] and t["days_left"] is not None and t["days_left"] <= 7:
             when = "the last day has passed" if t["days_left"] < 0 else ("today is the last day" if t["days_left"] == 0 else f"{t['days_left']} day(s) left")
-            found.append(f"{t['label']}: {t['missing']} university Reg No(s) missing ({when}).")
+            found.append(f"{t['label']}: {t['missing']} board registration number(s) missing ({when}).")
     return found
 
 

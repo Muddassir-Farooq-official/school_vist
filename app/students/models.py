@@ -62,7 +62,7 @@ class Student(UUIDPKMixin, TimestampMixin, Base):
     # username, so it's immutable once created (never editable via
     # StudentUpdateRequest).
     roll_number: Mapped[str] = mapped_column(String(30), nullable=False)
-    # The affiliating university's registration number (KMU / AUST ...), entered by the admin or the exam office.
+    # The board's registration number (BISE / FBISE), entered by the admin or the exam office.
     reg_number: Mapped[str | None] = mapped_column(String(40), nullable=True)
     admission_fee_paid: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     enrollment_date: Mapped[date | None] = mapped_column(Date, nullable=True)

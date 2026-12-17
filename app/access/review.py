@@ -19,7 +19,7 @@ from app.core.clock import institute_today
 from app.core.logging import get_logger
 
 logger = get_logger(__name__)
-NOT_STAFF = {Roles.STUDENT, Roles.PARENT, Roles.ALUMNUS}
+NOT_STAFF = {Roles.STUDENT, Roles.PARENT}
 SOON_DAYS = 14
 
 

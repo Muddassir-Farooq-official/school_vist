@@ -47,7 +47,7 @@ OPEN_HOURS = 12
 ROLE_LABEL = {Roles.TEACHER: "Teacher", Roles.STUDENT: "Student", Roles.PARENT: "Parent", Roles.ACCOUNTS_OFFICER: "Accounts",
               Roles.LIBRARIAN: "Librarian", Roles.HOSTEL_WARDEN: "Hostel warden", Roles.SECURITY_GUARD: "Gate", Roles.STAFF: "Staff",
               Roles.EXAM_CONTROLLER: "Exam department", Roles.PRINCIPAL: "Principal", Roles.HOD: "Head of department",
-              Roles.CLINICAL_SUPERVISOR: "Clinical supervisor", Roles.ALUMNUS: "Alumnus", Roles.ADMIN: "Administrator"}
+              Roles.ADMIN: "Administrator"}
 
 
 class StartIn(BaseModel):

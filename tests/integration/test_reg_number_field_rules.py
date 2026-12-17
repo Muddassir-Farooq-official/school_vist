@@ -1,4 +1,4 @@
-"""University Reg No (unique, admin + exam office, bulk CSV) and the student field rules (required / optional) shared
+"""Board registration number (unique, admin + exam office, bulk CSV) and the student field rules (required / optional) shared
 by the Add student form and the CSV import."""
 from __future__ import annotations
 
@@ -39,7 +39,7 @@ async def test_field_rules_drive_the_form_the_template_and_the_import(app_client
     locked = await app_client.put(f"{S}/field-rules", json={"rules": {"first_name": False}})
     assert locked.status_code == 422
 
-    # an affiliated college: only names and the university Reg No are required
+    # an affiliated college: only names and the board registration number are required
     optional = {k: False for k, f in rules.items() if not f["locked"]}
     saved = await app_client.put(f"{S}/field-rules", json={"rules": {**optional, "reg_number": True}})
     assert saved.status_code == 200, saved.text
@@ -54,7 +54,7 @@ async def test_field_rules_drive_the_form_the_template_and_the_import(app_client
 
     # the Add student form: Reg No now required, everything else optional
     missing = await app_client.post(S, json={"first_name": "Sana", "last_name": "Gul"})
-    assert missing.status_code == 422 and "University Reg No" in missing.text
+    assert missing.status_code == 422 and "Board registration no. (BISE / FBISE)" in missing.text
     ok = await app_client.post(S, json={"first_name": "Sana", "last_name": "Gul", "reg_number": "kmu-2026-0001", "cnic": ""})
     assert ok.status_code == 201, ok.text
     sid = ok.json()["id"]

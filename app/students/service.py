@@ -220,7 +220,7 @@ class StudentService:
             raise DuplicateResourceError(f"A student with CNIC '{cnic}' already exists.")
 
     async def check_reg_number(self, reg_number: str, *, student_id: uuid.UUID | None = None) -> None:
-        """A university Reg No belongs to one student only (compared without regard to capitals)."""
+        """A board registration number belongs to one student only (compared without regard to capitals)."""
         from sqlalchemy import func, select
 
         q = select(Student).where(func.upper(Student.reg_number) == reg_number.upper())

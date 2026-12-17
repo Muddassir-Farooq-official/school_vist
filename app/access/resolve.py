@@ -55,7 +55,7 @@ def combine(roles: list[str], from_roles: set[str], overrides) -> tuple[list[str
         seeded |= set(ROLE_PERMISSION_SEED.get(r, ()))
     extra = set() if admin else rights - seeded
     if not admin:
-        rights |= implied(rights, extra, staff=bool(set(roles) - {Roles.STUDENT, Roles.PARENT, Roles.ALUMNUS}))
+        rights |= implied(rights, extra, staff=bool(set(roles) - {Roles.STUDENT, Roles.PARENT}))
     return roles, sorted(rights), sorted(extra)
 
 

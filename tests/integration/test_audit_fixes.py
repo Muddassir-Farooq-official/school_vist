@@ -133,29 +133,6 @@ async def test_clash_messages_name_the_class_and_the_time(app_client, admin_user
     assert r.status_code == 422 and "SM101" in msg and "Monday" in msg and ("AM" in msg or "PM" in msg) and ":00:00" not in msg
 
 
-async def test_clinical_sheet_locks_suspended_and_drops_expelled(app_client, admin_user, db_session):
-    from app.students.models import Student
-
-    C = "/api/v1/clinical"
-    studs = [await _create_and_activate_student(app_client, cnic=f"35202-77900{i:02d}-1", contact_no=f"0300779{i:04d}") for i in range(3)]
-    await _login_admin(app_client)
-    rolls = [(await db_session.get(Student, uuid.UUID(s))).roll_number for s, _u in studs]
-    site = (await app_client.post(f"{C}/sites", json={"name": "Audit Hospital"})).json()["id"]
-    ward = (await app_client.post(f"{C}/sites/{site}/units", json={"name": "Ward", "capacity": 5})).json()["id"]
-    g = (await app_client.post(f"{C}/groups", json={"name": "Audit group", "roll_numbers": rolls})).json()["id"]
-    rot = await app_client.post(f"{C}/rotations", json={"group_id": g, "unit_id": ward, "supervisor_id": None, "start_date": str(TODAY - timedelta(days=2)),
-                                                       "end_date": str(TODAY + timedelta(days=5)), "days": "0,1,2,3,4,5,6", "start_time": "08:00", "end_time": "14:00"})
-    assert rot.status_code == 200, rot.text
-    r = rot.json()["id"]
-    assert (await app_client.post(f"/api/v1/students/{studs[1][0]}/status", json={"new_status": "SUSPENDED", "reason": "Discipline"})).status_code == 200
-    assert (await app_client.post(f"/api/v1/students/{studs[2][0]}/status", json={"new_status": "DROPPED", "reason": "Expelled"})).status_code == 200
-    sheet = (await app_client.get(f"{C}/supervise/{r}/day", params={"day": str(TODAY)})).json()
-    by = {s["id"]: s for s in sheet["students"]}
-    assert set(by) == {studs[0][0], studs[1][0]} and by[studs[1][0]]["suspended"] and not by[studs[0][0]]["suspended"]
-    marks = [{"student_id": s, "status": "PRESENT"} for s, _u in studs[:2]]
-    assert (await app_client.post(f"{C}/supervise/{r}/attendance", json={"day": str(TODAY), "entries": marks})).json()["marked"] == 1
-
-
 async def test_exam_roll_bars_a_suspended_student_and_the_duty_count_leaves_them_out(app_client, admin_user):
     from tests.integration.test_attendance_and_grading import _setup_offering_with_enrolled_students
     from tests.integration.test_exam_datesheets import E, _paper, _schedule, _term_of

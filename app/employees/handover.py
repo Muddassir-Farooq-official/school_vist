@@ -8,7 +8,7 @@ Owner decisions (1.67.0):
   * LEFT (Terminated): each running course gets a new teacher (or is left without one, for later); its timetable stays
     and goes with the course. Classes already held stay in the old teacher's name.
   * Both: covers they were going to take are given back; upcoming exam duties, school class-teacher roles and mentees go
-    to a chosen person (or are left empty); clinical supervision ends (LEFT). Committee seats end when they leave; while
+    to a chosen person (or are left empty). Committee seats end when they leave; while
     away the seat stays and the committee page shows them as away.
 Nothing already held or recorded is changed. Every change is in the activity log as one "employee.handover".
 """
@@ -183,7 +183,7 @@ class HandoverService:
                 raise ValidationAppError(f"Choose an active member of staff for {what}.")
             return v
 
-        done = {"courses": 0, "covers": 0, "released": 0, "duties": 0, "sections": 0, "mentees": 0, "committees": 0, "supervision": 0}
+        done = {"courses": 0, "covers": 0, "released": 0, "duties": 0, "sections": 0, "mentees": 0, "committees": 0}
         teaching = TeachingService(self.session)
         async with self.session.begin_nested():
             # courses: a new teacher (LEFT). The timetable goes with the course; a combined class moves together.
@@ -270,12 +270,6 @@ class HandoverService:
                 if e.user_id and data.get("end_committees", True):
                     r = await self.session.execute(CommitteeMember.__table__.delete().where(CommitteeMember.user_id == e.user_id))
                     done["committees"] = r.rowcount or 0
-                from app.clinical.models import ClinicalSupervisor
-
-                for sv in (await self.session.execute(select(ClinicalSupervisor).where(ClinicalSupervisor.employee_id == e.id,
-                                                                                       ClinicalSupervisor.is_active.is_(True)))).scalars():
-                    sv.is_active = False
-                    done["supervision"] += 1
             await self.session.flush()
 
             # leaving: the status change itself (it also takes them off any course left with them)

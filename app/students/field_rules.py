@@ -57,7 +57,7 @@ FIELDS: tuple[StudentField, ...] = (
     StudentField("admission_session", "Admission session", "Admission", False),
     StudentField("admission_category", "Admission category", "Admission", False),
     StudentField("admission_fee_paid", "Admission fee paid", "Admission", False),
-    StudentField("reg_number", "University Reg No", "Admission", False,
+    StudentField("reg_number", "Board registration no. (BISE / FBISE)", "Admission", False,
                  note="The affiliating university's registration number. Often given later: the exam office can fill it in afterwards."),
     StudentField("email", "Email", "Other", False),
     StudentField("blood_group", "Blood group", "Other", False),

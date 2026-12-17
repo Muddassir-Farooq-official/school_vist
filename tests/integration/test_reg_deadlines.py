@@ -1,4 +1,4 @@
-"""University Reg No deadlines (app/students/regdeadline.py): a batch term's last day for Reg Nos (affiliated programs
+"""Board registration number deadlines (app/students/regdeadline.py): a batch term's last day for Reg Nos (affiliated programs
 only), reminders before it, the admit card held after it unless the administration exempts the student, the internal
 award list's warning, and a deadline for a whole session at once."""
 from __future__ import annotations
@@ -47,7 +47,7 @@ def test_reminder_days():
 
 async def _held(db, student_id) -> list[str]:
     db.expire_all()
-    return [w for w in await ExamScheduleService(db).withheld(student_id) if "Reg No" in w]
+    return [w for w in await ExamScheduleService(db).withheld(student_id) if "registration number" in w]
 
 
 async def test_reg_no_deadline_reminds_holds_and_exempts(app_client, admin_user, db_session):
@@ -72,7 +72,7 @@ async def test_reg_no_deadline_reminds_holds_and_exempts(app_client, admin_user,
     other_term = (await app_client.post(f"{A}/academic-terms", json={"label": "RGX 1st Fall 2026", "start_date": str(today - timedelta(days=30)),
                                                                      "end_date": str(today + timedelta(days=90)), "program_id": other, "semester": 1})).json()["id"]
     refused = await app_client.put(D, json={"term_id": other_term, "reg_deadline": str(today + timedelta(days=5))})
-    assert refused.status_code == 422 and "needs no university Reg No" in refused.text
+    assert refused.status_code == 422 and "needs no board registration number" in refused.text
     assert (await app_client.put(D, json={"reg_deadline": str(today)})).status_code == 422          # neither a term nor a session
 
     # before the deadline: reminders, no hold

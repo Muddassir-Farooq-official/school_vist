@@ -1,4 +1,4 @@
-"""University registration numbers (Reg No) and the student field rules.
+"""Board registration numbers (BISE / FBISE) and the student field rules.
 
   * /students/field-rules            which details are required when adding / importing students (admin)
   * /students/reg-numbers            the class list with each student's Reg No, to fill in or correct (admin + exam office)
@@ -72,7 +72,7 @@ async def _programs(db) -> dict:
     return {p.id: p for p in (await db.execute(select(Program))).scalars()}
 
 
-@router.get("/reg-numbers", summary="Students with their university Reg No, by program / semester / section (admin, exam office)")
+@router.get("/reg-numbers", summary="Students with their board registration number, by program / semester / section (admin, exam office)")
 async def list_reg_numbers(
     program_id: uuid.UUID | None = None, semester: int | None = None, section: str | None = None, missing_only: bool = False,
     q: str | None = None, current_user: CurrentUser = Depends(regno_access), db=Depends(get_db),
@@ -146,7 +146,7 @@ async def revoke_reg_exemption(exemption_id: uuid.UUID, current_user: CurrentUse
     return {**exemption_dict(row), "active": False}
 
 
-@router.put("/{student_id}/reg-number", summary="Set or clear one student's university Reg No (admin, exam office)")
+@router.put("/{student_id}/reg-number", summary="Set or clear one student's board registration number (admin, exam office)")
 async def put_reg_number(student_id: uuid.UUID, payload: RegNoUpdate, current_user: CurrentUser = Depends(regno_access),
                          db=Depends(get_db)) -> dict:
     from app.students.permissions import assert_student_id_in_scope

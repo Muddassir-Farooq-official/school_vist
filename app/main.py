@@ -250,11 +250,10 @@ def _nav(slug, label, icon, href, *, group=None, mobile=False, short=None, badge
 ADMIN_NAV_ITEMS = [
     _nav("dashboard", "Dashboard", "dashboard", "/dashboard/admin", mobile=True, short="Home"),
     _nav("students", "Students", "students", "/dashboard/admin/students", group="Students", mobile=True, keywords="learners roll"),
-    _nav("reg-numbers", "University Reg Nos", "file", "/dashboard/admin/reg-numbers", group="Students", keywords="registration KMU AUST affiliation"),
+    _nav("reg-numbers", "Board registration", "file", "/dashboard/admin/reg-numbers", group="Students", keywords="registration board BISE FBISE matric inter"),
     _nav("profile-changes", "Profile changes", "user", "/dashboard/admin/profile-changes", group="Students", badge="profile_changes"),
     _nav("certificates", "Certificate requests", "file", "/dashboard/admin/certificates", group="Students", badge="certificates", keywords="bonafide character"),
     _nav("mentoring", "Mentors", "user", "/dashboard/admin/mentoring", group="Students", keywords="mentor mentee counselling referral"),
-    _nav("alumni", "Graduation & alumni", "graduation-cap", "/dashboard/admin/alumni", group="Students", keywords="graduates convocation degree transcript survey directory"),
     _nav("warnings", "Warnings", "alert", "/dashboard/admin/warnings", group="Students", keywords="discipline"),
     _nav("hostel", "Hostel", "hostel", "/dashboard/admin/hostel", group="Students", keywords="rooms boarders mess roll call"),
     _nav("transport", "Transport", "students", "/dashboard/admin/transport", group="Students", keywords="bus van route pick drop"),
@@ -263,8 +262,6 @@ ADMIN_NAV_ITEMS = [
     _nav("timetable", "Timetable", "clock", "/dashboard/admin/timetable", group="Teaching & exams",
          keywords="periods rooms smart generate draft publish clear workload free slots wizard"),
     _nav("substitutes", "Substitute teachers", "employees", "/dashboard/admin/substitutes", group="Teaching & exams", keywords="cover absent teacher"),
-    _nav("clinical", "Clinical rotations", "students", "/dashboard/admin/clinical", group="Teaching & exams",
-         keywords="hospital ward placement logbook nursing supervisor"),
     _nav("attendance", "Attendance", "attendance", "/dashboard/admin/attendance", group="Teaching & exams", mobile=True, keywords="absent present"),
     _nav("attendance-checks", "Attendance checks", "attendance", "/dashboard/admin/attendance-checks", group="Teaching & exams",
          keywords="suspicious changes favour penalty overdue registers", need=("attendance.integrity",)),
@@ -279,7 +276,6 @@ ADMIN_NAV_ITEMS = [
     _nav("seating", "Seating & invigilation", "grid", "/dashboard/admin/seating", group="Teaching & exams", keywords="exam rooms seats door list invigilators duty"),
     _nav("paper-files", "Exam paper files", "file", "/dashboard/admin/paper-files", group="Teaching & exams", keywords="question paper printing teacher sent pdf word"),
     _nav("supplementary", "Supplementary Exams", "exams", "/dashboard/admin/supplementary", group="Teaching & exams", keywords="resit"),
-    _nav("obe", "Outcomes (OBE)", "check-circle", "/dashboard/admin/obe", group="Teaching & exams", keywords="CLO PLO accreditation attainment course file"),
     _nav("fees", "Fees", "fees", "/dashboard/admin/fees", group="Fees & accounts", keywords="challan installments structures"),
     _nav("fee-defaulters", "Fee defaulters", "fees", "/dashboard/admin/fee-defaulters", group="Fees & accounts", keywords="overdue reminders promise"),
     _nav("fines", "Fines", "ban", "/dashboard/admin/fines", group="Fees & accounts"),
@@ -455,11 +451,9 @@ EXAM_NAV_ITEMS = [
     _nav("seating", "Seating & invigilation", "grid", "/dashboard/exam/seating", group="Exams"),
     _nav("timetable", "Timetable", "clock", "/dashboard/exam/timetable", group="Exams", keywords="weekly classes periods rooms generate publish"),
     _nav("paper-files", "Exam paper files", "file", "/dashboard/exam/paper-files", group="Exams", keywords="question paper printing"),
-    _nav("degrees", "Degrees & transcripts", "graduation-cap", "/dashboard/exam/degrees", group="Exams"),
-    _nav("obe", "Outcomes (OBE)", "check-circle", "/dashboard/exam/obe", group="Exams"),
     _nav("supplementary", "Supplementary exams", "exams", "/dashboard/exam/supplementary", group="Exams"),
     _nav("students", "Student lookup", "students", "/dashboard/exam/students", group="Exams"),
-    _nav("reg-numbers", "University Reg Nos", "file", "/dashboard/exam/reg-numbers", group="Exams"),
+    _nav("reg-numbers", "Board registration", "file", "/dashboard/exam/reg-numbers", group="Exams"),
     _nav("reports", "Reports", "exams", "/dashboard/exam/reports", group="Exams"),
     _nav("announcements", "Announcements", "megaphone", "/dashboard/exam/announcements", mobile=True, short="News", group="Me"),
     _nav("my-announcements", "Post an announcement", "megaphone", "/dashboard/exam/my-announcements", group="Me"),
@@ -534,7 +528,6 @@ STUDENT_NAV_ITEMS = [
     _nav("results", "My Results", "exams", "/dashboard/student/results", group="Study", mobile=True, short="Results"),
     _nav("feedback", "Course feedback", "check-circle", "/dashboard/student/feedback", group="Study"),
     _nav("records", "Degree progress & documents", "graduation-cap", "/dashboard/student/records", group="Study"),
-    _nav("clinical", "My clinical", "students", "/dashboard/student/clinical", group="Study"),
     _nav("library", "Library", "library", "/dashboard/student/library", group="Services"),
     _nav("applications", "Applications", "file", "/dashboard/student/applications", group="Services"),
     _nav("certificates", "Certificates", "file", "/dashboard/student/certificates", group="Services"),
@@ -547,17 +540,6 @@ STUDENT_NAV_ITEMS = [
     _nav("help", "Help & manual", "file", "/dashboard/student/help", group="Account"),
 ]
 
-# Clinical supervisor portal: a hospital's supervisor (limited login), or one of our teachers supervising.
-CLINICAL_NAV_ITEMS = [
-    _nav("home", "My rotations", "students", "/dashboard/clinical", mobile=True, short="Rotations"),
-    _nav("help", "Help & manual", "file", "/dashboard/clinical/help"),
-]
-
-# Alumni portal: a graduate keeps their login (app/alumni).
-ALUMNI_NAV_ITEMS = [
-    _nav("home", "My alumni page", "graduation-cap", "/dashboard/alumni", mobile=True, short="Alumni"),
-    _nav("help", "Help & manual", "file", "/dashboard/alumni/help"),
-]
 
 # Teacher self-service.
 FACULTY_NAV_ITEMS = [
@@ -572,14 +554,12 @@ FACULTY_NAV_ITEMS = [
     _nav("homework", "Homework diary", "exams", "/dashboard/faculty/homework", group="Teaching"),                                # School mode only
     _nav("exam-marks", "Exam marks & report cards", "exams", "/dashboard/faculty/exam-marks", group="Teaching", short="Marks"),  # School mode only
     _nav("grading", "Grading", "exams", "/dashboard/faculty/grading", group="Teaching", mobile=True),
-    _nav("obe", "Course outcomes (OBE)", "check-circle", "/dashboard/faculty/obe", group="Teaching"),
     _nav("exam-papers", "Send exam papers", "file", "/dashboard/faculty/exam-papers", group="Teaching", keywords="question paper printing upload"),
     _nav("watch", "Students to watch", "students", "/dashboard/faculty/watch", group="Teaching"),
     _nav("feedback", "Student feedback", "check-circle", "/dashboard/faculty/feedback", group="Teaching"),
     _nav("timetable", "My Timetable", "clock", "/dashboard/faculty/timetable", group="Teaching"),
     _nav("substitutes", "Substitute classes", "employees", "/dashboard/faculty/substitutes", group="Teaching"),
     _nav("mentees", "My mentees", "user", "/dashboard/faculty/mentees", group="Teaching", keywords="mentor counselling"),
-    _nav("clinical", "Clinical supervision", "students", "/dashboard/clinical", group="Teaching"),
     _nav("exams", "Exam duties", "exams", "/dashboard/faculty/exams", group="Teaching"),
     _nav("library", "Library", "library", "/dashboard/faculty/library", group="Services"),
     _nav("tasks", "Tasks", "tasks", "/dashboard/faculty/tasks", group="Services"),
@@ -877,16 +857,12 @@ from app.navigation.router import router as nav_shortcuts_router  # noqa: E402
 from app.reports.morning import router as morning_summary_router  # noqa: E402
 from app.reports.datacheck import router as data_check_router  # noqa: E402
 from app.academics.rollover_router import router as rollover_router  # noqa: E402
-from app.obe.router import router as obe_router  # noqa: E402
 from app.family.router import router as family_router  # noqa: E402
 from app.substitutes.router import router as substitutes_router  # noqa: E402
-from app.clinical.router import router as clinical_router  # noqa: E402
 from app.paperfiles.router import router as paper_files_router  # noqa: E402
-from app.alumni.router import router as alumni_router  # noqa: E402
 from app.mentoring.router import router as mentoring_router  # noqa: E402
 from app.committees.router import router as committees_router  # noqa: E402
 from app.activities.router import router as activities_router  # noqa: E402
-from app.internship.router import router as internship_router  # noqa: E402
 from app.reports.center_router import router as report_center_router  # noqa: E402
 from app.reports.monthly_router import router as monthly_report_router  # noqa: E402
 from app.reports.academic_summary_router import router as academic_summary_router  # noqa: E402
@@ -904,16 +880,12 @@ app.include_router(nav_shortcuts_router, prefix=settings.api_v1_prefix)
 app.include_router(morning_summary_router, prefix=settings.api_v1_prefix)
 app.include_router(data_check_router, prefix=settings.api_v1_prefix)
 app.include_router(rollover_router, prefix=settings.api_v1_prefix)
-app.include_router(obe_router, prefix=settings.api_v1_prefix)
 app.include_router(family_router, prefix=settings.api_v1_prefix)
 app.include_router(substitutes_router, prefix=settings.api_v1_prefix)
-app.include_router(clinical_router, prefix=settings.api_v1_prefix)
 app.include_router(paper_files_router, prefix=settings.api_v1_prefix)
-app.include_router(alumni_router, prefix=settings.api_v1_prefix)
 app.include_router(mentoring_router, prefix=settings.api_v1_prefix)
 app.include_router(committees_router, prefix=settings.api_v1_prefix)
 app.include_router(activities_router, prefix=settings.api_v1_prefix)
-app.include_router(internship_router, prefix=settings.api_v1_prefix)
 from app.calendar.router import router as calendar_router  # noqa: E402
 
 app.include_router(calendar_router, prefix=settings.api_v1_prefix)
@@ -1179,8 +1151,6 @@ _CALENDAR_PAGES = {
     "faculty": ("faculty/_base.html", "FACULTY_NAV_ITEMS", None), "student": ("student/_base.html", "STUDENT_NAV_ITEMS", None),
     "parent": ("parent/_base.html", "PARENT_NAV_ITEMS", None), "principal": ("admin/_base.html", "PRINCIPAL_NAV_ITEMS", "ADMIN,PRINCIPAL"),
     "hod": ("admin/_base.html", "HOD_NAV_ITEMS", "ADMIN,HOD"), "staff": ("staff/_base.html", "STAFF_NAV_ITEMS", None),
-    "clinical": ("clinical/_base.html", "CLINICAL_NAV_ITEMS", None),
-    "alumni": ("alumni/_base.html", "ALUMNI_NAV_ITEMS", None),
 }
 
 
@@ -1215,7 +1185,7 @@ async def decisions_home(request: Request):
     return RedirectResponse(f"/dashboard/{portal}/decisions", status_code=303)
 
 
-_DECISION_PORTALS = ("admin", "accounts", "library", "gate", "exam", "warden", "faculty", "principal", "hod", "staff", "clinical")
+_DECISION_PORTALS = ("admin", "accounts", "library", "gate", "exam", "warden", "faculty", "principal", "hod", "staff")
 
 
 @app.get("/dashboard/{portal}/decisions", include_in_schema=False)
@@ -2169,16 +2139,6 @@ async def admin_sms_page(request: Request):
     return templates.TemplateResponse(request, "admin/sms.html", {"nav_items": ADMIN_NAV_ITEMS, "active_nav": "sms"})
 
 
-@app.get("/dashboard/exam/supplementary", include_in_schema=False)
-async def exam_supplementary_page(request: Request):
-    return templates.TemplateResponse(request, "admin/supplementary.html", {"nav_items": EXAM_NAV_ITEMS, "active_nav": "supplementary"})
-
-
-@app.get("/dashboard/admin/supplementary", include_in_schema=False)
-async def admin_supplementary_page(request: Request):
-    return templates.TemplateResponse(request, "admin/supplementary.html", {"nav_items": ADMIN_NAV_ITEMS, "active_nav": "supplementary"})
-
-
 @app.get("/dashboard/admin/seating", include_in_schema=False)
 async def admin_seating_page(request: Request):
     return templates.TemplateResponse(request, "admin/seating.html", {"nav_items": ADMIN_NAV_ITEMS, "active_nav": "seating"})
@@ -2197,21 +2157,6 @@ async def admin_mentoring_page(request: Request):
 @app.get("/dashboard/faculty/mentees", include_in_schema=False)
 async def faculty_mentees_page(request: Request):
     return templates.TemplateResponse(request, "faculty/mentees.html", {"nav_items": FACULTY_NAV_ITEMS, "active_nav": "mentees"})
-
-
-@app.get("/dashboard/admin/alumni", include_in_schema=False)
-async def admin_alumni_page(request: Request):
-    return templates.TemplateResponse(request, "admin/alumni.html", {"nav_items": ADMIN_NAV_ITEMS, "active_nav": "alumni"})
-
-
-@app.get("/dashboard/exam/degrees", include_in_schema=False)
-async def exam_degrees_page(request: Request):
-    return templates.TemplateResponse(request, "admin/degrees.html", {"nav_items": EXAM_NAV_ITEMS, "active_nav": "degrees"})
-
-
-@app.get("/dashboard/alumni", include_in_schema=False)
-async def alumni_home_page(request: Request):
-    return templates.TemplateResponse(request, "alumni/home.html", {"nav_items": ALUMNI_NAV_ITEMS, "active_nav": "home"})
 
 
 @app.get("/dashboard/exam/paper-files", include_in_schema=False)
@@ -2279,39 +2224,9 @@ async def faculty_substitutes_page(request: Request):
     return templates.TemplateResponse(request, "faculty/substitutes.html", {"nav_items": FACULTY_NAV_ITEMS, "active_nav": "substitutes"})
 
 
-@app.get("/dashboard/admin/clinical", include_in_schema=False)
-async def admin_clinical_page(request: Request):
-    return templates.TemplateResponse(request, "admin/clinical.html", {"nav_items": ADMIN_NAV_ITEMS, "active_nav": "clinical"})
-
-
-@app.get("/dashboard/clinical", include_in_schema=False)
-async def clinical_supervisor_page(request: Request):
-    return templates.TemplateResponse(request, "clinical/home.html", {"nav_items": CLINICAL_NAV_ITEMS, "active_nav": "home"})
-
-
-@app.get("/dashboard/student/clinical", include_in_schema=False)
-async def student_clinical_page(request: Request):
-    return templates.TemplateResponse(request, "student/clinical.html", {"nav_items": STUDENT_NAV_ITEMS, "active_nav": "clinical"})
-
-
 @app.get("/dashboard/admin/substitutes", include_in_schema=False)
 async def admin_substitutes_page(request: Request):
     return templates.TemplateResponse(request, "admin/substitutes.html", {"nav_items": ADMIN_NAV_ITEMS, "active_nav": "substitutes"})
-
-
-@app.get("/dashboard/faculty/obe", include_in_schema=False)
-async def faculty_obe_page(request: Request):
-    return templates.TemplateResponse(request, "faculty/obe.html", {"nav_items": FACULTY_NAV_ITEMS, "active_nav": "obe"})
-
-
-@app.get("/dashboard/admin/obe", include_in_schema=False)
-async def admin_obe_page(request: Request):
-    return templates.TemplateResponse(request, "admin/obe.html", {"nav_items": ADMIN_NAV_ITEMS, "active_nav": "obe"})
-
-
-@app.get("/dashboard/exam/obe", include_in_schema=False)
-async def exam_obe_page(request: Request):
-    return templates.TemplateResponse(request, "admin/obe.html", {"nav_items": EXAM_NAV_ITEMS, "active_nav": "obe"})
 
 
 @app.get("/dashboard/faculty/exams", include_in_schema=False)
@@ -2754,5 +2669,13 @@ class HeadLikeGet:
 
         await self.app(scope, receive, no_body)
 
+
+@app.get("/dashboard/exam/supplementary", include_in_schema=False)
+async def exam_supplementary_page(request: Request):
+    return templates.TemplateResponse(request, "admin/supplementary.html", {"nav_items": EXAM_NAV_ITEMS, "active_nav": "supplementary"})
+
+@app.get("/dashboard/admin/supplementary", include_in_schema=False)
+async def admin_supplementary_page(request: Request):
+    return templates.TemplateResponse(request, "admin/supplementary.html", {"nav_items": ADMIN_NAV_ITEMS, "active_nav": "supplementary"})
 
 app.add_middleware(HeadLikeGet)

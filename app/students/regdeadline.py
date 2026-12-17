@@ -1,6 +1,6 @@
-"""University Reg No deadlines (affiliated programs).
+"""Board registration number deadlines (BISE / FBISE).
 
-Each batch term (or every batch term of a session at once) can have a last day for its students' university registration
+Each batch term (or every batch term of a session at once) can have a last day for its students' board registration
 numbers (`academic_terms.reg_deadline`). Only students of programs whose exams the affiliating university holds count.
 
   * before the deadline: the administration and exam office are reminded once a week (Mondays), then every day in the
@@ -209,7 +209,7 @@ async def set_deadline(session: AsyncSession, *, term_id: uuid.UUID | None, sess
         if term is None:
             raise ResourceNotFoundError("Term not found.")
         if deadline is not None and term.program_id and term.program_id not in affiliated:
-            raise BusinessRuleViolationError(f"{term.label} belongs to a program whose exams the institute holds itself: it needs no university Reg No.")
+            raise BusinessRuleViolationError(f"{term.label} belongs to a program whose exams the institute holds itself: it needs no board registration number.")
         if deadline is not None and term.status != TermStatus.OPEN:
             raise BusinessRuleViolationError(f"{term.label} is closed.")
         terms = [term]
@@ -264,7 +264,7 @@ async def regno_hold(session: AsyncSession, student_id: uuid.UUID, today: date |
         if hit:
             if await active_exemption(session, student_id, "REG_NO", today) is not None:
                 return None
-            return f"university Reg No not given (the last day was {_fmt(t.reg_deadline)})"
+            return f"board registration number not given (the last day was {_fmt(t.reg_deadline)})"
     return None
 
 
@@ -357,8 +357,8 @@ async def _round(session: AsyncSession, now: datetime | None) -> int:
                 told[s.id] = (s, t.reg_deadline, left)
     n = 0
     if lines:
-        text = "Students without a university Reg No — " + "; ".join(lines[:8]) + (f" (+{len(lines) - 8} more)" if len(lines) > 8 else "") + \
-            ". Fill them in on University Reg Nos."
+        text = "Students without a board registration number — " + "; ".join(lines[:8]) + (f" (+{len(lines) - 8} more)" if len(lines) > 8 else "") + \
+            ". Fill them in on Board registration."
         for u in await _staff(session):
             await create_notification(session, user_id=u.id, category=NotificationCategory.GENERAL, title="Reg Nos missing",
                                       message=text[:1000], link="/dashboard/admin/reg-numbers")
@@ -366,10 +366,10 @@ async def _round(session: AsyncSession, now: datetime | None) -> int:
     sms = SmsService(session)
     for s, deadline, left in told.values():
         if left >= 0:
-            msg = (f"Your university registration number (Reg No) is not on record. Please give it to the exam office by {_fmt(deadline)}; "
+            msg = (f"Your board registration number (BISE / FBISE) is not on record. Please give it to the exam office by {_fmt(deadline)}; "
                    "after that your admit card will be held.")
         else:
-            msg = "Your university registration number (Reg No) is not on record, so your admit card is held. Please give it to the exam office."
+            msg = "Your board registration number (BISE / FBISE) is not on record, so your admit card is held. Please give it to the exam office."
         if s.user_id:
             await create_notification(session, user_id=s.user_id, category=NotificationCategory.GENERAL, title="Reg No needed", message=msg)
             n += 1

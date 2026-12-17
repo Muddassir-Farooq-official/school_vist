@@ -94,7 +94,7 @@ CREATE TABLE IF NOT EXISTS documents (
 
 DEFAULT_PLANS = [
     ("basic", "Basic", ["fees", "exams", "messaging", "parents"], "Students, teaching, attendance, results, fees, exams, messages, parents", 1),
-    ("standard", "Standard", ["fees", "exams", "messaging", "parents", "payroll", "library", "gate", "quality", "obe", "store"],
+    ("standard", "Standard", ["fees", "exams", "messaging", "parents", "payroll", "library", "gate", "quality", "store"],
      "Basic + HR & payroll, library, gate, quality, OBE, store", 2),
     ("full", "Full", None, "Every module", 3),
 ]

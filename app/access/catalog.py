@@ -16,7 +16,7 @@ from app.auth.permissions import Permissions as P
 MODULES: list[dict] = [
     {"key": "students", "label": "Students", "about": "Student records, admissions, profile changes and certificates.",
      "view": [P.STUDENT_LOOKUP], "edit": [P.STUDENT_CREATE, P.STUDENT_UPDATE, P.STUDENT_IMPORT, P.ENROLLMENT_MANAGE, P.RECORDS_ISSUE,
-                                          P.RECORDS_DOCUMENTS, P.DOCUMENT_ISSUE, P.PARENT_ACCESS_MANAGE],
+                                          P.RECORDS_DOCUMENTS, P.PARENT_ACCESS_MANAGE],
      "approve": [P.PROFILE_CHANGE_DECIDE],
      "pages": ["students", "reg-numbers", "profile-changes", "certificates", "imports"]},
     {"key": "academics", "label": "Programs & courses", "about": "Programs, courses, sections and their teachers, calendar, outcomes.",
@@ -34,7 +34,7 @@ MODULES: list[dict] = [
      "view": [], "support": [P.PROGRAM_VIEW, P.COURSE_VIEW, P.ENROLLMENT_VIEW, P.STUDENT_LOOKUP],
      "edit": [P.EXAM_SCHEDULE_MANAGE, P.MARKS_ENTER, P.RESULT_HISTORY_IMPORT],
      "approve": [P.RESULT_APPROVE, P.MARKS_PUBLISH],
-     "pages": ["results", "result-sheets", "datesheets", "seating", "paper-files", "supplementary", "obe"]},
+     "pages": ["results", "result-sheets", "datesheets", "seating", "paper-files", "supplementary"]},
     {"key": "fees", "label": "Fees & fines", "about": "Fee structures, challans, payments, fines, scholarships and refunds.",
      "view": [P.FEE_OFFICE, P.FEE_VIEW, P.FINE_VIEW],
      "support": [P.STUDENT_LOOKUP], "edit": [P.FEE_MANAGE, P.PAYMENT_RECORD, P.FINE_ISSUE, P.FINE_MANAGE, P.OPENING_BALANCE_ADD, P.SCHOLARSHIP_PROPOSE, P.SCHOLARSHIP_MANAGE],
@@ -69,9 +69,8 @@ MODULES: list[dict] = [
      "approve": [], "pages": ["announcements", "sms", "complaints", "committees", "applications", "tasks", "top-bars"]},
     {"key": "admission_bot", "label": "Admission bot", "about": "The admission chat: its menu and answers, application form and look; applications and call-backs it takes.",
      "view": [], "edit": [P.ADMISSION_BOT_MANAGE], "approve": [], "pages": ["admission-bot"]},
-    {"key": "student_care", "label": "Mentoring, clinical & alumni", "about": "Mentors, clinical rotations, graduation and alumni.",
-     "view": [], "edit": [P.MENTORING_MANAGE, P.CLINICAL_MANAGE, P.CLINICAL_SUPERVISE, P.ALUMNI_MANAGE], "approve": [],
-     "pages": ["mentoring", "clinical", "alumni"]},
+    {"key": "student_care", "label": "Mentoring", "about": "Mentors and their students.",
+     "view": [], "edit": [P.MENTORING_MANAGE], "approve": [], "pages": ["mentoring"]},
     {"key": "gate", "label": "Gate", "about": "Gate in and out, visitors.",
      "view": [], "edit": [P.GATE_OPERATE, P.GATE_MANAGE], "approve": [], "pages": ["gate"]},
     {"key": "reports", "label": "Reports & oversight", "about": "Reports, the institute overview, the activity log.",
@@ -88,7 +87,7 @@ LOCKED = frozenset({P.ROLE_MANAGE, P.VIEW_AS})
 # Rights that belong to a person's own use (their own fees, assignments, requests...): they come with the built-in roles
 # (Student, Teacher, Parent...) and are not handed out here, because given to someone else they would mean nothing or
 # too much.
-OWN_USE = frozenset({P.APPLICATION_SUBMIT, P.ENROLLMENT_SELF, P.ASSIGNMENT_SUBMIT, P.ASSIGNMENT_MANAGE, P.ALUMNI_SELF, P.COMPLAINT_SUBMIT,
+OWN_USE = frozenset({P.APPLICATION_SUBMIT, P.ENROLLMENT_SELF, P.ASSIGNMENT_SUBMIT, P.ASSIGNMENT_MANAGE, P.COMPLAINT_SUBMIT,
                      P.TASK_USE, P.LIBRARY_REQUEST, P.FINE_REQUEST, P.PURCHASE_REQUEST, P.PARENT_VIEW, P.STUDENT_VIEW})
 
 # Money and control: marked on Access control, noted in the activity log when given, two-step sign-in for holders.
@@ -102,7 +101,7 @@ SENSITIVE = frozenset({
 LABELS: dict[str, str] = {
     P.STUDENT_LOOKUP: "See any student's record", P.STUDENT_CREATE: "Add students", P.STUDENT_UPDATE: "Edit students",
     P.STUDENT_IMPORT: "Import students (CSV)", P.ENROLLMENT_MANAGE: "Enrol and withdraw students", P.RECORDS_ISSUE: "Issue certificates",
-    P.RECORDS_DOCUMENTS: "Student documents", P.DOCUMENT_ISSUE: "Issue transcripts and documents", P.PARENT_ACCESS_MANAGE: "Parent logins",
+    P.RECORDS_DOCUMENTS: "Student documents", P.PARENT_ACCESS_MANAGE: "Parent logins",
     P.PROFILE_CHANGE_DECIDE: "Approve profile changes",
     P.PROGRAM_VIEW: "See programs", P.COURSE_VIEW: "See courses", P.ENROLLMENT_VIEW: "See enrolments", P.PROGRAM_CREATE: "Add programs",
     P.PROGRAM_UPDATE: "Edit programs", P.PROGRAM_DELETE: "Delete programs", P.COURSE_MANAGE: "Courses and curriculum",
@@ -130,14 +129,14 @@ LABELS: dict[str, str] = {
     P.ACTIVITY_RECORD: "Record activities (seminars, tours...)", P.ACTIVITY_APPROVE: "Approve proposed activities",
     P.ACTIVITY_VERIFY: "Verify and lock activity records; their settings", P.ACTIVITY_VIEW: "See every activity record",
     P.APPLICATION_MANAGE: "Applications", P.TASK_MANAGE: "Tasks",
-    P.MENTORING_MANAGE: "Mentors", P.CLINICAL_MANAGE: "Clinical rotations", P.CLINICAL_SUPERVISE: "Clinical supervision", P.ALUMNI_MANAGE: "Graduation and alumni",
+    P.MENTORING_MANAGE: "Mentors",
     P.GATE_OPERATE: "Gate in and out", P.GATE_MANAGE: "Gate settings and visitors",
     P.REPORTS_VIEW: "Reports", P.INSTITUTE_OVERVIEW: "Institute overview", P.AUDIT_VIEW: "Activity log", P.AUDIT_EXPORT: "Download the activity log",
     P.ACCOUNT_SUPPORT: "Reset passwords and two-step sign-in (not administrators')", P.INSTITUTE_PROFILE_MANAGE: "Institute details and logo", P.POLICY_MANAGE: "Rules (Settings)", P.BACKUP_MANAGE: "Backups", P.SYSTEM_HEALTH: "Server health and tools",
     P.ROLE_MANAGE: "Access control", P.VIEW_AS: "View as a person",
     # own use (come with the built-in roles; not handed out)
     P.APPLICATION_SUBMIT: "Send applications", P.ENROLLMENT_SELF: "Enrol themselves", P.ASSIGNMENT_SUBMIT: "Hand in assignments",
-    P.ASSIGNMENT_MANAGE: "Set assignments (own classes)", P.ALUMNI_SELF: "Own alumni record", P.COMPLAINT_SUBMIT: "Make complaints",
+    P.ASSIGNMENT_MANAGE: "Set assignments (own classes)", P.COMPLAINT_SUBMIT: "Make complaints",
     P.TASK_USE: "Own tasks", P.LIBRARY_REQUEST: "Ask to borrow books", P.FINE_REQUEST: "Ask for a fine", P.PURCHASE_REQUEST: "Purchase requests",
     P.PARENT_VIEW: "Their children's records", P.STUDENT_VIEW: "Students in their own classes / own record",
 }

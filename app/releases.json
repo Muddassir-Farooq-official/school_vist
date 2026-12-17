@@ -1,5 +1,33 @@
 [
   {
+    "version": "3.0.0",
+    "date": "2026-12-17",
+    "title": "School Vist: university-only modules removed; board registration",
+    "summary": "School Vist is for schools and colleges. Outcome-based education (OBE), clinical rotations, the internship year, and graduation, degrees and alumni are gone. The registration number is now the board's (BISE / FBISE).",
+    "changes": [
+      {
+        "kind": "improved",
+        "for": "Administrators",
+        "text": "Removed: Outcomes (OBE), Clinical rotations and the Internship tab, Graduation lists, the Degrees & transcripts tracker, the Alumni directory and alumni surveys. Their menu entries, pages and data are gone."
+      },
+      {
+        "kind": "improved",
+        "for": "Administrators",
+        "text": "Removed the Clinical supervisor and Alumnus roles and the rights that came with them (clinical, alumni, issuing documents)."
+      },
+      {
+        "kind": "improved",
+        "for": "Exam office",
+        "text": "“University Reg Nos” is now “Board registration”: the registration number the board (BISE or FBISE) gives each student. The deadline, the reminders and the admit-card hold work as before."
+      },
+      {
+        "kind": "improved",
+        "for": "Students",
+        "text": "Your profile shows your board registration number (BISE / FBISE)."
+      }
+    ]
+  },
+  {
     "version": "2.4.10",
     "date": "2026-12-17",
     "title": "Fix: rights given on Access control now show on the fee pages",
