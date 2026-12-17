@@ -1,12 +1,12 @@
 name: CI/CD
 
-# Every push / PR: run checks. Push to main AND checks pass: a deploy to the VPS WAITS for a person to approve it
-# (GitHub Environment "production" with required reviewers - set up once in Settings -> Environments; audit OPS-01).
+# Every push / PR: run checks. school_vist has no deploy yet. When one is added, it must need every check job
+# (migrations, test, lint, secrets, page-scripts) and wait for a person to approve it (a GitHub Environment).
 on:
   push:
     branches: [main]
   pull_request:
-  workflow_dispatch:        # lets you press "Run workflow" to redeploy manually
+  workflow_dispatch:        # lets you press "Run workflow" to run the checks by hand
 
 env:
   PYTHON_VERSION: "3.12"
