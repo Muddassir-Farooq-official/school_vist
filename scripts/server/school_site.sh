@@ -35,6 +35,7 @@ grep -Eq '^[a-z][a-z0-9]{1,19}$' <<<"$NAME" || die "The short name must be 2-20 
 grep -Eq '^([a-z0-9-]+\.)+[a-z]{2,}$' <<<"$DOMAIN" || die "That domain does not look right."
 grep -Eq '^[A-Za-z0-9 .,&()/-]{3,120}$' <<<"$TITLE" || die "The school name may use letters, digits, spaces and . , & ( ) / - only."
 command -v docker >/dev/null || die "docker is needed."
+[ -z "$SUDO" ] || sudo -n true 2>/dev/null || die "The deploy user ($(id -un)) is not root and cannot use sudo without a password, which the nginx and HTTPS steps need. Nothing was changed."
 
 DIR="$SITES_DIR/$NAME"
 PROJECT="school-$NAME"
