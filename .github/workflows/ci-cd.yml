@@ -214,12 +214,14 @@ jobs:
           echo "health through nginx:"; ok http://127.0.0.1/health/ready; echo
           echo "admin and student sign in"
           ok -c /tmp/j -H 'Content-Type: application/json' -d '{"username":"admin","password":"Rehearsal#Admin-2026"}' http://127.0.0.1/api/v1/auth/login >/dev/null
-          ok -c /tmp/s -H 'Content-Type: application/json' -d '{"username":"26001","password":"Demo@12345"}' http://127.0.0.1/api/v1/auth/login >/dev/null
-          # the site's cookies are https-only (as they must be); this machine has no certificate, so the test reads them over http
-          awk 'BEGIN{FS=OFS="\t"} NF>=7 {$4="FALSE"} {print}' /tmp/s > /tmp/s2
-          body="$(curl -sS -H "Host: rehearsal.school.test" -b /tmp/s2 -w '\n%{http_code}' http://127.0.0.1/api/v1/school/me/report-cards)"
+          # the site's cookies are https-only (as they must be) and curl will not keep those over plain http, so the
+          # test takes them from the Set-Cookie headers and sends them back itself
+          ok -D /tmp/h -o /dev/null -H 'Content-Type: application/json' -d '{"username":"26001","password":"Demo@12345"}' http://127.0.0.1/api/v1/auth/login
+          cookie="$(grep -i '^set-cookie:' /tmp/h | sed -E 's/^[Ss]et-[Cc]ookie: *([^;]*).*/\1/' | tr -d '\r' | paste -sd ';' -)"
+          [ -n "$cookie" ] || { echo "no sign-in cookie came back"; exit 1; }
+          body="$(curl -sS -H "Host: rehearsal.school.test" -H "Cookie: $cookie" -w '\n%{http_code}' http://127.0.0.1/api/v1/school/me/report-cards)"
           code="$(tail -n1 <<<"$body")"; body="$(sed '$d' <<<"$body")"
-          [ "$code" = 200 ] || { echo "report cards answered $code: $body"; sed 's/\t[^\t]*$/\t<value>/' /tmp/s; exit 1; }
+          [ "$code" = 200 ] || { echo "report cards answered $code: $body"; exit 1; }
           n="$(python3 -c 'import json,sys;print(len(json.load(sys.stdin)))' <<<"$body")"
           [ "$n" -ge 1 ] && echo "report cards: $n"
           grep -q "Sample data ready: 52 students" /tmp/school-sites/rehearsal/backups/demo-seed.log
@@ -231,7 +233,8 @@ jobs:
           set -e
           bash scripts/server/school_site.sh deploy rehearsal rehearsal.school.test "Rehearsal School" --demo
           ls /tmp/school-sites/rehearsal/backups/before-*.sql.gz
-          curl -fsS -H "Host: rehearsal.school.test" -H 'Content-Type: application/json' -d '{"username":"26001","password":"Demo@12345"}' http://127.0.0.1/api/v1/auth/login >/dev/null
+          curl -fsS -o /dev/null -H "Host: rehearsal.school.test" -H 'Content-Type: application/json' -d '{"username":"26001","password":"Demo@12345"}' http://127.0.0.1/api/v1/auth/login
+          echo "sample student still signs in after the update"
       - name: Logs if it failed
         if: failure()
         run: |
