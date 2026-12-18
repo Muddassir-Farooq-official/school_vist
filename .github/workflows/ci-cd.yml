@@ -212,7 +212,9 @@ jobs:
           ok http://127.0.0.1/health/ready
           ok -c /tmp/j -H 'Content-Type: application/json' -d '{"username":"admin","password":"Rehearsal#Admin-2026"}' http://127.0.0.1/api/v1/auth/login >/dev/null
           ok -c /tmp/s -H 'Content-Type: application/json' -d '{"username":"26001","password":"Demo@12345"}' http://127.0.0.1/api/v1/auth/login >/dev/null
-          n="$(ok -b /tmp/s http://127.0.0.1/api/v1/school/me/report-cards | python3 -c 'import json,sys;print(len(json.load(sys.stdin)))')"
+          # the site's cookies are https-only (as they must be); this machine has no certificate, so the test reads them over http
+          awk 'BEGIN{FS=OFS="\t"} NF>=7 {$4="FALSE"} {print}' /tmp/s > /tmp/s2
+          n="$(ok -b /tmp/s2 http://127.0.0.1/api/v1/school/me/report-cards | python3 -c 'import json,sys;print(len(json.load(sys.stdin)))')"
           [ "$n" -ge 1 ] && echo "report cards: $n"
           grep -q "Sample data ready: 52 students" /tmp/school-sites/rehearsal/backups/demo-seed.log
           ! grep -q "  !!" /tmp/school-sites/rehearsal/backups/demo-seed.log
