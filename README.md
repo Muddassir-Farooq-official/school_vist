@@ -19,7 +19,23 @@ vist_lms at run time.
 2. Make school mode the only mode: school words in menus and pages, and remove the switch.
 3. School admissions in the chat: classes and age limits, the parent applies, previous school, leaving certificate.
 4. Intermediate board (BISE) registration and results.
-5. Deployment: its own containers, databases and deploy job. **There is no deploy yet**: the checks run on every pull request.
+5. Deployment: done for the demo (below).
+
+## Deployment (the AMS School demo)
+Every push to `main` that passes all checks and the deploy rehearsal updates **AMS School** (a demo with sample data) on
+the same VPS as vist_lms, completely apart from it: code in `/opt/school-vist`, the site in `/opt/school-sites/ams/` with
+its own PostgreSQL and Redis containers (`docker compose -p school-ams`, `deploy/school-compose.yml`), the image
+`school-vist:<commit>`, and the nginx site `school-ams`. vist_lms's folders, containers, database, nginx sites and
+scheduled jobs are never touched. The address is free: `ams-school.<server-ip>.sslip.io` with an HTTPS certificate.
+
+- `scripts/server/school_site.sh` does the work: the first time it makes the site (new random secrets, tables, the
+  administrator, sample data from `scripts/seed_school_demo.py`, nginx, HTTPS); every time it backs the database up,
+  migrates, restarts and checks health, and puts the previous version back by itself if the new one is not healthy.
+- The `deploy-rehearsal` job runs that same script on a throw-away GitHub machine for every pull request.
+- Repository secrets: `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY` (the same as vist_lms) and `SCHOOL_ADMIN_PASSWORD` (the
+  demo administrator's first password). Optional variable `SCHOOL_DEMO_DOMAIN` to use another address later.
+- Sample logins use the password `Demo@12345` (teachers `EMP-0001`..., students `26001`..., parents by CNIC); they are
+  printed in the deploy log the first time.
 
 ## Working on it
 Same as vist_lms: Python 3.12, FastAPI, async SQLAlchemy, PostgreSQL, Alembic, Redis, Jinja2. Start from `.env.example`.

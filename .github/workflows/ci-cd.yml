@@ -1,7 +1,7 @@
 name: CI/CD
 
-# Every push / PR: run checks. school_vist has no deploy yet. When one is added, it must need every check job
-# (migrations, test, lint, secrets, page-scripts) and wait for a person to approve it (a GitHub Environment).
+# Every push / PR: run the checks and rehearse the deploy on a throw-away GitHub machine. Push to main AND everything
+# passes: the AMS School demo on the VPS is updated (scripts/server/school_site.sh), apart from vist_lms.
 on:
   push:
     branches: [main]
@@ -10,7 +10,9 @@ on:
 
 env:
   PYTHON_VERSION: "3.12"
-  APP_DIR: /opt/vist-lms     # folder on the VPS
+  APP_DIR: /opt/school-vist  # folder on the VPS (vist_lms lives in /opt/vist-lms and is never touched)
+  DEMO_SITE_NAME: ams
+  DEMO_SITE_TITLE: AMS School
 
 jobs:
   # Every page script uses only names it defines or the browser has: a missing one ("VA is not defined") stops that
@@ -185,5 +187,131 @@ jobs:
           tail -n 1 mypy.txt
           echo "::notice::mypy: $(tail -n 1 mypy.txt)"
 
-  # No deploy yet: school_vist runs its checks only. A deploy job (own containers and databases) is added when
-  # there is a school to run it for.
+  # The deploy script, for real, on a throw-away GitHub machine with Docker and nginx: a new demo school with sample
+  # data, signed in to through nginx, then the same script again as an update (backup, migrations, restart).
+  deploy-rehearsal:
+    name: Deploy rehearsal (throw-away machine)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: nginx, as on the VPS
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq nginx >/dev/null && sudo systemctl start nginx
+      - name: Version file
+        run: |
+          printf '{"commit": "%s", "built_at": "%s", "run": %s}\n' "$GITHUB_SHA" "$(date -u +%FT%TZ)" "$GITHUB_RUN_NUMBER" > app/build_info.json
+      - name: First deploy (new site with sample data)
+        env:
+          SV_ADMIN_PASSWORD: Rehearsal#Admin-2026
+          SV_SITES_DIR: /tmp/school-sites
+        run: bash scripts/server/school_site.sh deploy rehearsal rehearsal.school.test "Rehearsal School" --demo
+      - name: It answers through nginx; admin and sample logins work
+        run: |
+          set -e
+          ok() { curl -fsS -H "Host: rehearsal.school.test" "$@"; }
+          ok http://127.0.0.1/health/ready
+          ok -c /tmp/j -H 'Content-Type: application/json' -d '{"username":"admin","password":"Rehearsal#Admin-2026"}' http://127.0.0.1/api/v1/auth/login >/dev/null
+          ok -c /tmp/s -H 'Content-Type: application/json' -d '{"username":"26001","password":"Demo@12345"}' http://127.0.0.1/api/v1/auth/login >/dev/null
+          n="$(ok -b /tmp/s http://127.0.0.1/api/v1/school/me/report-cards | python3 -c 'import json,sys;print(len(json.load(sys.stdin)))')"
+          [ "$n" -ge 1 ] && echo "report cards: $n"
+          grep -q "Sample data ready: 52 students" /tmp/school-sites/rehearsal/backups/demo-seed.log
+          ! grep -q "  !!" /tmp/school-sites/rehearsal/backups/demo-seed.log
+      - name: Second deploy (update) keeps the data and makes a backup
+        env:
+          SV_SITES_DIR: /tmp/school-sites
+        run: |
+          set -e
+          bash scripts/server/school_site.sh deploy rehearsal rehearsal.school.test "Rehearsal School" --demo
+          ls /tmp/school-sites/rehearsal/backups/before-*.sql.gz
+          curl -fsS -H "Host: rehearsal.school.test" -H 'Content-Type: application/json' -d '{"username":"26001","password":"Demo@12345"}' http://127.0.0.1/api/v1/auth/login >/dev/null
+      - name: Logs if it failed
+        if: failure()
+        run: |
+          docker ps -a
+          for c in $(docker ps -aq); do docker logs --tail 30 "$c" 2>&1 | tail -30; done
+          sudo tail -n 20 /var/log/nginx/error.log || true
+
+  # The AMS School demo on the VPS. Waits for every check and the rehearsal. Needs these repository secrets
+  # (Settings -> Secrets and variables -> Actions): VPS_HOST, VPS_USER, VPS_SSH_KEY (the same as vist_lms's) and
+  # SCHOOL_ADMIN_PASSWORD (the demo administrator's first password, 12+ characters; used only the first time).
+  # Optional repository variable SCHOOL_DEMO_DOMAIN (default ams-school.auto = ams-school.<server-ip>.sslip.io).
+  deploy:
+    name: Deploy AMS School demo
+    needs: [migrations, test, lint, secrets, page-scripts, deploy-rehearsal]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment:
+      name: school-demo
+    concurrency:
+      group: school-demo-deploy
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy only the newest commit on main
+        id: newest
+        run: |
+          git fetch --no-tags --depth=1 origin main
+          latest="$(git rev-parse FETCH_HEAD)"
+          if [ "$latest" != "$GITHUB_SHA" ]; then
+            echo "::notice::Skipped: main has moved on to ${latest:0:7}; that commit's own run deploys it."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: The server secrets are set
+        if: steps.newest.outputs.skip != 'true'
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          missing=""
+          [ -n "$VPS_HOST" ] || missing="$missing VPS_HOST"
+          [ -n "$VPS_USER" ] || missing="$missing VPS_USER"
+          [ -n "$VPS_SSH_KEY" ] || missing="$missing VPS_SSH_KEY"
+          if [ -n "$missing" ]; then
+            echo "::error::Add these repository secrets (Settings -> Secrets and variables -> Actions):$missing. Nothing was deployed."
+            exit 1
+          fi
+
+      - name: Set up SSH
+        if: steps.newest.outputs.skip != 'true'
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H "$VPS_HOST" >> ~/.ssh/known_hosts
+
+      - name: Record which version is being deployed
+        if: steps.newest.outputs.skip != 'true'
+        run: |
+          printf '{"commit": "%s", "built_at": "%s", "run": %s}\n' "$GITHUB_SHA" "$(date -u +%FT%TZ)" "$GITHUB_RUN_NUMBER" > app/build_info.json
+
+      - name: Copy code to the VPS (its own folder)
+        if: steps.newest.outputs.skip != 'true'
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+        run: |
+          ssh "$VPS_USER@$VPS_HOST" "mkdir -p $APP_DIR 2>/dev/null || { sudo -n mkdir -p $APP_DIR && sudo -n chown \$(id -u):\$(id -g) $APP_DIR; }"
+          rsync -az --delete \
+            --exclude '.git/' --exclude '.github/' --exclude 'tests/' \
+            --exclude '__pycache__/' --exclude '/.env' --exclude '/var/' --exclude '/backups/' \
+            ./ "$VPS_USER@$VPS_HOST:$APP_DIR/"
+
+      - name: Deploy AMS School (demo with sample data)
+        if: steps.newest.outputs.skip != 'true'
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          SV_ADMIN_PASSWORD: ${{ secrets.SCHOOL_ADMIN_PASSWORD }}
+          DOMAIN: ${{ vars.SCHOOL_DEMO_DOMAIN || 'ams-school.auto' }}
+        # the password goes through stdin, never on a command line
+        run: |
+          printf '%s\n' "$SV_ADMIN_PASSWORD" | ssh "$VPS_USER@$VPS_HOST" \
+            "IFS= read -r SV_ADMIN_PASSWORD; export SV_ADMIN_PASSWORD; cd $APP_DIR && bash scripts/server/school_site.sh deploy $DEMO_SITE_NAME $DOMAIN '$DEMO_SITE_TITLE' --demo < /dev/null"
