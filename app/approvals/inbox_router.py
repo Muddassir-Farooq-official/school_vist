@@ -28,7 +28,7 @@ async def mine(current_user: CurrentUser = Depends(get_current_user), db=Depends
 async def count(current_user: CurrentUser = Depends(get_current_user), db=Depends(get_db)) -> dict:
     from app.auth.permissions import Roles
 
-    if set(current_user.roles or []) <= {Roles.STUDENT, Roles.PARENT, Roles.ALUMNUS}:
+    if set(current_user.roles or []) <= {Roles.STUDENT, Roles.PARENT}:
         return {"waiting": 0}
     import time
 

@@ -31,7 +31,7 @@ from app.core.clock import institute_today
 from app.core.exceptions import BusinessRuleViolationError, ResourceNotFoundError, ValidationAppError
 
 KIND = "ACCESS_CHANGE"
-NOT_STAFF = {Roles.STUDENT, Roles.PARENT, Roles.ALUMNUS}
+NOT_STAFF = {Roles.STUDENT, Roles.PARENT}
 
 
 def _forget(user_id=None) -> None:

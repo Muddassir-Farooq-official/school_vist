@@ -1,5 +1,5 @@
 {
-  "version": "2.4.10",
+  "version": "3.0.0",
   "title": "VIST LMS user manual",
   "chapters": [
     {
@@ -124,25 +124,6 @@
       "portals": [
         "admin",
         "staff"
-      ]
-    },
-    {
-      "slug": "clinical",
-      "title": "Clinical supervisors",
-      "file": "90-clinical.md",
-      "portals": [
-        "admin",
-        "clinical",
-        "faculty"
-      ]
-    },
-    {
-      "slug": "alumni",
-      "title": "Alumni",
-      "file": "95-alumni.md",
-      "portals": [
-        "admin",
-        "alumni"
       ]
     },
     {

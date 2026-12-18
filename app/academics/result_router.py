@@ -326,7 +326,7 @@ async def internal_award_list(offering_id: uuid.UUID, fmt: str, current_user: Cu
     return _pdf_response(pdf, f"{name}.pdf")
 
 
-@router.get("/sheets/{offering_id}/reg-check", summary="Students of this subject without a university Reg No (for the internal award list)")
+@router.get("/sheets/{offering_id}/reg-check", summary="Students of this subject without a board registration number (for the internal award list)")
 async def internal_award_reg_check(offering_id: uuid.UUID, current_user: CurrentUser = Depends(get_current_user), db=Depends(get_db)) -> dict:
     from app.academics.models import CourseOffering
     from app.students.regdeadline import reg_check

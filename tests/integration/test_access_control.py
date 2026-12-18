@@ -229,9 +229,9 @@ async def test_the_page_and_catalogue(app_client, admin_user):
     assert data["page_rights"]["timetable"] == ["timetable.manage"]
 
 
-async def test_students_parents_and_alumni_roles_never_get_office_rights(app_client, admin_user):
+async def test_students_and_parents_roles_never_get_office_rights(app_client, admin_user):
     await _login_admin(app_client)
-    for code in ("STUDENT", "PARENT", "ALUMNUS"):
+    for code in ("STUDENT", "PARENT"):
         rid = await _role_id(app_client, code)
         r = await app_client.put(f"{A}/roles/{rid}/rights", json={"rights": ["payment.record"]})
         assert r.status_code == 422 and "staff only" in r.text

@@ -11,7 +11,7 @@
   if (!select || !link) return;
 
   function say(t) { msg.textContent = t; msg.hidden = !t; }
-  async function regWarn(id) {         // students without a university Reg No (affiliated programs only)
+  async function regWarn(id) {         // students without a board registration number (affiliated programs only)
     const el = document.getElementById("award-reg-warn");
     if (!el) return;
     el.hidden = true;
@@ -21,7 +21,7 @@
     const d = r.body;
     const names = d.students.slice(0, 8).map(function (s) { return s.roll_number || s.name; }).join(", ") + (d.missing > 8 ? " \u2026" : "");
     const dl = d.reg_deadline ? " The last day to give it is " + new Date(d.reg_deadline + "T00:00:00").toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) + "." : "";
-    el.textContent = d.missing + " student(s) have no university Reg No yet (" + names + "). They are in red on the internal award list; the university may not accept their marks." + dl;
+    el.textContent = d.missing + " student(s) have no board registration number yet (" + names + "). They are in red on the internal award list; the university may not accept their marks." + dl;
     el.hidden = false;
   }
   let keepMessage = false;

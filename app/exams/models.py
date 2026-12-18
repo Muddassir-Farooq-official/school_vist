@@ -111,7 +111,7 @@ class ExamCase(Base):
 
 
 class AdmitCardExemption(Base):
-    """Lets one student's admit card be printed although a hold applies (REG_NO: no university Reg No after the deadline;
+    """Lets one student's admit card be printed although a hold applies (REG_NO: no board registration number after the deadline;
     FEES: overdue fees). Given by the administration with a reason, optionally until a date. Never deleted: revoking keeps
     the row, so who allowed what and when stays on record."""
     __tablename__ = "admit_card_exemptions"

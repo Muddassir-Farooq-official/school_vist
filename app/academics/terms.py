@@ -47,7 +47,7 @@ class AcademicTerm(Base):
     semester: Mapped[int | None] = mapped_column(Integer, nullable=True)
     # The session it belongs to ("Fall 2026" groups every batch's term that runs then): app/academics/sessions.py.
     session_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("academic_sessions.id", ondelete="SET NULL"), nullable=True, index=True)
-    # Last day for the university Reg Nos of this batch (affiliated programs): reminders before it, admit cards held after it.
+    # Last day for the board registration numbers of this batch (affiliated programs): reminders before it, admit cards held after it.
     reg_deadline: Mapped[date | None] = mapped_column(Date, nullable=True)
     created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())

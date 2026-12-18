@@ -666,7 +666,6 @@ window.VistAdmin = (function () {
     ["EXAM_CONTROLLER", "Exam Department", "/dashboard/exam/home", "Exams", "Date sheets, papers, results", "#c2410c"],
     ["HOSTEL_WARDEN", "Hostel", "/dashboard/warden/home", "Hostel", "Rooms, residents, hostel attendance", "#b45309"],
     ["SECURITY_GUARD", "Gate", "/dashboard/gate/home", "Gate", "Entry and exit at the gate", "#475569"],
-    ["CLINICAL_SUPERVISOR", "Clinical", "/dashboard/clinical", "Clinical", "Rotations, clinical attendance, logbooks", "#be123c"],
     ["STAFF", "Staff", "/dashboard/staff", "Staff", "Your attendance, leave, payslips", "#4338ca"],
     ["STUDENT", "Student", "/dashboard/student", "Student", "Your classes, results, fees", "#2563eb"],
   ];
@@ -779,11 +778,11 @@ window.VistAdmin = (function () {
   }
 
   // "My decisions (N)" in the top bar when something waits for this person's approval (app/approvals/inbox.py).
-  const DECISION_PORTALS = ["admin", "accounts", "library", "gate", "exam", "warden", "faculty", "principal", "hod", "staff", "clinical"];
+  const DECISION_PORTALS = ["admin", "accounts", "library", "gate", "exam", "warden", "faculty", "principal", "hod", "staff"];
   function addDecisionsChip(me) {
     const holder = document.querySelector(".content-topbar-right");
     if (!holder || !me || me.viewing_as_by || document.getElementById("decisions-chip")) return;
-    if ((me.roles || []).every(function (r) { return ["STUDENT", "PARENT", "ALUMNUS"].indexOf(r) !== -1; })) return;
+    if ((me.roles || []).every(function (r) { return ["STUDENT", "PARENT"].indexOf(r) !== -1; })) return;
     fetchJson("/api/v1/decisions/count", { quiet: true }).then(function (r) {
       if (!r.ok || !r.body || !r.body.waiting) return;
       const seg = window.location.pathname.split("/")[2] || "";
@@ -810,7 +809,7 @@ window.VistAdmin = (function () {
   // administration -- a request to an administrator right there (Access control decides; they get a notification).
   const AREA = { admin: "the administration", accounts: "the accounts office", library: "the library", exam: "the exam department", warden: "the hostel",
     gate: "the gate", principal: "the principal", hod: "heads of department", faculty: "teachers", staff: "staff", student: "students", parent: "parents",
-    clinical: "clinical supervisors", alumni: "alumni" };
+    };
   function noAccessCard(gate, me) {
     const seg = window.location.pathname.split("/")[2] || "";
     let page = (document.title || "").split(/\s[|\u2013\u2014-]\s/)[0].trim();
@@ -830,7 +829,7 @@ window.VistAdmin = (function () {
   function offerToAsk(holder, me) {
     const roles = me.roles || [];
     if (window.location.pathname.indexOf("/dashboard/admin/") !== 0 || !pageRights().length) return;
-    if (!roles.length || roles.every(function (r) { return ["STUDENT", "PARENT", "ALUMNUS"].indexOf(r) !== -1; })) return;
+    if (!roles.length || roles.every(function (r) { return ["STUDENT", "PARENT"].indexOf(r) !== -1; })) return;
     const box = document.createElement("div");
     box.className = "ask-access";
     box.innerHTML = '<label class="ask-label" for="ask-reason">Need this page for your work? Ask an administrator</label>' +
@@ -1908,7 +1907,7 @@ window.VistAdmin = (function () {
   async function payClearanceDialog(me) {
     if (!me || me.viewing_as_by) return;
     const roles = me.roles || [];
-    if (!roles.length || roles.every(function (r) { return r === "STUDENT" || r === "PARENT" || r === "ALUMNI"; })) return;
+    if (!roles.length || roles.every(function (r) { return r === "STUDENT" || r === "PARENT"; })) return;
     const day = new Date().toISOString().slice(0, 10);
     const key = "vist.payclear:" + me.id + ":" + day;
     try { if (localStorage.getItem(key)) return; } catch (e) { /* ignore */ }

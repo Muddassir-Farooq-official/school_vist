@@ -296,7 +296,7 @@ th,td{{border:1px solid #444;padding:8px;text-align:left}}th{{width:35%;backgrou
 <tr><th>Name</th><td>{e(student.first_name)} {e(student.last_name)}</td></tr>
 <tr><th>Roll number / Login username</th><td><b>{e(student.roll_number or '')}</b></td></tr>
 <tr><th>CNIC</th><td>{e(student.cnic or '-')}</td></tr>
-{f"<tr><th>University Reg No</th><td>{e(student.reg_number)}</td></tr>" if student.reg_number else ""}
+{f"<tr><th>Board registration no. (BISE / FBISE)</th><td>{e(student.reg_number)}</td></tr>" if student.reg_number else ""}
 <tr><th>Program</th><td>{e(program.name if program else '-')}</td></tr>
 <tr><th>Semester</th><td>{e(str(student.current_semester or '-'))}</td></tr>
 <tr><th>Section</th><td>{e(student.section_label or '-')}</td></tr>

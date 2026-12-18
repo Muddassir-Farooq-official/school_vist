@@ -131,7 +131,7 @@
     if (!r.ok) { $("ho-error").textContent = (r.body && r.body.error && r.body.error.message) || "Not handed over."; $("ho-error").hidden = false; window.scrollTo({ top: 0, behavior: "smooth" }); return; }
     const d = r.body.done;
     const parts = [[d.courses, "course(s) to new teachers"], [d.covers, "class(es) covered"], [d.released, "cover(s) given back"], [d.duties, "exam dut(ies)"],
-      [d.sections, "class-teacher role(s)"], [d.mentees, "mentee(s)"], [d.committees, "committee seat(s) ended"], [d.supervision, "clinical supervision ended"]]
+      [d.sections, "class-teacher role(s)"], [d.mentees, "mentee(s)"], [d.committees, "committee seat(s) ended"]]
       .filter(function (p) { return p[0]; }).map(function (p) { return p[0] + " " + p[1]; });
     $("ho-done").textContent = "Done: " + (parts.join(", ") || "nothing needed changing") + ". Everything is in the activity log.";
     $("ho-done").hidden = false;

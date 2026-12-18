@@ -76,19 +76,15 @@ from app.videos import models as videos_models  # noqa: F401
 from app.navigation import models as navigation_models  # noqa: F401
 from app.academics import rollover as rollover_models  # noqa: F401
 from app.exams import seating as seating_models  # noqa: F401
-from app.obe import models as obe_models  # noqa: F401
 from app.substitutes import models as substitutes_models  # noqa: F401
-from app.clinical import models as clinical_models  # noqa: F401
 from app.transport import models as transport_models  # noqa: F401
 from app.monthly_charges import models as monthly_charges_models  # noqa: F401
 from app.charge_challans import models as charge_challans_models  # noqa: F401
 from app.cash_closing import models as cash_closing_models  # noqa: F401
 from app.paperfiles import models as paperfiles_models  # noqa: F401
-from app.alumni import models as alumni_models  # noqa: F401
 from app.mentoring import models as mentoring_models  # noqa: F401
 from app.committees import models as committees_models  # noqa: F401
 from app.activities import models as activities_models  # noqa: F401
-from app.internship import models as internship_models  # noqa: F401
 from app.admission_bot import models as admission_bot_models  # noqa: F401
 from app import closure as portal_closure_models  # noqa: F401
 

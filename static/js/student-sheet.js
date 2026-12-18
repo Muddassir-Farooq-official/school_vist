@@ -106,7 +106,7 @@
       return '<div class="ss-kpi' + (k[2] ? " bad" : "") + '"><span>' + esc(k[0]) + "</span><strong>" + esc(k[1]) + "</strong><small>" + esc(k[3]) + "</small></div>";
     }).join("") + (FEE_LINK ? '<a class="role-btn small-btn ss-fee-link" href="' + esc(FEE_LINK) + "?student=" + encodeURIComponent(p.id) +
       '#accounts">Open the fee account \u2192</a>' : "");
-    $("ss-admission").innerHTML = dl([["Roll number", p.roll_number], ["University Reg No", p.reg_number], ["Program", p.program_name], ["Semester", p.current_semester], ["Section / shift", p.section_label],
+    $("ss-admission").innerHTML = dl([["Roll number", p.roll_number], ["Board registration no. (BISE / FBISE)", p.reg_number], ["Program", p.program_name], ["Semester", p.current_semester], ["Section / shift", p.section_label],
       ["Session", p.admission_session], ["Category", p.admission_category], ["Enrolled on", fmtDate(p.enrollment_date)],
       ["Admission fee", p.admission_fee_paid === null || p.admission_fee_paid === undefined ? "" : (p.admission_fee_paid ? "Paid" : "Not paid")]]);
     $("ss-personal").innerHTML = dl([["CNIC / B-form", p.cnic], ["Date of birth", fmtDate(p.date_of_birth)], ["Gender", p.gender], ["Marital status", p.marital_status],

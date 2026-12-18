@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  // University Reg Nos: fill in or correct each student's Reg No, one by one or from a CSV (admin and exam office).
+  // Board registration numbers: fill in or correct each student's Reg No, one by one or from a CSV (admin and exam office).
   const VA = window.VistAdmin;
   const $ = function (id) { return document.getElementById(id); };
   const esc = function (v) { return VA.escapeHtml(v == null ? "" : String(v)); };

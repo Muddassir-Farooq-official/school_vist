@@ -73,7 +73,7 @@ def _footer(stamp: str):
 
 # ---------------------------------------------------------------------- award list (one subject)
 def _roll(r: dict):
-    """Roll number, with the university Reg No under it when the student has one."""
+    """Roll number, with the board registration number under it when the student has one."""
     roll = r.get("roll_number") or ""
     if not r.get("reg_number"):
         return roll

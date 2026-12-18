@@ -411,7 +411,7 @@ class ExamScheduleService:
 
     async def withheld(self, student_id: uuid.UUID) -> list[str]:
         """Why the whole admit card is held: an unpaid attendance fine, (by policy) overdue fees unless the student is exempted
-        or promised to pay by a date that has not passed, or a missing university Reg No after the batch's deadline
+        or promised to pay by a date that has not passed, or a missing board registration number after the batch's deadline
         (affiliated programs; the administration can exempt one student)."""
         from app.attendance.holds import unpaid_attendance_fines
         from app.fees.assignment_service import FeeStatusCalculator, late_pause, late_rate

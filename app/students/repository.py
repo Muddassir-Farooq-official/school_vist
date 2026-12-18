@@ -67,7 +67,7 @@ class StudentRepository:
                 func.upper(Student.roll_number) == q.upper(),
                 Student.cnic == cnic_q,
                 Student.contact_no.in_({q, phone_q, "+92" + phone_q[1:] if phone_q.startswith("0") else phone_q}),
-                func.upper(Student.reg_number) == " ".join(query.split()).upper(),     # university Reg No
+                func.upper(Student.reg_number) == " ".join(query.split()).upper(),     # board registration number
             ]
             if guardians:
                 # The accounts office can also find a student by the father's (guardian's) name or CNIC: every word in
