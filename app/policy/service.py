@@ -185,8 +185,6 @@ POLICY: tuple[Policy, ...] = (
            "The goods are received, but cannot be paid until an administrator approves the higher price."),
     Policy("fee_late_fee_cap", "Late fee: most one instalment can build up (Rs., 0 = no cap)", "Fees", float, 0, 1_000_000,
            "Stops a forgotten instalment from growing a late fee without limit."),
-    Policy("school_mode", "Institute type: 0 = college / university, 1 = school", "Institute", int, 0, 1,
-           "A school gets classes (Playgroup to Class 12, O / A Levels), sections and class teachers, and school words in the menus."),
     Policy("fee_late_fee_grace_days", "Late fee: grace days after the due date", "Fees", int, 0, 60,
            "No late fee is charged for this many days after an instalment falls due; after that it counts from the end of the grace days. "
            "It never runs while a student is suspended or after they leave."),
@@ -283,18 +281,11 @@ def _default(key: str):
 def current() -> list[dict]:
     from app.policy.ui import UI, ui_for
 
-    from app import edition
-
     order = {k: i for i, k in enumerate(UI)}
-    ed = edition.cached()
     out = sorted([{"key": p.key, "label": p.label, "group": p.group, "type": p.kind.__name__, "min": p.minimum, "max": p.maximum,
                    "help": p.help, "value": getattr(settings, p.key), "default": _default(p.key), "overridden": p.key in _applied,
                    "ui": ui_for(p.key, p.group, p.label, p.minimum, p.maximum)}
                   for p in POLICY], key=lambda r: order.get(r["key"], len(order)))      # in the order Settings shows them
-    if ed["locked"]:                                 # the owner console chose the edition: the type is fixed here
-        for r in out:
-            if r["key"] == "school_mode":
-                r["ui"] = {**r["ui"], "locked": f"Set by your portal provider: this is the {ed['label']} edition."}
     return out
 
 
@@ -382,12 +373,6 @@ async def update(session: AsyncSession, changes: dict, *, actor_id: uuid.UUID) -
     unknown = [k for k in changes if k not in BY_KEY]
     if unknown:
         raise ValidationAppError(f"Unknown setting(s): {', '.join(unknown)}.")
-    if "school_mode" in changes:
-        from app import edition
-
-        e = await edition.get(session, fresh=True)
-        if e["locked"] and changes["school_mode"] is not None and int(float(changes["school_mode"])) != (1 if e["kind"] == "school" else 0):
-            raise ValidationAppError(f"This portal is the {e['label']} edition. Only your portal provider can change the institute type.")
     await apply_from_db(session)
     new = {p.key: getattr(settings, p.key) for p in POLICY}
     reset = [k for k, v in changes.items() if v is None]

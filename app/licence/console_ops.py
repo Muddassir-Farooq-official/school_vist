@@ -300,7 +300,7 @@ class DesignIn(BaseModel):
 
 
 class EditionIn(BaseModel):
-    kind: str = Field(pattern="^(university|school)$")
+    kind: str = Field(default="school", pattern="^school$")
     product: str = Field(default="", max_length=60)
 
 

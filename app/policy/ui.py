@@ -31,8 +31,6 @@ SECTIONS: tuple[tuple[str, str], ...] = (
 HOURS = [[0, "Never"]] + [[h, f"{(h - 1) % 12 + 1}:00 {'AM' if h < 12 else 'PM'}"] for h in range(1, 24)]
 
 UI: dict[str, dict] = {
-    "school_mode": {"section": "Institute type", "label": "This institute is a", "control": "choice",
-                    "choices": [[0, "College / University"], [1, "School"]]},
     # ---------------------------------------------------------------- fees
     "fee_late_fee_grace_days": {"section": "Fees & fines", "sub": "Late fee", "label": "Grace days after the due date",
                                 "control": "number", "after": "days"},
