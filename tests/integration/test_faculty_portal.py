@@ -43,8 +43,6 @@ async def test_faculty_pages_use_cards_and_link_into_each_other(app_client):
     assert "my-fines-grid" in fines and "fine-stat-pending" in fines and "student-ui.js" in fines
     tt = (await app_client.get("/dashboard/faculty/timetable")).text
     assert "upcoming-grid" in tt and "add-all-calendar" in tt
-    att = (await app_client.get("/dashboard/faculty/attendance")).text
-    assert "my-requests-list" in att and 'id="roster-table"' in att and 'id="save-attendance-btn"' in att       # the register itself is untouched
     prof = (await app_client.get("/dashboard/faculty/profile")).text
     assert "profile-hero" in prof and "ph-avatar" in prof
     attendance_js = (await app_client.get("/static/js/faculty-attendance.js")).text

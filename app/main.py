@@ -164,7 +164,7 @@ def ui_lang(request) -> str:
 
 
 templates.env.globals["ui_lang"] = ui_lang
-# School mode (Settings -> Institute type): school words in the menus, and `school_mode()` for pages.
+# School words in the menus; `school_mode()` is always on in school_vist.
 from app.school.nav import nav_sections, portal_nav  # noqa: E402
 from app.school.service import school_mode  # noqa: E402
 
@@ -184,8 +184,7 @@ from app import designs as _designs  # noqa: E402 - the owner console's design s
 
 templates.env.globals["menu_new"] = lambda: _designs.known("menu")   # new menu (icon rail + phone + button) or classic
 templates.env.globals["portal_closure"] = lambda: __import__("app.closure", fromlist=["current"]).current()
-templates.env.globals["attendance_href"] = lambda portal: (("/dashboard/faculty/my-class" if portal == "faculty" else "/dashboard/student/diary")
-                                                           if school_mode() else f"/dashboard/{portal}/attendance")
+templates.env.globals["attendance_href"] = lambda portal: "/dashboard/faculty/my-class" if portal == "faculty" else "/dashboard/student/diary"
 
 # Role cards shown on the landing page (Section 18 roles). Purely
 # presentational — actual authorization is still enforced entirely by the
@@ -257,7 +256,7 @@ ADMIN_NAV_ITEMS = [
     _nav("warnings", "Warnings", "alert", "/dashboard/admin/warnings", group="Students", keywords="discipline"),
     _nav("hostel", "Hostel", "hostel", "/dashboard/admin/hostel", group="Students", keywords="rooms boarders mess roll call"),
     _nav("transport", "Transport", "students", "/dashboard/admin/transport", group="Students", keywords="bus van route pick drop"),
-    _nav("programs", "Programs", "programs", "/dashboard/admin/programs", group="Teaching & exams", keywords="degrees"),
+    _nav("classes", "Classes & sections", "programs", "/dashboard/admin/classes", group="Teaching & exams", keywords="programs sections"),
     _nav("courses", "Courses", "graduation-cap", "/dashboard/admin/courses", group="Teaching & exams", mobile=True, keywords="subjects offerings sections terms sessions"),
     _nav("timetable", "Timetable", "clock", "/dashboard/admin/timetable", group="Teaching & exams",
          keywords="periods rooms smart generate draft publish clear workload free slots wizard"),
@@ -397,12 +396,11 @@ STAFF_NAV_ITEMS = [
 PARENT_NAV_ITEMS = [
     _nav("children", "My children", "students", "/dashboard/parent", mobile=True, short="Children"),
     _nav("fees", "Fees", "fees", "/dashboard/parent/fees", mobile=True, short="Fees"),
-    _nav("marks", "Marks", "exams", "/dashboard/parent/marks", mobile=True, short="Marks"),
     _nav("self-assessments", "Self-assessments", "exams", "/dashboard/parent/self-assessments"),
     _nav("timetable", "Timetable & exams", "clock", "/dashboard/parent/timetable"),
-    _nav("diary", "Diary & attendance", "attendance", "/dashboard/parent/diary"),     # School mode only
-    _nav("meetings", "Parent-teacher meetings", "students", "/dashboard/parent/meetings"),   # School mode only
-    _nav("report-cards", "Report cards", "exams", "/dashboard/parent/report-cards", short="Results"),   # School mode only
+    _nav("diary", "Diary & attendance", "attendance", "/dashboard/parent/diary"),
+    _nav("meetings", "Parent-teacher meetings", "students", "/dashboard/parent/meetings"),
+    _nav("report-cards", "Report cards", "exams", "/dashboard/parent/report-cards", short="Results", mobile=True),
     _nav("notices", "Notices", "megaphone", "/dashboard/parent/notices"),
     _nav("calendar", "Calendar", "clock", "/dashboard/parent/calendar"),
     _nav("account", "My account", "settings", "/dashboard/parent/account", mobile=True, short="Account"),
@@ -521,11 +519,9 @@ STUDENT_NAV_ITEMS = [
     _nav("self-assessments", "Self-assessments", "exams", "/dashboard/student/self-assessments", group="Study"),
     _nav("courses", "My Courses", "graduation-cap", "/dashboard/student/courses", group="Study"),
     _nav("timetable", "My Timetable", "clock", "/dashboard/student/timetable", group="Study", mobile=True, short="Timetable"),
-    _nav("attendance", "My Attendance", "attendance", "/dashboard/student/attendance", group="Study", mobile=True, short="Attendance"),
-    _nav("diary", "Diary & attendance", "attendance", "/dashboard/student/diary", group="Study", short="Diary"),     # School mode only
-    _nav("report-cards", "Report cards", "exams", "/dashboard/student/report-cards", group="Study", short="Results"),   # School mode only
+    _nav("diary", "Diary & attendance", "attendance", "/dashboard/student/diary", group="Study", short="Diary", mobile=True),
+    _nav("report-cards", "Report cards", "exams", "/dashboard/student/report-cards", group="Study", short="Results", mobile=True),
     _nav("exams", "My Exams", "clock", "/dashboard/student/exams", group="Study"),
-    _nav("results", "My Results", "exams", "/dashboard/student/results", group="Study", mobile=True, short="Results"),
     _nav("feedback", "Course feedback", "check-circle", "/dashboard/student/feedback", group="Study"),
     _nav("records", "Degree progress & documents", "graduation-cap", "/dashboard/student/records", group="Study"),
     _nav("library", "Library", "library", "/dashboard/student/library", group="Services"),
@@ -549,11 +545,9 @@ FACULTY_NAV_ITEMS = [
     _nav("assignments", "Assignments", "exams", "/dashboard/faculty/assignments", group="Teaching"),
     _nav("self-assessments", "Self-assessments", "exams", "/dashboard/faculty/self-assessments", group="Teaching"),
     _nav("courses", "My Courses", "graduation-cap", "/dashboard/faculty/courses", group="Teaching", mobile=True, short="Courses"),
-    _nav("attendance", "Attendance", "attendance", "/dashboard/faculty/attendance", group="Teaching", mobile=True),
-    _nav("my-class", "My class", "students", "/dashboard/faculty/my-class", group="Teaching", short="My class"),   # School mode only
-    _nav("homework", "Homework diary", "exams", "/dashboard/faculty/homework", group="Teaching"),                                # School mode only
-    _nav("exam-marks", "Exam marks & report cards", "exams", "/dashboard/faculty/exam-marks", group="Teaching", short="Marks"),  # School mode only
-    _nav("grading", "Grading", "exams", "/dashboard/faculty/grading", group="Teaching", mobile=True),
+    _nav("my-class", "My class", "students", "/dashboard/faculty/my-class", group="Teaching", short="My class", mobile=True),
+    _nav("homework", "Homework diary", "exams", "/dashboard/faculty/homework", group="Teaching"),
+    _nav("exam-marks", "Exam marks & report cards", "exams", "/dashboard/faculty/exam-marks", group="Teaching", short="Marks", mobile=True),
     _nav("exam-papers", "Send exam papers", "file", "/dashboard/faculty/exam-papers", group="Teaching", keywords="question paper printing upload"),
     _nav("watch", "Students to watch", "students", "/dashboard/faculty/watch", group="Teaching"),
     _nav("feedback", "Student feedback", "check-circle", "/dashboard/faculty/feedback", group="Teaching"),
@@ -2000,10 +1994,8 @@ async def parent_timetable_page(request: Request):
 
 
 @app.get("/dashboard/parent/marks", include_in_schema=False)
-async def parent_marks_page(request: Request):
-    if school_mode():                                  # a school: exam marks and report cards instead
-        return RedirectResponse("/dashboard/parent/report-cards", status_code=302)
-    return templates.TemplateResponse(request, "parent/marks.html", {"nav_items": PARENT_NAV_ITEMS, "active_nav": "marks"})
+async def parent_marks_page():
+    return RedirectResponse("/dashboard/parent/report-cards", status_code=302)   # old university page: links and bookmarks go to the school one
 
 
 @app.get("/dashboard/parent/notices", include_in_schema=False)
@@ -2465,21 +2457,13 @@ async def student_timetable_page(request: Request):
 
 
 @app.get("/dashboard/student/attendance", include_in_schema=False)
-async def student_attendance_page(request: Request):
-    if school_mode():                                  # a school: the morning roll call, shown in Diary & attendance
-        return RedirectResponse("/dashboard/student/diary", status_code=302)
-    return templates.TemplateResponse(
-        request, "student/attendance.html", {"nav_items": STUDENT_NAV_ITEMS, "active_nav": "attendance"}
-    )
+async def student_attendance_page():
+    return RedirectResponse("/dashboard/student/diary", status_code=302)   # old university page: links and bookmarks go to the school one
 
 
 @app.get("/dashboard/student/results", include_in_schema=False)
-async def student_results_page(request: Request):
-    if school_mode():                                  # a school: exam marks and report cards instead
-        return RedirectResponse("/dashboard/student/report-cards", status_code=302)
-    return templates.TemplateResponse(
-        request, "student/results.html", {"nav_items": STUDENT_NAV_ITEMS, "active_nav": "results"}
-    )
+async def student_results_page():
+    return RedirectResponse("/dashboard/student/report-cards", status_code=302)   # old university page: links and bookmarks go to the school one
 
 
 @app.get("/dashboard/student/feedback", include_in_schema=False)
@@ -2622,21 +2606,13 @@ async def faculty_timetable_page(request: Request):
 
 
 @app.get("/dashboard/faculty/attendance", include_in_schema=False)
-async def faculty_attendance_page(request: Request):
-    if school_mode():                                  # a school: the class teacher's morning roll call (My class)
-        return RedirectResponse("/dashboard/faculty/my-class", status_code=302)
-    return templates.TemplateResponse(
-        request, "faculty/attendance.html", {"nav_items": FACULTY_NAV_ITEMS, "active_nav": "attendance"}
-    )
+async def faculty_attendance_page():
+    return RedirectResponse("/dashboard/faculty/my-class", status_code=302)   # old university page: links and bookmarks go to the school one
 
 
 @app.get("/dashboard/faculty/grading", include_in_schema=False)
-async def faculty_grading_page(request: Request):
-    if school_mode():                                  # a school: exam marks and report cards instead
-        return RedirectResponse("/dashboard/faculty/exam-marks", status_code=302)
-    return templates.TemplateResponse(
-        request, "faculty/grading.html", {"nav_items": FACULTY_NAV_ITEMS, "active_nav": "grading"}
-    )
+async def faculty_grading_page():
+    return RedirectResponse("/dashboard/faculty/exam-marks", status_code=302)   # old university page: links and bookmarks go to the school one
 
 
 # The licence from the owner console: modules off by the plan, and read-only after expiry (app/licence/guard.py).

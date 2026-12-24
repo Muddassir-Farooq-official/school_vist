@@ -7,7 +7,6 @@ pytestmark = pytest.mark.asyncio
 
 TABBED = {
     "/dashboard/student/courses": ["mine", "available", "browse"],
-    "/dashboard/student/attendance": ["summary", "history"],
     "/dashboard/student/profile": ["details", "quals", "certs"],
     "/dashboard/student/complaints": ["overview", "mine", "new"],
     "/dashboard/student/library": ["borrowed", "requests", "history", "catalogue", "journals", "eresources"],
@@ -31,7 +30,6 @@ TABBED = {
     "/dashboard/library/applications": ["mine", "new", "dept"],
     "/dashboard/accounts/applications": ["mine", "new", "dept"],
     "/dashboard/faculty/assignments": ["list", "review", "new"],
-    "/dashboard/faculty/attendance": ["take", "requests"],
     "/dashboard/faculty/library": ["borrowed", "requests", "history", "catalogue", "journals", "eresources"],
     "/dashboard/admin/attendance": ["attention", "corrections", "teachers", "mark", "fines", "lock", "holiday"],
     "/dashboard/admin/imports": ["upload", "history", "past-results"],

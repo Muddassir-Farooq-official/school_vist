@@ -113,7 +113,6 @@ async def test_calendar_times_are_converted_from_the_institutes_clock_to_utc():
 async def test_student_pages_ship_their_cards_in_the_existing_blue_theme(app_client):
     checks = {
         "/dashboard/student/courses": ("my-enrollments-grid", "course-grid", "sh-card"),
-        "/dashboard/student/attendance": ("att-overall", "att-grid", "history-list"),
         "/dashboard/student/timetable": ("upcoming-grid", "add-all-calendar", 'data-download="timetable.pdf"'),
         "/dashboard/student/fines": ("my-fines-grid", "fine-stat-pending"),
         "/dashboard/student/profile": ("profile-hero", "ph-avatar", "ph-name"),

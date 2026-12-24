@@ -49,12 +49,8 @@ async def _pupil(client, n, **extra):
     return r.json()["id"]
 
 
-async def test_setup_needs_school_mode_then_builds_classes_subjects_sections(app_client, admin_user, db_session, monkeypatch):
+async def test_setup_builds_classes_subjects_sections(app_client, admin_user, db_session):
     await _login_admin(app_client)
-    off = await app_client.post(f"{API}/setup", json={**SESSION, "groups": ["PRIMARY"]})
-    assert off.status_code == 422 and "School mode is off" in off.text
-
-    monkeypatch.setattr(settings, "school_mode", 1)
     first = await _setup(app_client, ["PRE", "PRIMARY", "MATRIC_SCI", "O_LEVEL"], ["A", "b"])
     assert first["session"] == "2026-27" and first["created"]["classes"] == 13 and first["created"]["sections"] == 26
     again = await _setup(app_client, ["PRE", "PRIMARY", "MATRIC_SCI", "O_LEVEL"], ["A", "B"])
@@ -155,13 +151,7 @@ async def test_placing_students_enrols_them_and_moving_sections(app_client, admi
 async def test_school_words_in_menus_and_the_settings_entry(app_client, admin_user, monkeypatch):
     await _login_admin(app_client)
     page = (await app_client.get("/dashboard/admin/courses", headers={"accept": "text/html"})).text
-    assert "Supplementary Exams" in page and "/dashboard/admin/classes" not in page                     # college / university
-    monkeypatch.setattr(settings, "school_mode", 1)
-    page = (await app_client.get("/dashboard/admin/courses", headers={"accept": "text/html"})).text
     assert "Supplementary Exams" not in page and 'href="/dashboard/admin/classes"' in page and "Classes &amp; sections" in page
     assert "<span>Subjects</span>" in page and "<span>Courses</span>" not in page
     classes = await app_client.get("/dashboard/admin/classes", headers={"accept": "text/html"})
     assert classes.status_code == 200 and "school-classes.js" in classes.text
-    pol = (await app_client.get("/api/v1/policy")).json()
-    keys = {p["key"] for p in (pol if isinstance(pol, list) else pol.get("policies", pol.get("items", [])))}
-    assert "school_mode" in keys

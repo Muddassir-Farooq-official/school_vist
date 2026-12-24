@@ -208,10 +208,6 @@ async def test_pages_and_menus_in_school_mode(app_client, admin_user, db_session
     await _login_admin(app_client)
     page = (await app_client.get("/dashboard/admin/classes", headers={"accept": "text/html"})).text
     assert "school-today.js" in page and "school-ptm.js" in page
-    monkeypatch.setattr(settings, "school_mode", 0)
-    await _first_login(app_client, *(await _staff(app_client, db_session, "COLT", "TEACHER", "35202-7790001-1")))
-    home = (await app_client.get("/dashboard/faculty", headers={"accept": "text/html"})).text
-    assert 'href="/dashboard/faculty/my-class"' not in home and 'href="/dashboard/faculty/attendance"' in home
 
 
 async def test_after_the_first_password_change_the_portal_opens_at_once(app_client, admin_user, db_session, monkeypatch):
