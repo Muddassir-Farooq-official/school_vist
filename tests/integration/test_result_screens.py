@@ -23,8 +23,8 @@ async def test_the_admin_has_a_result_approval_page_with_four_lists(app_client):
 
 async def test_the_admin_can_edit_the_grading_scale_and_open_result_cards(app_client):
     html = (await app_client.get("/dashboard/admin/result-sheets")).text
-    for needle in ('data-tab="SCALE"', 'data-tab="CARDS"', 'id="gs-body"', 'id="gs-save"', 'id="gs-reset"', 'id="rc-q"', 'id="rc-modal"', 'id="rc-pdf"', "Changing the scale does not change results that are already published", "Start again from the standard scale"):
+    for needle in ('data-tab="SCALE"', 'id="gs-body"', 'id="gs-save"', 'id="gs-reset"', "Changing the scale does not change results that are already published", "Start again from the standard scale"):
         assert needle in html, needle
     js = (await app_client.get("/static/js/result-sheets-admin.js")).text
-    for needle in ("/scale", "/transcript", "transcript.pdf", "rs-dist", "<th>Grade</th>"):
+    for needle in ("/scale", "rs-dist", "<th>Grade</th>"):
         assert needle in js, needle

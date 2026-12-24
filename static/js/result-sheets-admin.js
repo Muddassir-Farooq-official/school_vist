@@ -245,52 +245,9 @@
     drawScale(r.body.entries.map(function (e) { return [e.letter, e.min_percent, e.grade_points, e.is_passing]; }));
   });
 
-  // ------------------------------------------------------------------ result cards
-  let cardTimer = null;
-  async function searchStudents() {
-    const q = $("rc-q").value.trim(), box = $("rc-list");
-    box.innerHTML = ""; $("rc-empty").hidden = q.length > 0;
-    if (!q) return;
-    const r = await VA.fetchJson("/api/v1/students?q=" + encodeURIComponent(q) + "&page_size=20", { quiet: true });
-    if (!r.ok) return;
-    $("rc-empty").hidden = r.body.items.length > 0; $("rc-empty").textContent = r.body.items.length ? "" : "Nobody matches.";
-    r.body.items.forEach(function (st) {
-      const row = document.createElement("div");
-      row.className = "auth-row";
-      row.innerHTML = '<span class="grow"><strong>' + esc(st.first_name + " " + st.last_name) + "</strong><small>" + esc(st.roll_number || "") + "</small></span>";
-      const b = document.createElement("button"); b.type = "button"; b.className = "role-btn small-btn"; b.textContent = "Open result card";
-      b.addEventListener("click", function () { openCard(st.id); });
-      row.appendChild(b); box.appendChild(row);
-    });
-  }
-  async function openCard(studentId) {
-    const r = await VA.fetchJson(API + "/students/" + studentId + "/transcript");
-    if (!r.ok) return VA.toast(msg(r.body, "Could not open it."), "error");
-    const t = r.body, s = t.student, sm = t.summary;
-    $("rc-title").textContent = s.name;
-    $("rc-meta").textContent = [s.roll_number, s.reg_number ? "Reg No " + s.reg_number : "", s.program_name, s.admission_session ? "session " + s.admission_session : "", s.guardian_name ? "guardian: " + s.guardian_name : ""].filter(Boolean).join(" \u00b7 ");
-    const tile = function (a, b, c, tone) { return '<div class="kpi ' + (tone || "") + '"><span class="kpi-label">' + a + '</span><strong class="kpi-value">' + b + '</strong><span class="kpi-sub">' + (c || "") + "</span></div>"; };
-    $("rc-summary").innerHTML = tile("CGPA", fmt2(sm.cgpa), "out of 4.00", "good") + tile("Credits earned", sm.credits_earned, "of " + sm.credits_attempted + " attempted") + tile("Terms", sm.terms, "") + tile("To clear", sm.courses_to_clear, "", sm.courses_to_clear ? "bad" : "");
-    $("rc-terms").innerHTML = t.terms.length ? t.terms.map(function (term) {
-      return '<h3 class="modal-subhead">' + esc(term.label) + ' <small class="cc-meta">GPA ' + fmt2(term.gpa) + " \u00b7 CGPA " + fmt2(term.cgpa_after) + "</small></h3>" +
-        '<div class="table-scroll"><table class="tk-table rs-table"><thead><tr><th>Course</th><th>Cr</th><th>Marks</th><th>%</th><th>Grade</th><th>GP</th></tr></thead><tbody>' + term.courses.map(function (c) {
-          if (c.withdrawn) {
-            return '<tr class="replaced"><td><strong>' + esc(c.course_code) + "</strong><small>" + esc(c.course_title) + " \u2014 withdrawn: " + esc(c.withdrawn_reason || "") + "</small></td><td>" + c.credit_hours +
-              '</td><td>\u2014</td><td>\u2014</td><td class="bad"><b>W</b></td><td>\u2014</td></tr>';
-          }
-          return "<tr" + (c.replaced ? ' class="replaced"' : "") + "><td><strong>" + esc(c.course_code) + "</strong><small>" + esc(c.course_title) + (c.replaced ? " (repeated later)" : c.attempt > 1 ? " (attempt " + c.attempt + ")" : "") + "</small></td><td>" + c.credit_hours + "</td><td>" + c.total_obtained + "/" + c.total_max + "</td><td>" + c.percentage.toFixed(1) +
-            '</td><td class="' + (c.outcome === "PASSED" ? "ok" : "bad") + '"><b>' + esc(c.letter_grade) + "</b></td><td>" + fmt2(c.grade_points) + "</td></tr>";
-        }).join("") + "</tbody></table></div>";
-    }).join("") : '<p class="home-empty">No results have been published for this student yet.</p>';
-    $("rc-pdf").setAttribute("href", API + "/students/" + studentId + "/transcript.pdf");
-    $("rc-pdf").setAttribute("data-download", "result-card-" + (s.roll_number || "student") + ".pdf");
-    $("rc-modal").showModal();
-  }
-  $("rc-q").addEventListener("input", function () { clearTimeout(cardTimer); cardTimer = setTimeout(searchStudents, 300); });
-  $("rc-close").addEventListener("click", function () { $("rc-modal").close(); });
 
   document.addEventListener("vistadmin:ready", function () {
-    loadScale(); searchStudents();
+    loadScale();
     loadLists();
     const open = new URLSearchParams(window.location.search).get("open");
     if (open) openSheet(open);

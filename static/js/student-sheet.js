@@ -93,8 +93,6 @@
     $("ss-chips").innerHTML = pill(p.status) + [p.gender, p.admission_session, p.admission_category, p.blood_group ? "Blood " + p.blood_group : ""]
       .filter(Boolean).map(function (c) { return '<span class="ss-chip">' + esc(c) + "</span>"; }).join("");
     showPhoto(p);
-    $("ss-transcript").href = "/api/v1/results/students/" + p.id + "/transcript.pdf";
-    $("ss-transcript").setAttribute("data-download", (p.roll_number || "student") + "-transcript.pdf");
 
     const f = p.fees || {}, fi = p.fines || {}, lib = p.library || {}, c = p.complaints || {};
     $("ss-kpis").innerHTML = [

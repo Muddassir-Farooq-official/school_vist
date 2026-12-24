@@ -6,7 +6,7 @@ import re
 
 WORDS = [("Courses", "Subjects"), ("Course", "Subject"), ("Programs", "Classes"), ("Program", "Class"), ("Semesters", "Classes"),
          ("Semester", "Class")]
-HIDE = {"supplementary"}                                         # university-only pages
+HIDE: set[str] = set()                                           # pages hidden from every menu
 
 
 def school_words(text: str) -> str:

@@ -41,7 +41,6 @@ from app.policy import models as policy_models  # noqa: F401
 from app.parents import models as parents_models  # noqa: F401
 from app.exams import models as exams_models  # noqa: F401
 from app.sms import models as sms_models  # noqa: F401
-from app.supplementary import models as supplementary_models  # noqa: F401
 from app.inventory import models as inventory_models  # noqa: F401
 from app.assets import models as assets_models  # noqa: F401
 from app.approvals import models as approvals_models  # noqa: F401
@@ -74,7 +73,6 @@ from app.licence import models as licence_models  # noqa: F401
 from app.support import models as support_models  # noqa: F401
 from app.videos import models as videos_models  # noqa: F401
 from app.navigation import models as navigation_models  # noqa: F401
-from app.academics import rollover as rollover_models  # noqa: F401
 from app.exams import seating as seating_models  # noqa: F401
 from app.substitutes import models as substitutes_models  # noqa: F401
 from app.transport import models as transport_models  # noqa: F401

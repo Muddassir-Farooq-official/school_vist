@@ -40,19 +40,3 @@ async def test_removing_a_holiday_brings_its_classes_back(app_client, admin_user
     assert (await app_client.delete(f"/api/v1/calendar/{h.json()['id']}")).status_code == 204
     await db_session.refresh(cs)
     assert cs.status.value == "SCHEDULED" and cs.cancelled_reason is None
-
-
-async def test_promotion_moves_only_students_studying_now(app_client, admin_user, db_session):
-    await _login_admin(app_client)
-    program = await _create_program(app_client, code="AUP")
-    ids = []
-    for n in range(2):
-        r = await app_client.post("/api/v1/students", json=_student_payload(cnic=f"35202-12345{n}0-1", program_id=program, current_semester=1))
-        assert r.status_code == 201, r.text
-        ids.append(r.json()["id"])
-    dropped = await db_session.get(Student, uuid.UUID(ids[1]))
-    dropped.status = StudentStatus.DROPPED
-    await db_session.commit()
-    pr = await app_client.post("/api/v1/results/class/promote", json={"program_id": program, "semester": 1, "student_ids": ids})
-    assert pr.status_code == 200, pr.text
-    assert pr.json()["promoted"] == 1 and pr.json()["skipped"] == 1

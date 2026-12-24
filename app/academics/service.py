@@ -364,7 +364,6 @@ class CourseOfferingService:
         from app.attendance.models import AttendanceRecord
         from app.exams.models import ExamPaper
         from app.fees.models import AssignmentStatus, FeeAssignment
-        from app.supplementary.models import SupplementaryAttempt
 
         enr = select(_E.id).where(_E.course_offering_id == offering_id)
 
@@ -379,8 +378,6 @@ class CourseOfferingService:
             out.append(f"{k} assessment marks were entered")
         if (k := await n(select(_f.count()).select_from(EnrollmentResult).where(EnrollmentResult.enrollment_id.in_(enr)))):
             out.append(f"{k} results exist")
-        if (k := await n(select(_f.count()).select_from(SupplementaryAttempt).where(SupplementaryAttempt.enrollment_id.in_(enr)))):
-            out.append(f"{k} supplementary attempts exist")
         if (k := await n(select(_f.count()).select_from(AssignmentSubmission).join(Assignment, Assignment.id == AssignmentSubmission.assignment_id)
                              .where(Assignment.course_offering_id == offering_id))):
             out.append(f"students handed in {k} assignments")
@@ -664,20 +661,6 @@ class EnrollmentService:
                     f"current semester's courses (or retake a course you've already attempted before, in any semester)."
                 )
 
-        # Prerequisites: a first attempt needs every required course passed (published result).
-        if not is_retake:
-            from app.academics.prerequisites import missing_for
-
-            missing = await missing_for(self.session, student_id, offering.course_id)
-            if missing:
-                names = ", ".join(c.code for c in missing)
-                if override:
-                    overridden.append(f"prerequisite not passed: {names}")
-                else:
-                    raise BusinessRuleViolationError(
-                        f"'{course.code}' needs {names} passed first." + (" An administrator can enrol the student anyway, with a reason." if by_admin else ""),
-                        details={"overridable": "PREREQUISITE", "missing": [c.code for c in missing]} if by_admin else None)
-
         # Section rule: a student who belongs to Section B attends Section B's
         # offerings (first attempts only -- a retake may join whichever
         # section suits their timetable).
@@ -927,7 +910,7 @@ class EnrollmentService:
             for fk in table.foreign_keys:
                 if fk.target_fullname == "enrollments.id":      # by name: never needs the other table loaded
                     if (await self.session.execute(select(fk.parent).where(fk.parent == enrollment.id).limit(1))).first():
-                        out.append("marks or results are recorded" if table.name != "supplementary_attempts" else "a supplementary exam is recorded")
+                        out.append("marks or results are recorded")
         paid = (await self.session.execute(select(FeeLedgerEntry.id).join(FeeAssignment, FeeAssignment.id == FeeLedgerEntry.fee_assignment_id).where(
             FeeAssignment.enrollment_id == enrollment.id, FeeLedgerEntry.entry_type == LedgerEntryType.CREDIT).limit(1))).first()
         if paid:

@@ -1914,8 +1914,8 @@ window.VistAdmin = (function () {
     const r = await fetchJson("/api/v1/payroll/clearance/me", { quiet: true });
     if (!r.ok || !r.body || !r.body.on || !r.body.show) return;
     const portal = (location.pathname.split("/")[2] || "admin");
-    const LINKS = { TASKS: "/dashboard/" + portal + "/tasks", ATTENDANCE: "/dashboard/faculty/attendance",
-                    TOPICS: "/dashboard/faculty/courses", RESULTS: "/dashboard/faculty/grading" };
+    const LINKS = { TASKS: "/dashboard/" + portal + "/tasks", ATTENDANCE: "/dashboard/faculty/my-class",
+                    TOPICS: "/dashboard/faculty/courses", RESULTS: "/dashboard/faculty/exam-marks" };
     function list(items) {
       return '<ul class="payclear-list">' + items.map(function (i) {
         const more = (i.list || []).slice(0, 4).map(function (x) { return "<li>" + escapeHtml(x) + "</li>"; }).join("") +

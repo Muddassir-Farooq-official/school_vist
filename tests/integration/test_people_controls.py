@@ -118,7 +118,6 @@ async def test_principal_and_hod_can_look_students_up_read_only(app_client, admi
     found = (await app_client.get("/api/v1/students", params={"q": "78003-0000001-1"})).json()
     assert [s["id"] for s in found["items"]] == [sid]
     assert (await app_client.get(f"/api/v1/students/{sid}/full-profile")).status_code == 200
-    assert (await app_client.get(f"/api/v1/results/students/{sid}/transcript")).status_code == 200
     assert (await app_client.patch(f"/api/v1/students/{sid}", json={"first_name": "Changed"})).status_code == 403
     assert (await app_client.get("/api/v1/students/export")).status_code == 403
     page = await app_client.get("/dashboard/principal/students")

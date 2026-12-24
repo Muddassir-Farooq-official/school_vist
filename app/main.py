@@ -21,7 +21,6 @@ from app.branding.router import public_router as branding_public_router
 from app.admission_bot.router import public_router as admission_bot_public_router
 from app.admission_bot.admin_router import router as admission_bot_admin_router
 from app.branding.router import router as branding_router
-from app.supplementary.router import router as supplementary_router
 from app.sms.router import public_router as sms_public_router, router as sms_router
 from app.exams.seating_router import router as exam_seating_router
 from app.exams.router import router as exams_router
@@ -268,13 +267,11 @@ ADMIN_NAV_ITEMS = [
     _nav("feedback", "Course feedback", "check-circle", "/dashboard/admin/feedback", group="Teaching & exams"),
     _nav("calendar", "Calendar", "clock", "/dashboard/admin/calendar", group="Teaching & exams", keywords="holidays events"),
     _nav("committees", "Committees", "tasks", "/dashboard/admin/committees", group="Communication", keywords="meeting minutes agenda action items"),
-    _nav("rollover", "Semester rollover", "grid", "/dashboard/admin/rollover", group="Teaching & exams", keywords="promote end semester next session close term"),
     _nav("results", "Result Types", "exams", "/dashboard/admin/results", group="Teaching & exams", keywords="assessment marks grading"),
     _nav("result-sheets", "Result Approval", "tasks", "/dashboard/admin/result-sheets", group="Teaching & exams", badge="result_sheets", keywords="award list university result publish"),
     _nav("datesheets", "Datesheets", "clock", "/dashboard/admin/datesheets", group="Teaching & exams", keywords="admit cards exam schedule"),
     _nav("seating", "Seating & invigilation", "grid", "/dashboard/admin/seating", group="Teaching & exams", keywords="exam rooms seats door list invigilators duty"),
     _nav("paper-files", "Exam paper files", "file", "/dashboard/admin/paper-files", group="Teaching & exams", keywords="question paper printing teacher sent pdf word"),
-    _nav("supplementary", "Supplementary Exams", "exams", "/dashboard/admin/supplementary", group="Teaching & exams", keywords="resit"),
     _nav("fees", "Fees", "fees", "/dashboard/admin/fees", group="Fees & accounts", keywords="challan installments structures"),
     _nav("fee-defaulters", "Fee defaulters", "fees", "/dashboard/admin/fee-defaulters", group="Fees & accounts", keywords="overdue reminders promise"),
     _nav("fines", "Fines", "ban", "/dashboard/admin/fines", group="Fees & accounts"),
@@ -449,7 +446,6 @@ EXAM_NAV_ITEMS = [
     _nav("seating", "Seating & invigilation", "grid", "/dashboard/exam/seating", group="Exams"),
     _nav("timetable", "Timetable", "clock", "/dashboard/exam/timetable", group="Exams", keywords="weekly classes periods rooms generate publish"),
     _nav("paper-files", "Exam paper files", "file", "/dashboard/exam/paper-files", group="Exams", keywords="question paper printing"),
-    _nav("supplementary", "Supplementary exams", "exams", "/dashboard/exam/supplementary", group="Exams"),
     _nav("students", "Student lookup", "students", "/dashboard/exam/students", group="Exams"),
     _nav("reg-numbers", "Board registration", "file", "/dashboard/exam/reg-numbers", group="Exams"),
     _nav("reports", "Reports", "exams", "/dashboard/exam/reports", group="Exams"),
@@ -850,7 +846,6 @@ from app.core.nav_badges import router as nav_badges_router  # noqa: E402
 from app.navigation.router import router as nav_shortcuts_router  # noqa: E402
 from app.reports.morning import router as morning_summary_router  # noqa: E402
 from app.reports.datacheck import router as data_check_router  # noqa: E402
-from app.academics.rollover_router import router as rollover_router  # noqa: E402
 from app.family.router import router as family_router  # noqa: E402
 from app.substitutes.router import router as substitutes_router  # noqa: E402
 from app.paperfiles.router import router as paper_files_router  # noqa: E402
@@ -874,7 +869,6 @@ app.include_router(nav_badges_router, prefix=settings.api_v1_prefix)
 app.include_router(nav_shortcuts_router, prefix=settings.api_v1_prefix)
 app.include_router(morning_summary_router, prefix=settings.api_v1_prefix)
 app.include_router(data_check_router, prefix=settings.api_v1_prefix)
-app.include_router(rollover_router, prefix=settings.api_v1_prefix)
 app.include_router(family_router, prefix=settings.api_v1_prefix)
 app.include_router(substitutes_router, prefix=settings.api_v1_prefix)
 app.include_router(paper_files_router, prefix=settings.api_v1_prefix)
@@ -899,7 +893,6 @@ app.include_router(transport_router, prefix=settings.api_v1_prefix)
 app.include_router(monthly_charges_router, prefix=settings.api_v1_prefix)
 app.include_router(charge_challans_router, prefix=settings.api_v1_prefix)
 app.include_router(cash_closing_router, prefix=settings.api_v1_prefix)
-app.include_router(supplementary_router, prefix=settings.api_v1_prefix)
 app.include_router(refund_router, prefix=settings.api_v1_prefix)
 app.include_router(inventory_router, prefix=settings.api_v1_prefix)
 app.include_router(assets_router, prefix=settings.api_v1_prefix)
@@ -1876,11 +1869,6 @@ async def student_fees_page(request: Request):
     return templates.TemplateResponse(request, "student/fees.html", {"nav_items": STUDENT_NAV_ITEMS, "active_nav": "fees"})
 
 
-@app.get("/dashboard/admin/rollover", include_in_schema=False)
-async def admin_rollover_page(request: Request):
-    return templates.TemplateResponse(request, "admin/rollover.html", {"nav_items": ADMIN_NAV_ITEMS, "active_nav": "rollover"})
-
-
 @app.get("/dashboard/admin/data-check", include_in_schema=False)
 async def admin_data_check_page(request: Request):
     return templates.TemplateResponse(request, "admin/data_check.html", {"nav_items": ADMIN_NAV_ITEMS, "active_nav": "data-check"})
@@ -2647,12 +2635,5 @@ class HeadLikeGet:
         await self.app(scope, receive, no_body)
 
 
-@app.get("/dashboard/exam/supplementary", include_in_schema=False)
-async def exam_supplementary_page(request: Request):
-    return templates.TemplateResponse(request, "admin/supplementary.html", {"nav_items": EXAM_NAV_ITEMS, "active_nav": "supplementary"})
-
-@app.get("/dashboard/admin/supplementary", include_in_schema=False)
-async def admin_supplementary_page(request: Request):
-    return templates.TemplateResponse(request, "admin/supplementary.html", {"nav_items": ADMIN_NAV_ITEMS, "active_nav": "supplementary"})
 
 app.add_middleware(HeadLikeGet)

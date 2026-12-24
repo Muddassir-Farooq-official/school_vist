@@ -94,7 +94,7 @@
       '<text x="60" y="68" text-anchor="middle" class="ring-text">' + pct + "%</text></svg>" +
       '<ul class="sh-att-stats"><li><strong>' + attended + "</strong> classes attended</li><li><strong>" + (held - attended) + "</strong> classes missed</li>" +
       "<li><strong>" + held + "</strong> classes held so far</li><li>Pass mark <strong>" + threshold + "%</strong></li></ul></div>" +
-      '<a class="sh-btn" href="/dashboard/student/attendance">See each course</a>';
+      '<a class="sh-btn" href="/dashboard/student/diary">See each course</a>';
   }
 
   function coursesOverview(courses, threshold) {
@@ -211,9 +211,9 @@
       (pair[0].ok ? pair[0].body : []).forEach(function (c) {
         if (c.classes_held === 0 || c.attendance_percentage === null) return;
         if (c.attendance_percentage < threshold) {
-          found.push({ tone: "red", title: c.course_code + ": attendance " + c.attendance_percentage + "%", text: "Below the " + threshold + "% needed to pass. Speak to your teacher soon.", href: "/dashboard/student/attendance" });
+          found.push({ tone: "red", title: c.course_code + ": attendance " + c.attendance_percentage + "%", text: "Below the " + threshold + "% needed to pass. Speak to your teacher soon.", href: "/dashboard/student/diary" });
         } else if (c.attendance_percentage < threshold + 5) {
-          found.push({ tone: "amber", title: c.course_code + ": attendance " + c.attendance_percentage + "%", text: "Close to the " + threshold + "% limit. Try not to miss more classes.", href: "/dashboard/student/attendance" });
+          found.push({ tone: "amber", title: c.course_code + ": attendance " + c.attendance_percentage + "%", text: "Close to the " + threshold + "% limit. Try not to miss more classes.", href: "/dashboard/student/diary" });
         }
       });
       settle(found);
@@ -317,7 +317,7 @@
           '<ul class="sh-att-stats"><li><strong>' + held + "</strong> of <strong>" + total + "</strong> classes recorded</li>" +
           "<li><strong>" + unmarked + "</strong> past " + (unmarked === 1 ? "class" : "classes") + " not recorded</li>" +
           "<li>Average across my students</li></ul></div>" +
-          '<a class="sh-btn" href="/dashboard/faculty/attendance">Open attendance</a>';
+          '<a class="sh-btn" href="/dashboard/faculty/my-class">Open attendance</a>';
       }
       if (!rows.length) { list.innerHTML = '<p class="home-empty">You have no courses assigned this term.</p>'; return; }
       list.innerHTML = "";
@@ -343,7 +343,7 @@
       (r.ok ? r.body : []).forEach(function (c) {
         if (c.unmarked_past_classes > 0) {
           found.push({ tone: "red", title: c.course_code + ": " + c.unmarked_past_classes + " past " + (c.unmarked_past_classes === 1 ? "class has" : "classes have") + " no attendance",
-            text: "Ask the office to apply a correction so students are not marked absent by default.", href: "/dashboard/faculty/attendance#requests" });
+            text: "Ask the office to apply a correction so students are not marked absent by default.", href: "/dashboard/faculty/my-class#requests" });
         }
       });
       settle(found);

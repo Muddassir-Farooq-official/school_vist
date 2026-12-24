@@ -70,5 +70,4 @@ async def test_the_still_working_note_cannot_linger_on_a_page_whose_data_has_arr
     assert "net.inflight.forEach" in js and "setInterval(watchSlow, 1000)" in js and "SLOW_AFTER_MS = 8000" in js
     assert "if (!oldest || age < SLOW_AFTER_MS) { note.hidden = true; return; }" in js
     assert "net-slow-close" in js and "[slow request]" in js           # dismissible, and the slow request is named in the console
-    assert "VA.showTab" in (await app_client.get("/static/js/student-attendance.js")).text
     assert "showTab: showTab" in js

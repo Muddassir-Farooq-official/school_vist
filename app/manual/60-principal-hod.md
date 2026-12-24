@@ -5,7 +5,7 @@
 - **Institute overview**: how the institute is doing right now. Read-only.
 - **Teacher progress**: each teacher's position in their course against where they should be.
 - **Course feedback**: students' anonymous feedback per course and teacher.
-- **Student lookup**: find any student and see their record and transcript.
+- **Student lookup**: find any student and see their record.
 - **Monthly report**: one month at a glance, also sent on the 1st.
 - **Academic summary**: for the terms you tick, which teachers have classes not marked or results still to do, each class's attendance, the weekly trend, programs and students below 75%; **Download PDF** prints it with graphs.
 - **Warnings**: formal warnings; decide the action on a third warning.

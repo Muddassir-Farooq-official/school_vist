@@ -2433,31 +2433,3 @@ async def teacher_performance(
     return entries
 
 
-# ---------------------------------------------------------------------------
-# Course prerequisites (app/academics/prerequisites.py)
-# ---------------------------------------------------------------------------
-class PrerequisitesIn(BaseModel):
-    requires_course_ids: list[uuid.UUID] = Field(default_factory=list, max_length=10)
-
-
-@router.get("/courses/{course_id}/prerequisites", summary="Courses that must be passed before this one")
-async def get_prerequisites(course_id: uuid.UUID, current_user: CurrentUser = Depends(require_permission(Permissions.COURSE_VIEW)),
-                            db=Depends(get_db)) -> list[dict]:
-    from app.academics.prerequisites import PrerequisiteService
-
-    return await PrerequisiteService(db).listing(course_id)
-
-
-@router.get("/prerequisites", summary="Every prerequisite pair (course -> required course)")
-async def all_prerequisites(current_user: CurrentUser = Depends(require_permission(Permissions.COURSE_VIEW)), db=Depends(get_db)) -> list[dict]:
-    from app.academics.prerequisites import PrerequisiteService
-
-    return await PrerequisiteService(db).all_pairs()
-
-
-@router.put("/courses/{course_id}/prerequisites", summary="Set the courses that must be passed before this one (replaces the list)")
-async def set_prerequisites(course_id: uuid.UUID, payload: PrerequisitesIn,
-                            current_user: CurrentUser = Depends(require_permission(Permissions.COURSE_MANAGE)), db=Depends(get_db)) -> list[dict]:
-    from app.academics.prerequisites import PrerequisiteService
-
-    return await PrerequisiteService(db).replace(course_id, payload.requires_course_ids, actor_id=current_user.id)

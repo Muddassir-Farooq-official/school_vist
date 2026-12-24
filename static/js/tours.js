@@ -43,8 +43,7 @@ window.VIST_TOURS = {
   "/dashboard/admin/imports": {
     tabs: {
       upload: "Choose what you are importing (students, staff, results...), download its template, fill it in a spreadsheet and upload it. Errors are listed by row before anything is saved.",
-      history: "Every import, who did it and how many rows were added.",
-      "past-results": "Results from before this system, so transcripts are complete."
+      history: "Every import, who did it and how many rows were added."
     }
   },
   "/dashboard/admin/fees": {

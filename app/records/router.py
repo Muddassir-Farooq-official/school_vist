@@ -70,12 +70,6 @@ async def _me(user: CurrentUser, db):
     return await RecordsService(db).student_of_user(user.id)
 
 
-@router.get("/me/degree-audit", summary="My own degree progress")
-async def my_audit(current_user: CurrentUser = Depends(get_current_user), db=Depends(get_db)) -> dict:
-    s = await _me(current_user, db)
-    return await RecordsService(db).degree_audit(s.id)
-
-
 # Kinds of document the office issues itself: a person cannot add these to their own file.
 SELF_BLOCKED = {"STUDENT": {"CONTRACT", "EXPERIENCE"}, "EMPLOYEE": {"CONTRACT"}}
 
@@ -163,14 +157,6 @@ async def experience_certificate(employee_id: uuid.UUID, override_reason: str | 
 @router.post("/issued/{issued_id}/revoke", summary="Cancel a certificate or card")
 async def revoke(issued_id: uuid.UUID, payload: ReasonIn, current_user: CurrentUser = Depends(issue), db=Depends(get_db)) -> dict:
     return await RecordsService(db).revoke(issued_id, payload.reason, actor_id=current_user.id)
-
-
-@router.get("/students/{student_id}/degree-audit", summary="A student's degree progress against their program")
-async def student_audit(student_id: uuid.UUID, current_user: CurrentUser = Depends(manage), db=Depends(get_db)) -> dict:
-    from app.students.permissions import assert_student_id_in_scope
-
-    await assert_student_id_in_scope(db, current_user, student_id)
-    return await RecordsService(db).degree_audit(student_id)
 
 
 async def _in_scope(db, current_user, owner_type: str, owner_id) -> None:

@@ -153,7 +153,7 @@ class DataChecker:
                    "\u201cRetake\u201d go away.", mistaken, severity="low"),
             _check("a_no_teacher", "Academics", "Subject with no teacher (open terms)", "Nobody can take its attendance or enter its marks.", no_teacher, severity="high"),
             _check("a_not_enrolled", "Academics", "Active student enrolled in nothing this term", "They have no classes, attendance or results this term.", nothing),
-            _check("a_term_dates", "Academics", "Open term without dates", "Attendance %, calendars and the rollover need the term's dates.", no_dates),
+            _check("a_term_dates", "Academics", "Open term without dates", "Attendance % and calendars need the term's dates.", no_dates),
             _check("a_no_reg_no", "Academics", "Affiliated program student without a board registration number", "The university needs it on award lists and results.", no_reg),
         ]
 

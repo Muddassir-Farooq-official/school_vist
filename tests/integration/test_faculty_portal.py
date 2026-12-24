@@ -45,6 +45,4 @@ async def test_faculty_pages_use_cards_and_link_into_each_other(app_client):
     assert "upcoming-grid" in tt and "add-all-calendar" in tt
     prof = (await app_client.get("/dashboard/faculty/profile")).text
     assert "profile-hero" in prof and "ph-avatar" in prof
-    attendance_js = (await app_client.get("/static/js/faculty-attendance.js")).text
-    assert "applyDeepLink" in attendance_js and 'params.get("session")' in attendance_js
     assert 'get("offering")' in (await app_client.get("/static/js/faculty-courses.js")).text

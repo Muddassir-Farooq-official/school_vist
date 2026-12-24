@@ -1,21 +1,9 @@
 {% extends "student/_base.html" %}
 {% block title %}My Records{% endblock %}
 {% block page_title %}My Records{% endblock %}
-{% block page_subtitle %}<div class="content-subtitle">How far you are through your degree, and the documents you have given the office.</div>{% endblock %}
+{% block page_subtitle %}<div class="content-subtitle">The documents you have given the office.</div>{% endblock %}
 
 {% block content %}
-<section class="panel">
-  <h2 class="panel-title">Degree progress</h2>
-  <div class="stat-grid" id="da-kpis"></div>
-  <p class="cc-meta" id="da-note"></p>
-  <div class="table-scroll">
-    <table class="dash-table" id="da-table">
-      <thead><tr><th>Sem</th><th>Course</th><th>Credits</th><th>Status</th></tr></thead>
-      <tbody></tbody>
-    </table>
-  </div>
-</section>
-
 <section class="panel">
   <h2 class="panel-title">My documents</h2>
   <p class="cc-meta">Upload a clear photo or scan (PDF, JPG or PNG). The office checks each one against the original.</p>
@@ -43,6 +31,5 @@
 {% endblock %}
 
 {% block extra_scripts %}
-<script src="/static/js/my-records.js"></script>
 <script src="/static/js/my-documents.js"></script>
 {% endblock %}

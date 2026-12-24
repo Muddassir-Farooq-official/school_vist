@@ -13,8 +13,7 @@ SECTIONS: tuple[tuple[str, str], ...] = (
     ("Fees & fines", "Late fees, how they grow, and when they become fines to collect."),
     ("Sign-in security", "The code from an authenticator app that administrators type after their password."),
     ("Attendance", "Marking classes, alerts for teachers, and the limits that affect students."),
-    ("Exams & results", "Admit cards, graduation and supplementary exams."),
-    ("Promotion", "What a student needs to move to the next semester."),
+    ("Exams & results", "Admit cards and graduation."),
     ("Teaching load", "How many credit hours a week a teacher should teach (Timetable -> Teachers)."),
     ("Payroll", "Leaves, late marks and deductions on monthly pay."),
     ("Pay clearance", "Hold a person's salary until their duties for the month are done: tasks, and for teachers attendance, lesson topics and results."),
@@ -91,13 +90,6 @@ UI: dict[str, dict] = {
                                       "after": "students"},
     "teacher_load_min_credit_hours": {"section": "Teaching load", "label": "Each teacher teaches at least", "control": "number", "after": "credit hours a week"},
     "teacher_load_max_credit_hours": {"section": "Teaching load", "label": "and at most", "control": "number", "after": "credit hours a week"},
-    "graduation_min_cgpa": {"section": "Exams & results", "label": "Lowest CGPA that can graduate", "control": "number", "after": "out of 4.00"},
-    "supplementary_max_grade_points": {"section": "Exams & results", "label": "Highest grade points a supplementary pass can earn",
-                                       "control": "optional", "after": "grade points", "off": "No cap", "on": "Cap it"},
-    # ---------------------------------------------------------------- promotion
-    "promotion_min_cgpa": {"section": "Promotion", "label": "Minimum CGPA to move up", "control": "number", "after": "out of 4.00"},
-    "promotion_max_courses_to_clear": {"section": "Promotion", "label": "Most failed courses a student may still carry",
-                                       "control": "number", "after": "courses"},
     # ---------------------------------------------------------------- payroll
     "payroll_attendance_deductions": {"section": "Payroll", "sub": "Attendance and pay", "label": "Deduct absences and late arrivals from pay",
                                       "control": "switch"},

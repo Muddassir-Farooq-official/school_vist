@@ -32,20 +32,5 @@
     }
   }
 
-  // Supplementary (reappear) papers this student is registered for, and their results once published.
-  async function loadSupplementary() {
-    const r = await VA.fetchJson("/api/v1/supplementary/me");
-    if (!r.ok || !r.body.length) return;
-    const sec = document.createElement("section");
-    sec.className = "sh-card";
-    sec.innerHTML = '<div class="sh-card-head"><h2>Supplementary exams</h2></div><table class="dash-table"><thead><tr><th>Course</th><th>Term</th><th>Paper</th><th>Status</th></tr></thead><tbody>' +
-      r.body.map(function (x) {
-        const st = x.status !== "PUBLISHED" ? "Registered \u2014 result not published yet" :
-          (x.result.changed ? "Passed, grade " + x.result.letter_grade + " (" + x.result.percentage + "%)" : (x.result.absent ? "Absent \u2014 you must repeat the course" : "Not passed \u2014 you must repeat the course"));
-        return "<tr><td>" + esc(x.course_code + " " + x.course_title) + "</td><td>" + esc(x.term_label) + "</td><td>" + esc(x.component) + "</td><td>" + esc(st) + "</td></tr>";
-      }).join("") + "</tbody></table>";
-    document.getElementById("ex-list").after(sec);
-  }
-
-  document.addEventListener("vistadmin:ready", function () { load(); loadSupplementary(); });
+  document.addEventListener("vistadmin:ready", function () { load(); });
 })();

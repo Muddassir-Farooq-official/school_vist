@@ -72,16 +72,10 @@ POLICY: tuple[Policy, ...] = (
            "When a class's marking window closes with no attendance although its teacher had checked in, every administrator gets a notification (Attendance -> Teachers)."),
     Policy("withdrawal_deadline_days", "Course withdrawal deadline (days after the term starts)", "Attendance", int, 0, 200,
            "Before it a withdrawal leaves no mark; after it the course shows as W on the transcript and only the office can withdraw a student."),
-    Policy("promotion_max_courses_to_clear", "Promotion: max failed courses still to clear", "Promotion", int, 0, 20,
-           "Advance Semester holds back a student with more failed (not yet passed) courses than this."),
-    Policy("promotion_min_cgpa", "Promotion: minimum CGPA", "Promotion", float, 0, 4,
-           "Advance Semester holds back a student whose CGPA is below this."),
     Policy("admit_card_requires_fees_cleared", "Withhold admit card while fees are overdue (1 = yes, 0 = no)", "Exams", int, 0, 1,
            "With 1, a student with any overdue fee instalment gets an admit card marked WITHHELD until it is paid."),
     Policy("exam_students_per_invigilator", "Exam duty: one teacher on duty for every ... students", "Exams", int, 1, 500,
            "Used to suggest how many teachers each paper needs, e.g. 30 means 2 teachers for 45 students."),
-    Policy("supplementary_max_grade_points", "Supplementary: highest grade points a pass can earn (0 = no cap)", "Exams", float, 0, 4,
-           "Many universities cap a supplementary pass, e.g. 2.0 means at most a C. With no cap the normal grade applies."),
     Policy("sms_on_attendance_fine", "SMS when an attendance fine is issued (1 = yes, 0 = no)", "SMS", int, 0, 1, "Each SMS costs money."),
     Policy("sms_on_attendance_warning", "SMS the weekly attendance warning", "SMS", int, 0, 1, "At most one SMS a week per student, only while a subject is in a fine band."),
     Policy("sms_on_datesheet", "SMS when a datesheet is published (1 = yes, 0 = no)", "SMS", int, 0, 1, "Each SMS costs money."),
@@ -262,8 +256,6 @@ POLICY: tuple[Policy, ...] = (
            "A teacher below this is shown as under-loaded on Timetable -> Teachers. Each teacher can have their own range."),
     Policy("teacher_load_max_credit_hours", "Teacher load: at most (credit hours a week)", "Teaching load", int, 1, 60,
            "Giving a teacher a section that takes them above this is refused, unless an administrator gives a reason (kept in the activity log)."),
-    Policy("graduation_min_cgpa", "Lowest CGPA that can graduate", "Exams", float, 0, 4,
-           "The degree audit asks for every curriculum course passed and at least this CGPA before a student is marked graduated."),
 )
 BY_KEY = {p.key: p for p in POLICY}
 

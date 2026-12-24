@@ -95,7 +95,7 @@ window.StudentUI = (function () {
       (e.combined_label ? '<p class="sh-where"><span class="pt-comb">' + esc(e.combined_label) + "</span></p>" : "") + students +
       (e.title ? '<p class="sh-topic">Topic: ' + esc(e.title) + "</p>" : '<p class="sh-notopic">No topic added yet</p>') +
       '<div class="sh-class-foot"><a class="role-btn small-btn" href="' +
-      (started ? "/dashboard/faculty/attendance?offering=" + e.course_offering_id + "&session=" + e.id : "/dashboard/faculty/courses?offering=" + e.course_offering_id) + '">' +
+      (started ? "/dashboard/faculty/my-class" : "/dashboard/faculty/courses?offering=" + e.course_offering_id) + '">' +
       (started ? "Take attendance" : (e.title ? "Edit lesson plan" : "Add topic & slides")) + '</a><button type="button" class="sh-cal">Add to Calendar</button></div>';
     card.querySelector(".sh-cal").addEventListener("click", function () {
       VA.downloadFile("/api/v1/academics/class-sessions/" + e.id + "/calendar.ics", e.course_code + "-" + e.session_date + ".ics", "calendar file");
