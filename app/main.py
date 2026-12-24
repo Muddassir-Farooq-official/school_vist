@@ -519,7 +519,7 @@ STUDENT_NAV_ITEMS = [
     _nav("report-cards", "Report cards", "exams", "/dashboard/student/report-cards", group="Study", short="Results", mobile=True),
     _nav("exams", "My Exams", "clock", "/dashboard/student/exams", group="Study"),
     _nav("feedback", "Course feedback", "check-circle", "/dashboard/student/feedback", group="Study"),
-    _nav("records", "Degree progress & documents", "graduation-cap", "/dashboard/student/records", group="Study"),
+    _nav("records", "My records", "file", "/dashboard/student/records", group="Study"),
     _nav("library", "Library", "library", "/dashboard/student/library", group="Services"),
     _nav("applications", "Applications", "file", "/dashboard/student/applications", group="Services"),
     _nav("certificates", "Certificates", "file", "/dashboard/student/certificates", group="Services"),
