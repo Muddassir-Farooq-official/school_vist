@@ -170,7 +170,6 @@ async def test_exam_roll_only_eligible_students_marked_by_the_teacher_on_duty(ap
     # the absent student shows in marks entry under the matching result type ("Midterm" = "Mid Term")
     absent = (await app_client.get(f"{E}/offerings/{o1}/absences")).json()
     assert [(a["student_id"], a["offering_assessment_id"], a["schedule"]) for a in absent] == [(str(s_ok2), str(oa.id), "Midterm")]
-    assert "/api/v1/exams/offerings/" in (await app_client.get("/static/js/faculty-grading.js")).text
 
     # an unfair means case goes to the exam office
     case = await app_client.post(f"{E}/papers/{paper['id']}/cases", json={"student_id": str(s_ok1), "note": "Notes found under the answer sheet."})

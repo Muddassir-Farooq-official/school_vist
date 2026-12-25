@@ -23,11 +23,11 @@ async def test_admin_reads_and_changes_policy_and_it_is_audited(app_client, admi
     await _login_admin(app_client)
     items = {p["key"]: p for p in (await app_client.get(P)).json()}
     assert items["attendance_fine_amount"]["value"] == settings.attendance_fine_amount and items["attendance_fine_amount"]["overridden"] is False
-    r = await app_client.put(P, json={"values": {"attendance_fine_amount": 2500, "promotion_min_cgpa": 2.0}})
+    r = await app_client.put(P, json={"values": {"attendance_fine_amount": 2500, "withdrawal_deadline_days": 30}})
     assert r.status_code == 200, r.text
     after = {p["key"]: p for p in r.json()}
     assert after["attendance_fine_amount"]["value"] == 2500 and after["attendance_fine_amount"]["overridden"] is True
-    assert settings.attendance_fine_amount == 2500 and settings.promotion_min_cgpa == 2.0
+    assert settings.attendance_fine_amount == 2500 and settings.withdrawal_deadline_days == 30
     cfg = (await app_client.get("/api/v1/attendance/config")).json()
     assert cfg["fine_threshold"] == settings.attendance_fine_threshold_percent
     log = (await db_session.execute(select(AuditLog).where(AuditLog.action == "policy.updated"))).scalars().all()
@@ -39,8 +39,8 @@ async def test_admin_reads_and_changes_policy_and_it_is_audited(app_client, admi
 
 async def test_bad_values_are_refused(app_client, admin_user):
     await _login_admin(app_client)
-    out_of_range = await app_client.put(P, json={"values": {"promotion_min_cgpa": 5}})
-    assert out_of_range.status_code == 422 and "between 0 and 4" in out_of_range.text
+    out_of_range = await app_client.put(P, json={"values": {"withdrawal_deadline_days": 500}})
+    assert out_of_range.status_code == 422 and "between 0 and 200" in out_of_range.text
     not_whole = await app_client.put(P, json={"values": {"attendance_marking_window_minutes": 12.5}})
     assert not_whole.status_code == 422 and "whole number" in not_whole.text
     inconsistent = await app_client.put(P, json={"values": {"attendance_drop_threshold_percent": 70}})

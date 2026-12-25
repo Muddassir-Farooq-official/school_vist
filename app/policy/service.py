@@ -72,16 +72,10 @@ POLICY: tuple[Policy, ...] = (
            "When a class's marking window closes with no attendance although its teacher had checked in, every administrator gets a notification (Attendance -> Teachers)."),
     Policy("withdrawal_deadline_days", "Course withdrawal deadline (days after the term starts)", "Attendance", int, 0, 200,
            "Before it a withdrawal leaves no mark; after it the course shows as W on the transcript and only the office can withdraw a student."),
-    Policy("promotion_max_courses_to_clear", "Promotion: max failed courses still to clear", "Promotion", int, 0, 20,
-           "Advance Semester holds back a student with more failed (not yet passed) courses than this."),
-    Policy("promotion_min_cgpa", "Promotion: minimum CGPA", "Promotion", float, 0, 4,
-           "Advance Semester holds back a student whose CGPA is below this."),
     Policy("admit_card_requires_fees_cleared", "Withhold admit card while fees are overdue (1 = yes, 0 = no)", "Exams", int, 0, 1,
            "With 1, a student with any overdue fee instalment gets an admit card marked WITHHELD until it is paid."),
     Policy("exam_students_per_invigilator", "Exam duty: one teacher on duty for every ... students", "Exams", int, 1, 500,
            "Used to suggest how many teachers each paper needs, e.g. 30 means 2 teachers for 45 students."),
-    Policy("supplementary_max_grade_points", "Supplementary: highest grade points a pass can earn (0 = no cap)", "Exams", float, 0, 4,
-           "Many universities cap a supplementary pass, e.g. 2.0 means at most a C. With no cap the normal grade applies."),
     Policy("sms_on_attendance_fine", "SMS when an attendance fine is issued (1 = yes, 0 = no)", "SMS", int, 0, 1, "Each SMS costs money."),
     Policy("sms_on_attendance_warning", "SMS the weekly attendance warning", "SMS", int, 0, 1, "At most one SMS a week per student, only while a subject is in a fine band."),
     Policy("sms_on_datesheet", "SMS when a datesheet is published (1 = yes, 0 = no)", "SMS", int, 0, 1, "Each SMS costs money."),
@@ -185,8 +179,6 @@ POLICY: tuple[Policy, ...] = (
            "The goods are received, but cannot be paid until an administrator approves the higher price."),
     Policy("fee_late_fee_cap", "Late fee: most one instalment can build up (Rs., 0 = no cap)", "Fees", float, 0, 1_000_000,
            "Stops a forgotten instalment from growing a late fee without limit."),
-    Policy("school_mode", "Institute type: 0 = college / university, 1 = school", "Institute", int, 0, 1,
-           "A school gets classes (Playgroup to Class 12, O / A Levels), sections and class teachers, and school words in the menus."),
     Policy("fee_late_fee_grace_days", "Late fee: grace days after the due date", "Fees", int, 0, 60,
            "No late fee is charged for this many days after an instalment falls due; after that it counts from the end of the grace days. "
            "It never runs while a student is suspended or after they leave."),
@@ -264,8 +256,6 @@ POLICY: tuple[Policy, ...] = (
            "A teacher below this is shown as under-loaded on Timetable -> Teachers. Each teacher can have their own range."),
     Policy("teacher_load_max_credit_hours", "Teacher load: at most (credit hours a week)", "Teaching load", int, 1, 60,
            "Giving a teacher a section that takes them above this is refused, unless an administrator gives a reason (kept in the activity log)."),
-    Policy("graduation_min_cgpa", "Lowest CGPA that can graduate", "Exams", float, 0, 4,
-           "The degree audit asks for every curriculum course passed and at least this CGPA before a student is marked graduated."),
 )
 BY_KEY = {p.key: p for p in POLICY}
 
@@ -283,18 +273,11 @@ def _default(key: str):
 def current() -> list[dict]:
     from app.policy.ui import UI, ui_for
 
-    from app import edition
-
     order = {k: i for i, k in enumerate(UI)}
-    ed = edition.cached()
     out = sorted([{"key": p.key, "label": p.label, "group": p.group, "type": p.kind.__name__, "min": p.minimum, "max": p.maximum,
                    "help": p.help, "value": getattr(settings, p.key), "default": _default(p.key), "overridden": p.key in _applied,
                    "ui": ui_for(p.key, p.group, p.label, p.minimum, p.maximum)}
                   for p in POLICY], key=lambda r: order.get(r["key"], len(order)))      # in the order Settings shows them
-    if ed["locked"]:                                 # the owner console chose the edition: the type is fixed here
-        for r in out:
-            if r["key"] == "school_mode":
-                r["ui"] = {**r["ui"], "locked": f"Set by your portal provider: this is the {ed['label']} edition."}
     return out
 
 
@@ -382,12 +365,6 @@ async def update(session: AsyncSession, changes: dict, *, actor_id: uuid.UUID) -
     unknown = [k for k in changes if k not in BY_KEY]
     if unknown:
         raise ValidationAppError(f"Unknown setting(s): {', '.join(unknown)}.")
-    if "school_mode" in changes:
-        from app import edition
-
-        e = await edition.get(session, fresh=True)
-        if e["locked"] and changes["school_mode"] is not None and int(float(changes["school_mode"])) != (1 if e["kind"] == "school" else 0):
-            raise ValidationAppError(f"This portal is the {e['label']} edition. Only your portal provider can change the institute type.")
     await apply_from_db(session)
     new = {p.key: getattr(settings, p.key) for p in POLICY}
     reset = [k for k, v in changes.items() if v is None]

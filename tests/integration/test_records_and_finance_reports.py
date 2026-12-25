@@ -56,15 +56,14 @@ async def test_clearance_blocks_a_character_certificate_until_a_reason_is_given(
     assert allowed.status_code == 200 and allowed.content.startswith(b"%PDF")
 
 
-async def test_id_cards_degree_audit_and_documents_on_file(app_client, admin_user):
+async def test_id_cards_and_documents_on_file(app_client, admin_user):
     sid, _ = await _create_and_activate_student(app_client, cnic="79001-0000003-3")
     await _login_admin(app_client)
     cards = await app_client.post("/api/v1/records/id-cards", json={"student_ids": [sid]})
     assert cards.status_code == 200 and cards.content.startswith(b"%PDF")
     assert (await app_client.post("/api/v1/records/id-cards", json={})).status_code == 422
 
-    audit = (await app_client.get(f"/api/v1/records/students/{sid}/degree-audit")).json()
-    assert set(audit) >= {"credits_passed", "credits_required", "cgpa", "min_cgpa", "missing", "problems", "clear"}
+    assert (await app_client.get(f"/api/v1/records/students/{sid}/degree-audit")).status_code == 404      # no degree audit in a school
 
     up = await app_client.post(f"/api/v1/records/students/{sid}/documents", data={"kind": "CNIC", "title": "B-Form"}, files={"file": ("bform.pdf", io.BytesIO(PDF), "application/pdf")})
     assert up.status_code == 201, up.text

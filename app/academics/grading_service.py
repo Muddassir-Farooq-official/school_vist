@@ -103,7 +103,6 @@ class AssessmentTypeService:
         from sqlalchemy import func
 
         from app.academics.models import ResultSheet, ResultSheetStatus
-        from app.supplementary.models import SupplementaryAttempt
 
         t = await self.session.get(AssessmentType, assessment_type_id)
         if t is None:
@@ -111,17 +110,15 @@ class AssessmentTypeService:
         oas = list((await self.session.execute(select(OfferingAssessment).where(OfferingAssessment.assessment_type_id == t.id))).scalars())
         oa_ids = [o.id for o in oas]
         offering_ids = list({o.course_offering_id for o in oas})
-        marks = students = published = supp = 0
+        marks = students = published = 0
         if oa_ids:
             marks = (await self.session.execute(select(func.count()).select_from(StudentMark).where(StudentMark.offering_assessment_id.in_(oa_ids)))).scalar_one()
             students = (await self.session.execute(select(func.count(func.distinct(StudentMark.enrollment_id)))
                                                    .where(StudentMark.offering_assessment_id.in_(oa_ids)))).scalar_one()
             published = (await self.session.execute(select(func.count()).select_from(ResultSheet).where(
                 ResultSheet.course_offering_id.in_(offering_ids), ResultSheet.status == ResultSheetStatus.PUBLISHED))).scalar_one()
-            supp = (await self.session.execute(select(func.count()).select_from(SupplementaryAttempt).where(
-                (SupplementaryAttempt.offering_assessment_id.in_(oa_ids)) | (SupplementaryAttempt.second_assessment_id.in_(oa_ids))))).scalar_one()
         return {"id": t.id, "name": t.name, "subjects": len(offering_ids), "subjects_published": int(published), "students": int(students),
-                "marks": int(marks), "supplementary_attempts": int(supp)}
+                "marks": int(marks)}
 
     async def marks_backup_csv(self, assessment_type_id: uuid.UUID) -> str:
         """Every mark given under this type, as CSV (taken before a forced delete)."""
@@ -152,16 +149,12 @@ class AssessmentTypeService:
 
     async def force_delete(self, assessment_type_id: uuid.UUID, *, confirm_name: str, actor_id: uuid.UUID) -> dict:
         """Delete a type that subjects use, with every student's marks for it. Published results (stored separately) are
-        NOT changed. Subjects waiting for approval go back to their teacher to check. Refused while any supplementary
-        re-sit uses it (that would erase re-sit history)."""
+        NOT changed. Subjects waiting for approval go back to their teacher to check."""
         from app.academics.models import ResultSheet, ResultSheetStatus
 
         info = await self.usage(assessment_type_id)
         if " ".join(confirm_name.split()).lower() != info["name"].strip().lower():
             raise BusinessRuleViolationError(f"Type the exam type's name exactly ({info['name']}) to confirm.")
-        if info["supplementary_attempts"]:
-            raise BusinessRuleViolationError(f"{info['supplementary_attempts']} supplementary re-sit(s) use {info['name']}. "
-                                             "It cannot be deleted without erasing re-sit history.")
         oas = list((await self.session.execute(select(OfferingAssessment).where(OfferingAssessment.assessment_type_id == assessment_type_id))).scalars())
         offering_ids = {o.course_offering_id for o in oas}
         returned = 0

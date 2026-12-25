@@ -40,7 +40,7 @@ async def test_student_asks_office_approves_student_pays_then_downloads(app_clie
     sid, username = await _student(app_client, "CR1", 8300)
     await _login(app_client, username, PW)
     first = (await app_client.get(ME)).json()
-    assert first["requests"] == [] and {k["kind"] for k in first["kinds"]} == {"BONAFIDE", "CHARACTER", "COMPLETION", "PROVISIONAL", "MIGRATION", "FEE_CLEARANCE"}
+    assert first["requests"] == [] and {k["kind"] for k in first["kinds"]} == {"BONAFIDE", "CHARACTER", "COMPLETION", "MIGRATION", "FEE_CLEARANCE"}
     assert (await app_client.post(ME, json={"kind": "PASSPORT", "purpose": "Travel"})).status_code == 422
     rid = await _ask(app_client, username, "BONAFIDE")
     again = await app_client.post(ME, json={"kind": "BONAFIDE", "purpose": "Another"})

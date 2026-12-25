@@ -1,5 +1,33 @@
 [
   {
+    "version": "3.1.0",
+    "date": "2026-12-24",
+    "title": "Always a school: semester-era results removed",
+    "summary": "School Vist now always works as a school (the Institute type setting is gone). Supplementary exams, transcripts and CGPA, class GPA promotion and the gazette, past-results import, course prerequisites and the semester rollover are removed; report cards with term percentages are the results.",
+    "changes": [
+      {
+        "kind": "improved",
+        "for": "Everyone",
+        "text": "School Vist is always in school mode: menus open the school pages directly (Diary & attendance, My class, Exam marks, Report cards). Old links to the university pages still arrive at the school page."
+      },
+      {
+        "kind": "improved",
+        "for": "Students and parents",
+        "text": "Home shows a Report cards tile instead of CGPA; the parent home no longer lists semester GPA results."
+      },
+      {
+        "kind": "improved",
+        "for": "Administrators",
+        "text": "Removed: Supplementary exams, Semester rollover, the Result cards and Class results & promotion tabs, Past results import, course prerequisites, the degree audit and the provisional certificate, the WhatsApp result card, and the CGPA / failed-course holds on Advance semester. Their settings are gone from Settings."
+      },
+      {
+        "kind": "improved",
+        "for": "Owner console",
+        "text": "An institute's edition is always School & College; only the product name can be changed."
+      }
+    ]
+  },
+  {
     "version": "3.0.1",
     "date": "2026-12-23",
     "title": "Login details in bulk, and better phone layouts",

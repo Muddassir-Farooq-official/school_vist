@@ -34,7 +34,7 @@ MODULES: list[dict] = [
      "view": [], "support": [P.PROGRAM_VIEW, P.COURSE_VIEW, P.ENROLLMENT_VIEW, P.STUDENT_LOOKUP],
      "edit": [P.EXAM_SCHEDULE_MANAGE, P.MARKS_ENTER, P.RESULT_HISTORY_IMPORT],
      "approve": [P.RESULT_APPROVE, P.MARKS_PUBLISH],
-     "pages": ["results", "result-sheets", "datesheets", "seating", "paper-files", "supplementary"]},
+     "pages": ["results", "result-sheets", "datesheets", "seating", "paper-files"]},
     {"key": "fees", "label": "Fees & fines", "about": "Fee structures, challans, payments, fines, scholarships and refunds.",
      "view": [P.FEE_OFFICE, P.FEE_VIEW, P.FINE_VIEW],
      "support": [P.STUDENT_LOOKUP], "edit": [P.FEE_MANAGE, P.PAYMENT_RECORD, P.FINE_ISSUE, P.FINE_MANAGE, P.OPENING_BALANCE_ADD, P.SCHOLARSHIP_PROPOSE, P.SCHOLARSHIP_MANAGE],
@@ -78,7 +78,7 @@ MODULES: list[dict] = [
      "pages": ["overview", "reports", "monthly", "activity"]},
     {"key": "system", "label": "System & settings", "about": "Institute details and rules.",
      "view": [], "edit": [P.ACCOUNT_SUPPORT, P.INSTITUTE_PROFILE_MANAGE, P.POLICY_MANAGE, P.BACKUP_MANAGE, P.SYSTEM_HEALTH], "approve": [],
-     "pages": ["settings", "data-check", "morning-summary", "rollover"]},
+     "pages": ["settings", "data-check", "morning-summary"]},
 ]
 
 # Never handed out: only the Administrator role holds them.

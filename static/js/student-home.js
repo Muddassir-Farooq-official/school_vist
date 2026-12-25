@@ -28,8 +28,7 @@
   function hero(d) {
     const me = d.profile;
     if (me) {
-      const tr = d.transcript && d.transcript.student;
-      D.chip("st-program", (tr && tr.program_code ? tr.program_code + " · " : "") + "Semester " + (me.current_semester || "—") + " · Roll " + me.roll_number, false);
+      D.chip("st-program", "Roll " + me.roll_number, false);
     }
   }
 
@@ -47,9 +46,6 @@
     D.set("k-asg", D.num(todo.length));
     const soonest = todo.slice().sort(function (a, b) { return String(a.deadline).localeCompare(String(b.deadline)); })[0];
     D.set("k-asg-sub", soonest ? "next due " + VA.formatDateTime(soonest.deadline) : "Nothing to hand in");
-    const s = d.transcript && d.transcript.summary;
-    D.set("k-cgpa", s && s.cgpa != null ? Number(s.cgpa).toFixed(2) : "—");
-    D.set("k-cgpa-sub", s && s.terms ? D.num(s.credits_earned) + " credit hours earned" : "No results published yet");
     const fees = (d.fees || []).filter(function (f) { return f.status === "ACTIVE"; });
     const due = fees.reduce(function (n, f) { return n + (f.total_due_now || 0); }, 0);
     const overdue = fees.some(function (f) { return f.overdue_principal > 0; });
@@ -94,8 +90,8 @@
     if (d.feedback && d.feedback.open && d.feedback.open.length) items.push({ count: d.feedback.open.length, text: "course" + (d.feedback.open.length > 1 ? "s" : "") + " waiting for your feedback (anonymous, 2 minutes each)", href: "/dashboard/student/feedback", tone: "blue" });
     (d.overview || []).forEach(function (c) {
       if (!c.classes_held || c.attendance_percentage == null) return;
-      if (c.attendance_percentage < thr) items.push({ count: Math.round(c.attendance_percentage) + "%", text: c.course_code + ": attendance is below the " + thr + "% needed to pass. Speak to your teacher.", href: "/dashboard/student/attendance", tone: "red" });
-      else if (c.attendance_percentage < thr + 5) items.push({ count: Math.round(c.attendance_percentage) + "%", text: c.course_code + ": close to the " + thr + "% limit. Try not to miss classes.", href: "/dashboard/student/attendance" });
+      if (c.attendance_percentage < thr) items.push({ count: Math.round(c.attendance_percentage) + "%", text: c.course_code + ": attendance is below the " + thr + "% needed to pass. Speak to your teacher.", href: "/dashboard/student/diary", tone: "red" });
+      else if (c.attendance_percentage < thr + 5) items.push({ count: Math.round(c.attendance_percentage) + "%", text: c.course_code + ": close to the " + thr + "% limit. Try not to miss classes.", href: "/dashboard/student/diary" });
     });
     (d.assignments || []).forEach(function (a) {
       const ms = new Date(a.deadline).getTime() - Date.now();
@@ -259,7 +255,7 @@
     const marks = d.marks || [];
     $("today-marks").innerHTML = marks.length ? marks.slice(0, 4).map(function (m) {
       const low = m.percentage != null && m.percentage < 50;
-      return li(esc(m.course_code) + " · " + esc(m.assessment), '<span class="mk' + (low ? " low" : "") + '" dir="ltr">' + esc(String(m.obtained)) + " / " + esc(String(m.max)) + "</span>", "", "/dashboard/student/results");
+      return li(esc(m.course_code) + " · " + esc(m.assessment), '<span class="mk' + (low ? " low" : "") + '" dir="ltr">' + esc(String(m.obtained)) + " / " + esc(String(m.max)) + "</span>", "", "/dashboard/student/report-cards");
     }).join("") : li("No marks yet.", "They appear here as teachers enter them.", "empty");
   }
 
@@ -272,7 +268,6 @@
       cfg: "/api/v1/attendance/config",
       feedback: "/api/v1/feedback/me",
       assignments: "/api/v1/assignments/mine",
-      transcript: "/api/v1/results/me/transcript",
       fees: "/api/v1/fees/assignments/me",
       loans: "/api/v1/library/me/loans",
       fines: "/api/v1/fines/me/balance",

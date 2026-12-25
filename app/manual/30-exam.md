@@ -23,8 +23,7 @@ Each program says who conducts its exams (**Grading tables & mark split → Prog
   2. Teachers enter only the internal marks: Quiz 1, Quiz 2 … Quiz n, assignments, sessional, and any part the institute still runs (e.g. the mid when the university takes only the final). With a mark split, they are scaled to the internal marks (e.g. 5 quizzes of 10 = 50 → out of 20).
   3. **Internal award list (PDF / CSV)** in each subject (also on the teacher's Grading page) lists roll no., **Reg No**, every internal mark and the internal total, to send to the university. Students without a Reg No are shown in red and listed above the buttons, with the batch's deadline: fill them in on **Board registration numbers**.
   4. Approving and publishing the sheet shows students their internal marks; it decides no grade or pass/fail.
-  5. When the university announces the result, open **University result**, choose the program and term, upload the CSV (Reg No or roll no., course code, the university's marks obtained and total and/or the grade, optional PASS/FAIL), check it and save. Students are told; transcripts, GPA/CGPA, result cards, the gazette and promotion use the university's result. Importing again replaces it when the university revises a result.
-  6. **Supplementary (re-sit) results**: when the university announces a supplementary result, choose **Result of: a supplementary (re-sit) exam** and upload it the same way. It is accepted only for subjects the student failed in the university's result. It becomes the result that counts (GPA/CGPA, transcript marked *(S)*, promotion); the first attempt is kept on record and never lost. Importing the supplementary again revises it; a regular import can no longer overwrite a subject that has a supplementary result.
+  5. When the university announces the result, open **University result**, choose the program and term, upload the CSV (Reg No or roll no., course code, the university's marks obtained and total and/or the grade, optional PASS/FAIL), check it and save. Students are told, and the university's result becomes the subject's result. Importing again replaces it when the university revises a result.
 
 Practical example (KMU, BS Nursing, KMU takes Mid + Final): split Sessional 20 · Mid 30 · Final 50. The teacher enters Quiz 1 (15/20) and Quiz 2 (9/10) → internal 24/30 → **16 / 20** on the internal award list. KMU's result says 82/100 → the student gets KMU's grade for 82% on the KMU table and the subject counts in the GPA.
 
@@ -56,33 +55,22 @@ Ayesha's marks in Anatomy: quizzes 16 of 20, mid 21 of 30, final 60 of 100, prac
 - Practical 20 of 50 = **40%**: failed (50% needed).
 - Overall (67 + 20) of 150 = **58%**, but because the practical was failed the subject is **Fail (Practical)**.
 
-### 5. Publish, re-sit, promote
+### 5. Publish
 
 1. The teacher enters quiz and mid marks; you (the exam office) enter final and practical marks. Approve and publish as usual. Print the **Award list (PDF)**.
-2. **Supplementary exams**: register Ayesha. She re-sits only the practical paper. She scores 40 of 50, so the practical is passed; her overall becomes (67 + 40) of 150 = 71.3%, but AUST caps a re-sit at 60%, so she gets **60%** and her grade from the 60% band. The result card shows **(S)**.
-3. **Class results & promotion**: choose BSN, semester 2, the term, and press **Show**. Everyone's GPA and status appears: GPA 2.00 or more is Promoted, 1.50 to 1.99 Promoted on probation, below 1.50 Not promoted. Print the **Result gazette** and **Result cards**, tick who moves up and press **Promote**.
 
 ### 6. Annual (board) programs
 
-Use the Board (annual) table. "Semester" then means the year (semester 1 = 1st year). Results show total marks, % and division instead of GPA, and promotion needs every subject passed.
+Use the Board (annual) table. "Semester" then means the year (semester 1 = 1st year). Results show total marks, % and division.
 
 ## Result approval
 
 - Teachers submit each subject's marks. In **Waiting for approval** open a subject, check the marks (the Result column is a projection until published), then **Approve** or **Send back…** with a reason. **Ready to publish** → **Publish to students**. Students see nothing until you publish.
 - **Award list (PDF)** in each subject prints every student's marks, theory and practical %, grade and result, with the affiliating body and signature lines. For an affiliated program it is the **Internal award list (PDF / CSV)** instead.
 - **University result**: import an affiliated program's result from the university (see *Degree-awarding or affiliated* above).
-- **Result cards**: find a student to see or download their full result card (transcript).
 - **Default scale**: the grading scale for programs without a table of their own.
 
 A student below the attendance minimum is barred from the final exam and the subject shows **Short attendance**; it must be repeated.
-
-## Class results & promotion
-
-Pick a program, semester (year, for annual programs) and term, then **Show**:
-
-- Everyone's GPA (or total, % and division), status (Promoted, Promoted on probation, Not promoted, Result pending, No subjects this term), subjects still to clear and the position holders.
-- **Result cards (PDF)**: one page per student. **Result gazette (PDF)**: the result notification in roll order with position holders and signature lines.
-- Tick who moves up and press **Promote**. **Undo this promotion** moves them back if needed.
 
 ## Other menu items
 
@@ -91,7 +79,6 @@ Pick a program, semester (year, for annual programs) and term, then **Show**:
 - **Exam paper files**: choose the datesheet to see every paper, its teacher, and whether the question paper has been sent (with the count at the top: not sent, waiting to print, printed, returned). Click the file name to download it, print it, then press **Printed**; or press **Return…** and say what must be corrected. Either way the teacher is told. You can also **Attach** or **Replace** a file yourself, for example one a teacher handed you on paper and you scanned. Every version is kept, and every download is recorded. Students and parents never see these files.
 - **Timetable**: the exam department makes and manages the weekly class timetable with the administration, on the same step-by-step wizard (batches, periods & rooms, teachers, classes & labs, free times, make & publish), including **Start again** to clear a timetable from a date and remake it. Classes already held and classes with attendance are never changed. See *Timetable wizard* in the Administrator chapter.
 - **Seating & invigilation**: first give each exam room its rows and columns of seats (**Exam rooms**, at the bottom). Choose a datesheet and **Open** a time slot (papers that start together): **Make the seating** puts every student of those papers in the ticked rooms, column by column, with a different paper in the next column so neighbours never write the same paper (one paper alone fills in roll-number order). Seats are labelled like R3-C2; the grid shows each room. Make it again any time before the papers start. **Propose invigilators** puts 1 teacher per 30 students (Settings → exam rules) in each room: free teachers only, never a paper's own teacher, fewest duties first; **Change…** edits a room's list and who is in charge. **Tell invigilators** sends each teacher their rooms and times once. Print **Door lists**, room **Attendance sheets** and the **Duty sheet**. Admit cards show each student's room and seat, and teachers on a room's duty mark the exam roll of every paper seated there.
-- **Supplementary exams**: students who failed a subject on marks re-sit only the failed part: the final paper for theory, the practical paper for practical, two papers when both were failed. Register them, enter the marks (or mark absent), then publish. The table's re-sit cap limits the percentage; a pass shows as (S).
-- **Student lookup**: find a student and their transcript. Read-only.
-- **Board registration**: fill in or correct each student's board registration number (BISE / FBISE), one by one or from a CSV (download the class list, fill the `reg_number` column, upload, check the changes, save). It is printed on award lists, admit cards, result cards and transcripts. Set each batch's **Deadlines** there: after the last day an admit card is held while the Reg No is missing, unless you **Exempt…** that student with a reason.
+- **Student lookup**: find a student and their record. Read-only.
+- **Board registration**: fill in or correct each student's board registration number (BISE / FBISE), one by one or from a CSV (download the class list, fill the `reg_number` column, upload, check the changes, save). It is printed on award lists, admit cards and report cards. Set each batch's **Deadlines** there: after the last day an admit card is held while the Reg No is missing, unless you **Exempt…** that student with a reason.
 - **Reports**: academic reports to print or download, including the **Regulator returns** (enrolment, teaching staff and results summaries).

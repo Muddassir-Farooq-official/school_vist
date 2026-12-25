@@ -138,7 +138,6 @@ class ParentService:
     async def overview(self, user_id: uuid.UUID, student_id: uuid.UUID) -> dict:
         student = await self._own_child(user_id, student_id)
         from app.academics.models import Course, CourseOffering, Enrollment, EnrollmentStatus
-        from app.academics.transcript_service import TranscriptService
         from app.attendance.service import AttendanceService
         from app.core.config import settings
         from app.fees.account_service import AccountService
@@ -161,12 +160,10 @@ class ParentService:
             for (_e, off, _c), a in zip(sorted(current, key=lambda r: r[2].code), attendance)])
         for (_e, off, _c), a in zip(sorted(current, key=lambda r: r[2].code), attendance):
             a["risk"] = risk.get(off.id)
-        transcript = await TranscriptService(self.session).build(student.id)
         from app.academics.watchlist import for_students
         fees = await AccountService(self.session).build(PayerType.STUDENT, student.id, staff_view=False)
         return {"student": (await self.children(user_id)) and next(c for c in await self.children(user_id) if c["id"] == student.id),
                 "attendance": attendance, "attendance_minimum": settings.attendance_eligibility_threshold_percent,
-                "results": {"summary": transcript["summary"], "terms": transcript["terms"]},
                 "fees": {"summary": fees["summary"], "assignments": fees["assignments"], "payments": fees["payments"][:20]},
                 # low marks so far and missed assignments (attendance is already shown above): the same signs teachers see
                 "attention": [i for i in (await for_students(self.session, {student.id})).get(student.id, []) if i["kind"] != "attendance"]}

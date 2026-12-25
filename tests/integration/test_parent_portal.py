@@ -60,7 +60,7 @@ async def test_guardian_follows_both_children_and_nobody_else(app_client, admin_
     kids = (await app_client.get(f"{P}/me/children")).json()
     assert {k["id"] for k in kids} == {a, b}
     view = (await app_client.get(f"{P}/me/children/{a}")).json()
-    assert set(view) >= {"attendance", "results", "fees"} and view["fees"]["summary"]["remaining"] == 6000.0
+    assert set(view) >= {"attendance", "fees"} and "results" not in view and view["fees"]["summary"]["remaining"] == 6000.0
     challan = view["fees"]["assignments"][0]["installments"][0]["challan"]["id"]
     assert (await app_client.get(f"/api/v1/fees/challans/{challan}/pdf")).status_code == 200
     assert (await app_client.get(f"{P}/me/children/{other_id}")).status_code == 404               # not their child
@@ -140,7 +140,8 @@ async def test_parent_pages_fees_timetable_marks_and_notices_for_their_own_child
     assert "Parents meeting on Friday" in notes and "Staff only" not in notes
     for part in ("fees", "timetable", "marks", "announcements"):
         assert (await app_client.get(f"{P}/me/children/{other_id}/{part}")).status_code == 404, part
-    for page in ("fees", "timetable", "marks", "notices"):
+    assert (await app_client.get("/dashboard/parent/marks")).headers["location"] == "/dashboard/parent/report-cards"
+    for page in ("fees", "timetable", "notices"):
         r = await app_client.get(f"/dashboard/parent/{page}", headers={"accept": "text/html"})
         assert r.status_code == 200 and "parent-child.js" in r.text, page
     assert (await app_client.get("/dashboard/parent/calendar", headers={"accept": "text/html"})).status_code == 200

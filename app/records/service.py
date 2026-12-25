@@ -1,4 +1,4 @@
-"""Records: degree audit, clearance, certificates and ID cards (numbered, checkable online), documents on file."""
+"""Records: clearance, certificates and ID cards (numbered, checkable online), documents on file."""
 from __future__ import annotations
 
 import secrets
@@ -18,9 +18,9 @@ CERTIFICATES = {"BONAFIDE": "Bonafide certificate", "CHARACTER": "Character cert
                 "PROVISIONAL": "Provisional certificate (result)", "MIGRATION": "Migration certificate / NOC", "FEE_CLEARANCE": "Fee clearance letter",
                 "EXPERIENCE": "Experience certificate", "CARD": "ID card"}
 PREFIX = {"BONAFIDE": "BF", "CHARACTER": "CH", "COMPLETION": "CM", "PROVISIONAL": "PV", "MIGRATION": "MG", "FEE_CLEARANCE": "FC", "EXPERIENCE": "EX", "CARD": "ID"}
-STUDENT_CERTIFICATES = ("BONAFIDE", "CHARACTER", "COMPLETION", "PROVISIONAL", "MIGRATION", "FEE_CLEARANCE")
-# What has to be settled first: CLEAR = nothing outstanding (fees, fines, library, store); DEGREE = every course passed and the CGPA met.
-CERTIFICATE_CHECKS = {"BONAFIDE": (), "CHARACTER": ("CLEAR",), "COMPLETION": ("CLEAR", "DEGREE"), "PROVISIONAL": ("DEGREE",),
+STUDENT_CERTIFICATES = ("BONAFIDE", "CHARACTER", "COMPLETION", "MIGRATION", "FEE_CLEARANCE")
+# What has to be settled first: CLEAR = nothing outstanding (fees, fines, library, store); FEES = every fee paid.
+CERTIFICATE_CHECKS = {"BONAFIDE": (), "CHARACTER": ("CLEAR",), "COMPLETION": ("CLEAR",),
                       "MIGRATION": ("CLEAR",), "FEE_CLEARANCE": ("FEES",)}
 DOCUMENTS = {"CNIC": "CNIC / B-Form", "PHOTO": "Photograph", "MATRIC": "Matric certificate", "INTERMEDIATE": "Intermediate certificate",
              "DEGREE": "Degree / transcript", "DOMICILE": "Domicile", "TRANSFER": "Transfer / leaving certificate", "CONTRACT": "Contract / appointment letter",
@@ -112,47 +112,6 @@ class RecordsService:
     async def _owner_name(self, owner_type: str, owner_id: uuid.UUID) -> str:
         p = await (self._student(owner_id) if owner_type == "STUDENT" else self._employee(owner_id))
         return f"{p.first_name} {p.last_name}"
-
-    # ------------------------------------------------------------------ degree audit
-    async def degree_audit(self, student_id: uuid.UUID) -> dict:
-        from app.academics.models import Course, CourseOffering, CourseProgram, Enrollment, EnrollmentStatus
-        from app.academics.transcript_service import TranscriptService
-
-        student = await self._student(student_id)
-        curriculum = []
-        if student.program_id:
-            curriculum = (await self.session.execute(
-                select(Course, CourseProgram.semester_number).join(CourseProgram, CourseProgram.course_id == Course.id)
-                .where(CourseProgram.program_id == student.program_id).order_by(CourseProgram.semester_number, Course.code))).all()
-        t = await TranscriptService(self.session).build(student_id)
-        passed, failed = set(), set()
-        for term in t["terms"]:
-            for c in term["courses"]:
-                if c.get("withdrawn"):
-                    continue
-                (passed if c["outcome"] == "PASSED" else failed).add(c["course_code"])
-        failed -= passed                                           # a later pass clears an earlier failure
-        studying = set((await self.session.execute(
-            select(Course.code).join(CourseOffering, CourseOffering.course_id == Course.id).join(Enrollment, Enrollment.course_offering_id == CourseOffering.id)
-            .where(Enrollment.student_id == student_id, Enrollment.status == EnrollmentStatus.ENROLLED))).scalars().all())
-        courses, missing = [], []
-        for course, semester in curriculum:
-            status = "PASSED" if course.code in passed else "IN_PROGRESS" if course.code in studying else "FAILED" if course.code in failed else "NOT_TAKEN"
-            courses.append({"semester": semester, "code": course.code, "title": course.title, "credit_hours": course.credit_hours, "status": status})
-            if status != "PASSED":
-                missing.append(course.code)
-        required = sum(c["credit_hours"] for c in courses)
-        earned = sum(c["credit_hours"] for c in courses if c["status"] == "PASSED")
-        cgpa, min_cgpa = float(t["summary"]["cgpa"] or 0), float(settings.graduation_min_cgpa)
-        problems = []
-        if not courses:
-            problems.append("The program has no course list to check against.")
-        if missing:
-            problems.append(f"{len(missing)} course(s) still to pass.")
-        if courses and cgpa + 1e-9 < min_cgpa:
-            problems.append(f"CGPA {cgpa:.2f} is below the {min_cgpa:.2f} needed.")
-        return {"student_id": student_id, "credits_passed": earned, "credits_required": required, "cgpa": cgpa, "min_cgpa": min_cgpa,
-                "missing": missing, "courses": courses, "problems": problems, "clear": not problems}
 
     # ------------------------------------------------------------------ clearance
     async def clearance(self, owner_type: str, owner_id: uuid.UUID) -> dict:
@@ -266,8 +225,6 @@ class RecordsService:
             problems += (await self.clearance("STUDENT", student_id))["problems"]
         if "FEES" in checks:
             problems += await self._student_fee_problems(student_id)
-        if "DEGREE" in checks:
-            problems += (await self.degree_audit(student_id))["problems"]
         return problems
 
     async def certificate_paragraphs(self, student_id: uuid.UUID, kind: str) -> list[str]:
@@ -290,11 +247,6 @@ class RecordsService:
         if kind == "COMPLETION":
             return [f"This is to certify that {name}, roll number {s.roll_number}, has completed all the requirements of {prog} at {inst}.",
                     "The degree itself is awarded separately by the competent authority."]
-        if kind == "PROVISIONAL":
-            a = await self.degree_audit(student_id)
-            return [f"This is to certify that {name}, roll number {s.roll_number}, has passed the examinations of {prog} at {inst}, "
-                    f"earning {a['credits_passed']:g} credit hours with a CGPA of {a['cgpa']:.2f}.",
-                    "This provisional certificate is valid until the degree or final transcript is issued by the competent authority."]
         if kind == "MIGRATION":
             return [f"This is to certify that {name}, roll number {s.roll_number}, has been a student of {prog} at {inst}"
                     + (f" up to semester {s.current_semester}" if s.current_semester else "") + ".",

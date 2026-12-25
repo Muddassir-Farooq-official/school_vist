@@ -85,7 +85,7 @@ async def test_student_home_ships_the_dashboard_cards_and_header_identity(app_cl
                    "weekly.pdf", "/dashboard/student/library", "VIST LMS Student", "Vertex Institute of Science", "Nothing needs your attention"):
         assert needle in html, needle
     js = (await app_client.get("/static/js/student-home.js")).text
-    for needle in ("enrollments/me/overview", "enrollments/me/schedule", "attendance/config", "Fee payment due", "Overdue book", "calendar.ics", "results/me/transcript"):
+    for needle in ("enrollments/me/overview", "enrollments/me/schedule", "attendance/config", "Fee payment due", "Overdue book", "calendar.ics"):
         assert needle in js, needle
     shared = (await app_client.get("/static/js/student-ui.js")).text
     for needle in ("classCard", "calendar.ics", "downloadFile", "Add to Calendar", "function ring"):

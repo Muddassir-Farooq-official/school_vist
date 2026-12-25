@@ -14,8 +14,6 @@ from app.auth.permissions import Roles
 from app.academics.models import ResultSheetStatus
 from app.academics.grade_scale import GradeScaleService
 from app.academics.result_sheet_service import ResultSheetService
-from app.academics.transcript_pdf import render_transcript_pdf
-from app.academics.transcript_service import TranscriptService
 from app.academics.router import _can_manage_marks_for_offering
 from app.academics.service import CourseOfferingService
 from app.auth.permissions import Permissions
@@ -35,7 +33,6 @@ class PublishIn(BaseModel):
 
 
 approver = require_permission(Permissions.RESULT_APPROVE)
-transcript_reader = require_any_permission(Permissions.RESULT_APPROVE, Permissions.ACADEMIC_OVERSIGHT)      # exam office, principal, HOD
 
 
 class ReturnIn(BaseModel):
@@ -381,7 +378,7 @@ async def set_mark_split(payload: SplitIn, current_user: CurrentUser = Depends(a
     return {"split": await GradingSchemeService(db).set_split(program_id=payload.program_id, course_id=payload.course_id, values=values, actor_id=current_user.id)}
 
 
-# ============================================================ award list, class result cards, gazette, promotion
+# ============================================================ award list
 def _pdf_response(content: bytes, filename: str) -> Response:
     return Response(content=content, media_type="application/pdf",
                     headers={"Content-Disposition": f'attachment; filename="{filename}"', "X-Content-Type-Options": "nosniff"})
@@ -415,125 +412,3 @@ async def award_list_pdf(offering_id: uuid.UUID, current_user: CurrentUser = Dep
     grading = {"name": rules.name, "body": rules.body}
     pdf = await run_in_threadpool(render_award_list, sheet, grading=grading, program_label=f"{program.name} ({program.code})" if program else None)
     return _pdf_response(pdf, f"award-list-{sheet['course_code']}.pdf")
-
-
-class PromoteIn(BaseModel):
-    program_id: uuid.UUID
-    semester: int = Field(ge=1, le=20)
-    student_ids: list[uuid.UUID] = Field(min_length=1, max_length=2000)
-
-
-class UndoIn(BaseModel):
-    batch: str = Field(min_length=10, max_length=60)
-
-
-@router.get("/class", summary="A class's results for a term: GPA (or total/%/division), status and position (approver)")
-async def class_results(program_id: uuid.UUID, semester: int, term_label: str, current_user: CurrentUser = Depends(approver), db=Depends(get_db)) -> dict:
-    await _program_in_scope(db, current_user, program_id)
-    from app.academics.promotion import ClassResultService
-
-    return await ClassResultService(db).build(program_id=program_id, semester=semester, term_label=term_label)
-
-
-@router.get("/class/result-cards.pdf", summary="Semester (year) result cards, one page per student (approver)")
-async def class_result_cards(program_id: uuid.UUID, semester: int, term_label: str, current_user: CurrentUser = Depends(approver), db=Depends(get_db)) -> Response:
-    await _program_in_scope(db, current_user, program_id)
-    from app.academics.promotion import ClassResultService
-    from app.academics.result_documents_pdf import render_result_cards
-
-    data = await ClassResultService(db).build(program_id=program_id, semester=semester, term_label=term_label)
-    return _pdf_response(await run_in_threadpool(render_result_cards, data), f"result-cards-{data['program']['code']}-{semester}.pdf")
-
-
-@router.get("/class/gazette.pdf", summary="Result gazette / notification for a program, semester and term (approver)")
-async def class_gazette(program_id: uuid.UUID, semester: int, term_label: str, current_user: CurrentUser = Depends(approver), db=Depends(get_db)) -> Response:
-    await _program_in_scope(db, current_user, program_id)
-    from app.academics.promotion import ClassResultService
-    from app.academics.result_documents_pdf import render_gazette
-
-    data = await ClassResultService(db).build(program_id=program_id, semester=semester, term_label=term_label)
-    return _pdf_response(await run_in_threadpool(render_gazette, data), f"gazette-{data['program']['code']}-{semester}.pdf")
-
-
-@router.post("/class/promote", summary="Move the chosen students to the next semester (year) (approver; can be undone)")
-async def promote(payload: PromoteIn, current_user: CurrentUser = Depends(approver), db=Depends(get_db)) -> dict:
-    await _program_in_scope(db, current_user, payload.program_id)
-    from app.academics.promotion import ClassResultService
-
-    return await ClassResultService(db).promote(program_id=payload.program_id, semester=payload.semester, student_ids=payload.student_ids, actor_id=current_user.id)
-
-
-@router.post("/class/promote/undo", summary="Undo a promotion (students who have not moved again go back) (approver)")
-async def undo_promotion(payload: UndoIn, current_user: CurrentUser = Depends(approver), db=Depends(get_db)) -> dict:
-    from app.academics.promotion import ClassResultService
-
-    return await ClassResultService(db).undo(batch=payload.batch, actor_id=current_user.id)
-
-
-# ============================================================ the result card (transcript)
-async def _own_student_id(db, user: CurrentUser):
-    student = await StudentRepository(db).get_by_user_id(user.id)
-    if student is None:
-        raise AuthorizationError("Only students have a result card.")
-    return student.id
-
-
-async def _not_held(db, student_id) -> None:
-    """A suspended student's result card is held (not issued) until the suspension is lifted."""
-    from app.students.models import StudentStatus
-    from app.students.standing import ensure_not_locked
-
-    await ensure_not_locked(db, student_id, "the result card", allow=(StudentStatus.DROPPED,))
-
-
-async def _pdf(data: dict) -> Response:
-    name = (data["student"]["roll_number"] or "student").replace("/", "-")
-    return Response(content=await run_in_threadpool(render_transcript_pdf, data), media_type="application/pdf",
-                    headers={"Content-Disposition": f'attachment; filename="result-card-{name}.pdf"', "X-Content-Type-Options": "nosniff"})
-
-
-@router.get("/me/transcript", summary="My result card: every published result, term by term, with GPA and CGPA")
-async def my_transcript(current_user: CurrentUser = Depends(get_current_user), db=Depends(get_db)) -> dict:
-    sid = await _own_student_id(db, current_user)
-    await ensure_no_attendance_hold(db, sid, action="Your result card")
-    return await TranscriptService(db).build(sid)
-
-
-@router.get("/me/transcript.pdf", summary="My result card as a PDF")
-async def my_transcript_pdf(current_user: CurrentUser = Depends(get_current_user), db=Depends(get_db)) -> Response:
-    sid = await _own_student_id(db, current_user)
-    await ensure_no_attendance_hold(db, sid, action="Your result card")
-    await _not_held(db, sid)
-    return await _pdf(await TranscriptService(db).build(sid))
-
-
-@router.get("/students/{student_id}/transcript", summary="Any student's result card (approver)")
-async def student_transcript(student_id: uuid.UUID, current_user: CurrentUser = Depends(transcript_reader), db=Depends(get_db)) -> dict:
-    await _student_in_scope(db, current_user, student_id)
-    return await TranscriptService(db).build(student_id)
-
-
-@router.get("/students/{student_id}/transcript.pdf", summary="Any student's result card as a PDF (approver)")
-async def student_transcript_pdf(student_id: uuid.UUID, current_user: CurrentUser = Depends(transcript_reader), db=Depends(get_db)) -> Response:
-    await _student_in_scope(db, current_user, student_id)
-    await _not_held(db, student_id)
-    return await _pdf(await TranscriptService(db).build(student_id))
-
-
-# ============================================================ past results (import)
-@router.get("/history/template.csv", summary="CSV template for importing past results")
-async def history_template(current_user: CurrentUser = Depends(require_permission(Permissions.RESULT_HISTORY_IMPORT))) -> Response:
-    from app.academics.history_import import TEMPLATE
-
-    return Response(content=TEMPLATE, media_type="text/csv", headers={"Content-Disposition": 'attachment; filename="past-results-template.csv"'})
-
-
-@router.post("/history/import", summary="Import past results from a CSV (all-or-nothing). dry_run=true only checks the file.")
-async def history_import(file: UploadFile, dry_run: bool = True,
-                         current_user: CurrentUser = Depends(require_permission(Permissions.RESULT_HISTORY_IMPORT)), db=Depends(get_db)) -> dict:
-    from app.academics.history_import import HistoryImportService
-
-    raw = await file.read(10 * 1024 * 1024 + 1)
-    if len(raw) > 10 * 1024 * 1024:
-        raise BusinessRuleViolationError("The file is larger than 10 MB. Split it.")
-    return await HistoryImportService(db).run(raw, actor_id=current_user.id, dry_run=dry_run)

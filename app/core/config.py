@@ -201,7 +201,7 @@ class Settings(BaseSettings):
     # (i.e. final). An ADMIN can override one sheet with a written reason.
     purchase_over_estimate_percent: float = 10.0    # goods costing more than this % over the approved estimate need the price approved before payment
     fee_late_fee_cap: float = 0.0                   # most late fee one instalment can build up (Rs.); 0 = no cap
-    school_mode: int = 0                            # 1 = this copy runs a school (app/school): classes, sections, school wording
+    school_mode: int = 1                            # always 1: school_vist runs schools and colleges only (app/school)
     fee_late_fee_grace_days: int = 0                # no late fee for this many days after an instalment's due date
     fee_late_fee_auto_post: int = 1                 # 1 = when a late instalment is paid, its late fee becomes a Fine to collect
     fee_late_fee_double_every_days: int = 0         # the daily late fee doubles after every this many late days (0 = never, flat rate)
@@ -221,7 +221,6 @@ class Settings(BaseSettings):
     # Withdrawing from a course in the first N days of term leaves no mark; after that it shows as W
     # on the transcript, and students can no longer withdraw themselves.
     withdrawal_deadline_days: int = 28
-    supplementary_publish_by_other: bool = True     # whoever enters a supplementary mark does not publish it
     # Attendance may only be locked once no classes remain and the term end
     # date (if set) has passed. An ADMIN can lock early with a written reason.
     block_early_attendance_lock: bool = True
@@ -235,11 +234,6 @@ class Settings(BaseSettings):
     fee_backdated_grace_days: int = 7
     # Payments may be dated (paid_on) at most this many days in the past.
     fee_payment_max_backdate_days: int = 90
-    # Promotion (Step 4): Advance Semester holds a student back when
-    # - more than this many failed courses are still not cleared (passed on retake)
-    promotion_max_courses_to_clear: int = 2
-    # - CGPA (from published results) is below this
-    promotion_min_cgpa: float = 1.5
     # Terms (Step 7): new offerings and fee structures must use a term from the
     # Academic Terms list, so the same term can never be typed two ways.
     require_registered_terms: bool = True
@@ -248,8 +242,6 @@ class Settings(BaseSettings):
     # Exam duty: one teacher on duty for every this many students sitting a paper (app/exams/duty.py).
     exam_students_per_invigilator: int = 30
     # SMS (see app/sms/service.py). No SMS_PROVIDER_URL = messages are recorded (LOGGED) but not sent.
-    # Supplementary exams: the most grade points a supplementary pass can earn (0 = no cap; e.g. 2.0 = at most C).
-    supplementary_max_grade_points: float = 0.0
     sms_provider_url: str = ""
     sms_provider_method: str = "GET"
     sms_provider_body: str = ""
@@ -353,7 +345,6 @@ class Settings(BaseSettings):
     # The owner console (console/, docs/owner-console.md) talks to this institute with this secret key, sent in the
     # X-Console-Token header to /internal/console/*. Empty = that private API is switched off (404). Set by sites.sh console-link.
     console_token: str = ""
-    graduation_min_cgpa: float = 2.0                # degree audit: the lowest CGPA that can graduate
     teacher_load_min_credit_hours: int = 12         # a teacher below this (credit hours a week) shows as under-loaded
     teacher_load_max_credit_hours: int = 18         # assigning a section that takes a teacher above this is refused (override with a reason)
     todo_reminder_hour: int = 15                    # staff with no to-do list today get a reminder from this hour (0 = off)

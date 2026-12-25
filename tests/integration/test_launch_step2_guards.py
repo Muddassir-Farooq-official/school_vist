@@ -120,7 +120,7 @@ async def test_attendance_cannot_be_locked_mid_term(app_client, admin_user, db_s
 
 
 # ------------------------------------------------------------------ 3. fine holds instead of login block
-async def test_attendance_fine_keeps_login_but_holds_registration_and_result_card(app_client, admin_user, db_session):
+async def test_attendance_fine_keeps_login_but_holds_registration(app_client, admin_user, db_session):
     offering_id, students = await _setup_offering_with_enrolled_students(app_client, code="G2E", n_students=1, cnic_base=6100)
     student_id, username, _enr = students[0]
     sessions = await _create_n_sessions(app_client, offering_id, 5)
@@ -133,9 +133,6 @@ async def test_attendance_fine_keeps_login_but_holds_registration_and_result_car
     # login still works
     await _login(app_client, username, SP)
     assert (await app_client.get("/api/v1/fines/me")).status_code == 200
-    held = await app_client.get(f"{R}/me/transcript")
-    assert held.status_code == 422 and "on hold" in held.text and held.json()["error"]["details"]["hold"] == "ATTENDANCE_FINE"
-    assert (await app_client.get(f"{R}/me/transcript.pdf")).status_code == 422
     # a new open course to try to register for
     await _login_admin(app_client)
     other = await _running_offering(app_client, "G2F")
@@ -149,4 +146,5 @@ async def test_attendance_fine_keeps_login_but_holds_registration_and_result_car
     fine = next(f for f in (await app_client.get("/api/v1/fines")).json() if f["payer_id"] == student_id and f["source"] == "ATTENDANCE")
     assert (await app_client.post(f"/api/v1/fines/{fine['id']}/mark-paid", json={"note": "Paid"})).status_code == 200
     await _login(app_client, username, SP)
-    assert (await app_client.get(f"{R}/me/transcript")).status_code == 200
+    again = await app_client.post("/api/v1/academics/enrollments/me", json={"course_offering_id": other})
+    assert "Course registration is on hold" not in again.text

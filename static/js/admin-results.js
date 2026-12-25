@@ -43,7 +43,6 @@
         if (u.ok && u.body.subjects > 0) {
           // In use: an administrator can force it, deleting every student's marks for it (after a CSV backup).
           const b = u.body;
-          if (b.supplementary_attempts) { addTypeError.textContent = b.supplementary_attempts + " supplementary re-sit(s) use '" + t.name + "', so it cannot be deleted."; addTypeError.hidden = false; return; }
           const typed = await VA.ask({ title: "Delete '" + t.name + "' and its marks?", label: "Type " + t.name + " to confirm", value: "", ok: "Download backup and delete",
             intro: "WARNING: " + b.subjects + " subject(s) use this exam type. Deleting it deletes " + b.marks + " mark(s) of " + b.students + " student(s). " +
               (b.subjects_published ? b.subjects_published + " subject(s) already have published results: those results and transcripts stay exactly as they are. " : "") +

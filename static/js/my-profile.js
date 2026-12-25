@@ -332,7 +332,7 @@
     const r = await VA.fetchJson("/api/v1/records/me/completeness", { quiet: true });
     if (r.ok) window.ProfileCompleteness.card(document.getElementById("my-pc"), r.body, true, isFaculty
       ? "Add details under Update my details, and upload documents on the Documents tab."
-      : "Add details under Update my details, and upload documents on Degree progress & documents.");
+      : "Add details under Update my details, and upload documents on My records.");
   }
   document.addEventListener("vistadmin:ready", loadCompleteness);
   document.addEventListener("my-documents:changed", loadCompleteness);

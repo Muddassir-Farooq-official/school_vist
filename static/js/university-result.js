@@ -43,7 +43,7 @@
         "</tbody></table></div>";
       return;
     }
-    out.innerHTML = (d.kind === "SUPPLEMENTARY" ? '<p class="dash-alert">Supplementary results: each becomes the result that counts (GPA, transcript with (S), promotion); the first attempt is kept on record.</p>' : "") +
+    out.innerHTML = (d.kind === "SUPPLEMENTARY" ? '<p class="dash-alert">Supplementary results: each becomes the result that counts, shown with (S); the first attempt is kept on record.</p>' : "") +
       "<p><strong>" + d.result_count + " result(s)</strong> for " + esc(d.program) + ", " + esc(d.term_label) + ": " + d.passed + " pass, " + d.failed + " fail" +
       (d.replacing ? ", <b>" + d.replacing + " replace an earlier result</b>" : "") + ". Grades from the " + esc(d.grading) + " table.</p>" +
       '<div class="table-scroll"><table class="tk-table"><thead><tr><th>Roll no.</th><th>Reg No</th><th>Student</th><th>Course</th><th>%</th><th>Grade</th><th>Result</th><th>Attempt</th><th>Replaces</th></tr></thead><tbody>' +
@@ -52,7 +52,7 @@
           "</td><td><b>" + esc(x.grade) + '</b></td><td class="' + (x.result === "PASS" ? "ok" : "bad") + '">' + esc(x.result) + "</td><td>" + esc(x.attempt || "") + "</td><td>" + esc(x.replaces || "") + "</td></tr>";
       }).join("") + '</tbody></table></div><div class="form-actions"><button type="button" class="role-btn" id="ur-apply">Save ' + d.result_count + " result(s)</button></div>";
     $("ur-apply").addEventListener("click", async function () {
-      if (!(await VA.confirm("Save these results? Students see them at once and are told; GPA, transcripts and promotion use them.", "Save results"))) return;
+      if (!(await VA.confirm("Save these results? Students see them at once and are told.", "Save results"))) return;
       this.disabled = true;
       const res = await send(false);
       if (!res) { this.disabled = false; return; }

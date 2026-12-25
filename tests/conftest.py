@@ -48,7 +48,6 @@ from app.policy import models as _policy_models  # noqa: F401
 from app.academics import terms as _terms_models  # noqa: F401
 from app.exams import models as _exam_models  # noqa: F401
 from app.sms import models as _sms_models  # noqa: F401
-from app.supplementary import models as _supp_models  # noqa: F401
 from app.fees import refund_models as _refund_models  # noqa: F401
 from app.inventory import models as _inventory_models  # noqa: F401
 from app.assets import models as _assets_models  # noqa: F401
@@ -78,7 +77,6 @@ from app.backups import models as _backups_models  # noqa: F401
 from app.timetabling import models as _timetabling_models  # noqa: F401
 from app.serverhealth import models as _serverhealth_models  # noqa: F401
 from app.navigation import models as _navigation_models  # noqa: F401
-from app.academics import rollover as _rollover_models  # noqa: F401
 from app.exams import seating as _seating_models  # noqa: F401
 from app.substitutes import models as _substitutes_models  # noqa: F401
 from app.transport import models as _transport_models  # noqa: F401
@@ -153,7 +151,6 @@ def _legacy_launch_guards(monkeypatch, request):
     monkeypatch.setattr(_settings, "require_registered_terms", False)
     monkeypatch.setattr(_settings, "require_results_before_end_semester", False)
     monkeypatch.setattr(_settings, "withdrawal_deadline_days", 100000)
-    monkeypatch.setattr(_settings, "supplementary_publish_by_other", False)
 
 
 @pytest.fixture(autouse=True)
