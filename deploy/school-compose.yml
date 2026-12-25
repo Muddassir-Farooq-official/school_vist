@@ -1,0 +1,93 @@
+# One school_vist site on the shared VPS, kept apart from vist_lms: run by scripts/server/school_site.sh as its own
+# docker compose project (-p school-<name>) with --env-file /opt/school-sites/<name>/compose.env.
+# Everything is its own: database container and data, Redis, app, worker, files. Only the app's port is published,
+# on 127.0.0.1, for the host's nginx. vist_lms's database, containers, folders and jobs are never used.
+
+x-logging: &logging
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  db:
+    <<: *logging
+    image: postgres:18-alpine
+    restart: unless-stopped
+    env_file: ${SV_DB_ENV}            # POSTGRES_USER / POSTGRES_PASSWORD / POSTGRES_DB (mode 600)
+    volumes:
+      - ${SV_PGDATA}:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    <<: *logging
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  migrate:
+    <<: *logging
+    image: ${SV_IMAGE}
+    command: ["alembic", "upgrade", "head"]
+    env_file: ${SV_ENV_FILE}
+    restart: "no"
+    profiles: ["tools"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  app:
+    <<: *logging
+    image: ${SV_IMAGE}
+    restart: unless-stopped
+    command: ["gunicorn", "app.main:app", "--worker-class", "uvicorn.workers.UvicornWorker", "--workers", "${SV_WEB_WORKERS:-2}",
+              "--bind", "0.0.0.0:8000", "--access-logfile", "-", "--error-logfile", "-"]
+    env_file: ${SV_ENV_FILE}
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      FORWARDED_ALLOW_IPS: "127.0.0.1"
+    ports:
+      - "127.0.0.1:${SV_PORT}:8000"
+    volumes:
+      - ${SV_STORAGE}:/app/var/storage
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  worker:
+    <<: *logging
+    image: ${SV_IMAGE}
+    restart: unless-stopped
+    command: ["rq", "worker", "--url", "redis://redis:6379/0", "imports"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os, redis; redis.Redis.from_url(os.environ['REDIS_URL'], socket_timeout=3).ping()"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+    env_file: ${SV_ENV_FILE}
+    environment:
+      REDIS_URL: redis://redis:6379/0
+    volumes:
+      - ${SV_STORAGE}:/app/var/storage
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+volumes:
+  redis_data:
