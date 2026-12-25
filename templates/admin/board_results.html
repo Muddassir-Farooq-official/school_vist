@@ -1,0 +1,80 @@
+{% extends "admin/_base.html" %}
+{% block allowed_roles %}ADMIN,EXAM_CONTROLLER{% endblock %}
+{% block title %}Board results{% endblock %}
+{% block page_title %}Board results{% endblock %}
+{% block page_subtitle %}<div class="content-subtitle">BISE / FBISE results for classes 9 to 12: upload the board's result file or type them in. Each subject is passed at 33% of its marks; a student passes when every subject is passed.</div>{% endblock %}
+
+{% block content %}
+{% from "_icons.html" import nav_icon %}
+<section class="panel">
+  <div class="sd-toolbar">
+    <select id="br-exam" class="select-input" aria-label="Exam"></select>
+    <input type="number" id="br-year" class="text-input small-num" min="2000" max="2100" aria-label="Year" />
+    <select id="br-program" class="select-input" aria-label="Class"><option value="">All classes</option></select>
+    <button type="button" class="role-btn" id="br-add">Enter one student&rsquo;s result</button>
+  </div>
+</section>
+
+<div class="stat-grid" id="br-stats">
+  <div class="stat-card"><span class="stat-label">Appeared</span><span class="stat-value" id="br-appeared">&mdash;</span></div>
+  <div class="stat-card stat-card--green"><span class="stat-label">Passed</span><span class="stat-value" id="br-passed">&mdash;</span></div>
+  <div class="stat-card"><span class="stat-label">Pass %</span><span class="stat-value" id="br-passpct">&mdash;</span></div>
+  <div class="stat-card stat-card--blue"><span class="stat-label">Average %</span><span class="stat-value" id="br-avg">&mdash;</span></div>
+  <div class="stat-card"><span class="stat-label">Absent</span><span class="stat-value" id="br-absent">&mdash;</span></div>
+</div>
+
+<section class="panel" id="br-summary" hidden>
+  <h2>Grades and subjects</h2>
+  <div class="br-two">
+    <div><h3 class="ab-h3 flat">Grades</h3><ul class="ab-plain" id="br-grades"></ul>
+      <h3 class="ab-h3 flat">Top positions</h3><ol class="ab-plain" id="br-top"></ol></div>
+    <div class="sd-table-wrap"><table class="dash-table"><thead><tr><th>Subject</th><th>Appeared</th><th>Passed</th><th>Pass %</th><th>Average %</th></tr></thead>
+      <tbody id="br-subjects"></tbody></table></div>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="sd-toolbar"><label class="sd-search">{{ nav_icon("search") }}<input type="search" id="br-q" placeholder="Name or roll no" aria-label="Search" /></label>
+    <select id="br-status" class="select-input" aria-label="Result"><option value="">Every result</option><option value="PASS">Passed</option><option value="FAIL">Failed</option><option value="ABSENT">Absent</option></select></div>
+  <p class="panel-hint" id="br-count" aria-live="polite"></p>
+  <div class="sd-table-wrap">
+    <table class="dash-table"><thead><tr><th>#</th><th>Roll no.</th><th>Student</th><th>Board roll no.</th><th>Marks</th><th>%</th><th>Grade</th><th>Result</th><th></th></tr></thead>
+      <tbody id="br-tbody"></tbody></table>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>Upload the board&rsquo;s result file (CSV)</h2>
+  <p class="panel-hint">One row per student and subject: <code>roll_no, board_roll_no, subject, obtained, max</code>. <b>roll_no</b> is the school roll
+    number or the board registration number; write <b>ABS</b> in <b>obtained</b> for a paper the student missed. The exam and year chosen above are used.
+    The file is checked first: you see every student&rsquo;s total and result, and a file with any wrong line saves nothing.</p>
+  <div class="att-go rn-actions">
+    <button type="button" class="role-btn secondary-btn" id="br-template">Download the template (.csv)</button>
+    <input type="text" id="br-board" class="text-input" maxlength="80" placeholder="Board, e.g. BISE Abbottabad" aria-label="Board" />
+    <input type="file" id="br-file" accept=".csv" aria-label="CSV file" />
+    <button type="button" class="role-btn" id="br-check">Check the file</button>
+  </div>
+  <p id="br-up-error" class="dash-alert error" hidden></p>
+  <div id="br-up-result"></div>
+</section>
+
+<dialog id="br-modal" class="modal br-modal" aria-labelledby="br-m-title"><div class="modal-body">
+  <h2 id="br-m-title">Enter a board result</h2>
+  <div class="form-grid two-col">
+    <div class="form-field"><label for="br-m-student">Student (roll no.)</label><input id="br-m-student" class="text-input" maxlength="40" placeholder="26001" />
+      <small class="cc-meta" id="br-m-who"></small></div>
+    <div class="form-field"><label for="br-m-roll">Board roll no.</label><input id="br-m-roll" class="text-input" maxlength="30" /></div>
+    <div class="form-field"><label for="br-m-board">Board</label><input id="br-m-board" class="text-input" maxlength="80" placeholder="BISE Abbottabad" /></div>
+    <div class="form-field"><label for="br-m-remarks">Remarks</label><input id="br-m-remarks" class="text-input" maxlength="200" /></div>
+  </div>
+  <div class="sd-table-wrap"><table class="dash-table br-subj"><thead><tr><th>Subject</th><th>Obtained</th><th>Out of</th><th>Absent</th><th></th></tr></thead><tbody id="br-m-subjects"></tbody></table></div>
+  <button type="button" class="role-btn secondary-btn small-btn" id="br-m-addsub">Add a subject</button>
+  <p class="cc-meta" id="br-m-calc" aria-live="polite"></p>
+  <p id="br-m-error" class="dash-alert error" hidden></p>
+  <div class="decision-bar"><button type="button" class="role-btn" id="br-m-save">Save</button>
+    <button type="button" class="role-btn secondary-btn" id="br-m-delete" hidden>Remove this result</button>
+    <button type="button" class="role-btn secondary-btn" id="br-m-cancel">Cancel</button></div>
+</div></dialog>
+{% endblock %}
+
+{% block extra_scripts %}<script src="/static/js/board-results.js"></script>{% endblock %}

@@ -1,5 +1,28 @@
 [
   {
+    "version": "3.3.0",
+    "date": "2026-12-25",
+    "title": "Board results for classes 9 to 12",
+    "summary": "Record each student's BISE / FBISE result for SSC Part I and II and HSSC Part I and II: upload the board's result file or type them in, and see the school's pass %, grades, toppers and each subject's result.",
+    "changes": [
+      {
+        "kind": "new",
+        "for": "Exam office",
+        "text": "Students → Board results (also in the exam office's menu): choose the exam and year, upload the board's result file (CSV, checked before anything is saved) or enter one student's subjects by hand, and correct or remove a result."
+      },
+      {
+        "kind": "new",
+        "for": "Exam office",
+        "text": "Each subject is passed at 33% of its marks and a student passes when every subject is passed; grades A+ to E from the percentage."
+      },
+      {
+        "kind": "new",
+        "for": "Administration",
+        "text": "A summary for each exam: appeared, passed, pass %, average %, the grades, the top positions, and each subject's pass % and average, weakest first."
+      }
+    ]
+  },
+  {
     "version": "3.2.0",
     "date": "2026-12-25",
     "title": "School admissions: Class 11 merit list and a 33% entry test",

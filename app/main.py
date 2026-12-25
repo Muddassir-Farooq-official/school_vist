@@ -249,6 +249,7 @@ ADMIN_NAV_ITEMS = [
     _nav("dashboard", "Dashboard", "dashboard", "/dashboard/admin", mobile=True, short="Home"),
     _nav("students", "Students", "students", "/dashboard/admin/students", group="Students", mobile=True, keywords="learners roll"),
     _nav("reg-numbers", "Board registration", "file", "/dashboard/admin/reg-numbers", group="Students", keywords="registration board BISE FBISE matric inter"),
+    _nav("board-results", "Board results", "exams", "/dashboard/admin/board-results", group="Students", keywords="BISE FBISE matric inter SSC HSSC result gazette"),
     _nav("profile-changes", "Profile changes", "user", "/dashboard/admin/profile-changes", group="Students", badge="profile_changes"),
     _nav("certificates", "Certificate requests", "file", "/dashboard/admin/certificates", group="Students", badge="certificates", keywords="bonafide character"),
     _nav("mentoring", "Mentors", "user", "/dashboard/admin/mentoring", group="Students", keywords="mentor mentee counselling referral"),
@@ -448,6 +449,7 @@ EXAM_NAV_ITEMS = [
     _nav("paper-files", "Exam paper files", "file", "/dashboard/exam/paper-files", group="Exams", keywords="question paper printing"),
     _nav("students", "Student lookup", "students", "/dashboard/exam/students", group="Exams"),
     _nav("reg-numbers", "Board registration", "file", "/dashboard/exam/reg-numbers", group="Exams"),
+    _nav("board-results", "Board results", "exams", "/dashboard/exam/board-results", group="Exams"),
     _nav("reports", "Reports", "exams", "/dashboard/exam/reports", group="Exams"),
     _nav("announcements", "Announcements", "megaphone", "/dashboard/exam/announcements", mobile=True, short="News", group="Me"),
     _nav("my-announcements", "Post an announcement", "megaphone", "/dashboard/exam/my-announcements", group="Me"),
@@ -975,9 +977,11 @@ from app.school.daily_router import router as school_daily_router  # noqa: E402
 
 app.include_router(school_daily_router, prefix=settings.api_v1_prefix)
 from app.school.results_router import router as school_results_router  # noqa: E402
+from app.school.board_router import router as school_board_router  # noqa: E402
 from app.school.fees_router import router as school_fees_router  # noqa: E402
 
 app.include_router(school_results_router, prefix=settings.api_v1_prefix)
+app.include_router(school_board_router, prefix=settings.api_v1_prefix)
 app.include_router(school_fees_router, prefix=settings.api_v1_prefix)
 from app.push.router import router as push_router  # noqa: E402
 from app.push.app_shell import router as app_shell_router  # noqa: E402
@@ -2223,6 +2227,16 @@ async def student_exams_page(request: Request):
 @app.get("/dashboard/admin/reg-numbers", include_in_schema=False)
 async def admin_reg_numbers_page(request: Request):
     return templates.TemplateResponse(request, "admin/reg_numbers.html", {"nav_items": ADMIN_NAV_ITEMS, "active_nav": "reg-numbers"})
+
+
+@app.get("/dashboard/admin/board-results", include_in_schema=False)
+async def admin_board_results_page(request: Request):
+    return templates.TemplateResponse(request, "admin/board_results.html", {"nav_items": ADMIN_NAV_ITEMS, "active_nav": "board-results"})
+
+
+@app.get("/dashboard/exam/board-results", include_in_schema=False)
+async def exam_board_results_page(request: Request):
+    return templates.TemplateResponse(request, "admin/board_results.html", {"nav_items": EXAM_NAV_ITEMS, "active_nav": "board-results"})
 
 
 @app.get("/dashboard/exam/reg-numbers", include_in_schema=False)

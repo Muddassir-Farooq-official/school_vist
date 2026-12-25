@@ -303,3 +303,29 @@ class SchoolVoucher(Base):
     ledger_entry_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("fee_ledger_entries.id", ondelete="SET NULL"), nullable=True)
     created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+
+class BoardResult(Base):
+    """A student's BISE / FBISE result for one board exam (December 2026): SSC Part I (Class 9), SSC Part II (Class 10),
+    HSSC Part I (Class 11) or HSSC Part II (Class 12). Entered by hand or from the board's result file (CSV); one per
+    student, exam and year. Each subject is passed at 33% of its marks; the student passes when every subject is passed."""
+    __tablename__ = "school_board_results"
+    __table_args__ = (UniqueConstraint("student_id", "exam", "year", name="uq_school_board_results_student_exam_year"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    student_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("students.id", ondelete="CASCADE"), nullable=False, index=True)
+    exam: Mapped[str] = mapped_column(String(8), nullable=False, index=True)          # SSC1 | SSC2 | HSSC1 | HSSC2
+    year: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
+    board: Mapped[str] = mapped_column(String(80), nullable=False, default="", server_default="")
+    board_roll_no: Mapped[str] = mapped_column(String(30), nullable=False, default="", server_default="")
+    subjects: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)       # [{name, obtained (None = absent), max}]
+    total_obtained: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    total_max: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    percentage: Mapped[float] = mapped_column(Numeric(5, 2), nullable=False, default=0)
+    grade: Mapped[str] = mapped_column(String(4), nullable=False, default="", server_default="")
+    status: Mapped[str] = mapped_column(String(8), nullable=False, default="PASS")    # PASS | FAIL | ABSENT
+    remarks: Mapped[str] = mapped_column(String(200), nullable=False, default="", server_default="")
+    source: Mapped[str] = mapped_column(String(8), nullable=False, default="MANUAL")  # MANUAL | CSV
+    entered_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now())

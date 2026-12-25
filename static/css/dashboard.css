@@ -5058,3 +5058,11 @@ button.att-cal-day { cursor: pointer; }
   #active-loans-table td:last-child:not(:first-child), #requests-table td:last-child { grid-column: 1 / -1; }
   #active-loans-table td:last-child .role-btn, #requests-table td:last-child .role-btn { width: 100%; justify-content: center; }
 }
+
+/* Board results (admin/board_results.html) */
+.br-two { display: grid; grid-template-columns: minmax(200px, 1fr) 2fr; gap: 20px; align-items: start; }
+@media (max-width: 760px) { .br-two { grid-template-columns: 1fr; } }
+.br-modal { width: min(720px, 96vw); max-width: 96vw; }
+.br-subj td { padding: 6px 8px; }
+.br-subj input.text-input { width: 100%; min-width: 0; }
+.br-subj input.small-num { width: 84px; }
