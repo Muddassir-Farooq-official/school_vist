@@ -136,7 +136,7 @@
   <h3 class="ab-h3">Merit and eligibility, per program</h3>
   <p class="panel-hint">Tick the programs the merit checker covers. Weights are the share of the aggregate (they add up to 100%), e.g. Matric 10, Inter 40, entry test 50.</p>
   <div class="table-scroll"><table class="dash-table ab-rules"><thead><tr><th>Program</th><th>Min Matric %</th><th>Min Inter %</th><th>Matric weight</th>
-    <th>Inter weight</th><th>Test weight</th><th>Required subjects</th><th>Processing fee</th><th>Seats</th><th>Quota seats</th></tr></thead><tbody id="pt-rules"></tbody></table></div>
+    <th>Inter weight</th><th>Test weight</th><th>Interview weight</th><th>Required subjects</th><th>Processing fee</th><th>Seats</th><th>Quota seats</th></tr></thead><tbody id="pt-rules"></tbody></table></div>
   <p class="cc-meta">Quota seats like “Sports:4, Disabled:3, Hafiz:3”. Open merit gets the rest. Quota seats nobody qualifies for go back to open merit.</p>
 
   <h3 class="ab-h3">Scholarships (fee calculator)</h3>
@@ -159,6 +159,7 @@
   <label class="check-row"><input type="checkbox" id="pt-tests-on" /> Applicants book a test (and then an interview) in the chat once their fee is confirmed, and get a roll number slip</label>
   <div class="form-grid three-col">
     <div class="form-field"><label for="pt-roll">Roll numbers start with</label><input id="pt-roll" class="text-input" maxlength="10" placeholder="T27-" /></div>
+    <div class="form-field"><label for="pt-pass">Entry test pass mark (%, every class)</label><input id="pt-pass" class="text-input" type="number" min="0" max="100" step="any" /></div>
     <div class="form-field"><label for="pt-offer-days">Days to accept a seat</label><input id="pt-offer-days" class="text-input" type="number" min="1" max="30" /></div>
   </div>
   <div class="table-scroll"><table class="dash-table ab-slots"><thead><tr><th>What</th><th>Date</th><th>Time</th><th>Venue</th><th>Places</th><th>Program</th><th></th></tr></thead>

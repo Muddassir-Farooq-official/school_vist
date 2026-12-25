@@ -43,13 +43,22 @@
       return { key: key, label: label, required: li.querySelector('[data-k="required"]').checked };
     }).filter(function (d) { return d.label.length >= 2; });
   }
+  // School: only Class 11 (p.merit) admits by merit list, with Matric 50 / test 30 / interview 20 to start. Other classes keep
+  // their fee and subjects here; their weights stay 0 (admitted by entry test and interview, without a ranking).
+  let class11 = { min_matric: 0, min_inter: 0, w_matric: 50, w_inter: 0, w_test: 30, w_interview: 20 };
   function ruleRow(p, r) {
     const on = !!r;
-    r = r || { min_matric: 0, min_inter: 0, w_matric: 10, w_inter: 90, w_test: 0, subjects: "", fee: null, seats: 0, quotas: [] };
+    const base = p.merit ? class11 : { min_matric: 0, min_inter: 0, w_matric: 0, w_inter: 0, w_test: 0, w_interview: 0 };
+    r = Object.assign({ subjects: "", fee: null, seats: 0, quotas: [] }, base, r || {});
+    if (!p.merit) { r.w_matric = 0; r.w_inter = 0; r.w_test = 0; r.w_interview = 0; }
     const quotas = (r.quotas || []).map(function (q) { return q.name + ":" + q.seats; }).join(", ");
-    const n = function (k, max) { return '<input class="text-input small-num" type="number" min="0" max="' + (max || 100) + '" step="any" data-k="' + k + '" value="' + esc(String(r[k] == null ? "" : r[k])) + '" aria-label="' + k + '">'; };
+    const n = function (k, max) {
+      const off = !p.merit && /^(w_|min_)/.test(k);
+      return '<input class="text-input small-num" type="number" min="0" max="' + (max || 100) + '" step="any" data-k="' + k + '" value="' + esc(String(r[k] == null ? "" : r[k])) +
+        '" aria-label="' + k + '"' + (off ? ' disabled title="No merit list for this class: admitted by entry test and interview"' : "") + ">";
+    };
     return '<tr data-p="' + esc(p.id) + '"><td><label class="check-row"><input type="checkbox" data-k="on"' + (on ? " checked" : "") + "> " + esc(p.label) + "</label></td>" +
-      "<td>" + n("min_matric") + "</td><td>" + n("min_inter") + "</td><td>" + n("w_matric") + "</td><td>" + n("w_inter") + "</td><td>" + n("w_test") + "</td>" +
+      "<td>" + n("min_matric") + "</td><td>" + n("min_inter") + "</td><td>" + n("w_matric") + "</td><td>" + n("w_inter") + "</td><td>" + n("w_test") + "</td><td>" + n("w_interview") + "</td>" +
       '<td><input class="text-input" data-k="subjects" maxlength="120" placeholder="e.g. Pre-Medical" value="' + esc(r.subjects || "") + '"></td>' +
       '<td><input class="text-input small-num" type="number" min="0" step="1" data-k="fee" placeholder="default" value="' + esc(r.fee == null ? "" : String(r.fee)) + '"></td>' +
       '<td><input class="text-input small-num" type="number" min="0" step="1" data-k="seats" value="' + esc(String(r.seats || 0)) + '" aria-label="Seats"></td>' +
@@ -67,7 +76,7 @@
         return { key: m[1].toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").replace(/^(\d)/, "q$1").slice(0, 30) || "quota", name: m[1].trim(), seats: +m[2] };
       });
       out[tr.getAttribute("data-p")] = { min_matric: v("min_matric"), min_inter: v("min_inter"), w_matric: v("w_matric"), w_inter: v("w_inter"),
-        w_test: v("w_test"), subjects: tr.querySelector('[data-k="subjects"]').value.trim(), fee: fee === "" ? null : Number(fee), seats: v("seats"), quotas: quotas };
+        w_test: v("w_test"), w_interview: v("w_interview"), subjects: tr.querySelector('[data-k="subjects"]').value.trim(), fee: fee === "" ? null : Number(fee), seats: v("seats"), quotas: quotas };
     });
     return out;
   }
@@ -116,6 +125,7 @@
     $("pt-jc-n").value = a.jazzcash.number || ""; $("pt-jc-t").value = a.jazzcash.title || "";
     $("pt-ep-n").value = a.easypaisa.number || ""; $("pt-ep-t").value = a.easypaisa.title || "";
     $("pt-bk-b").value = a.bank.bank || ""; $("pt-bk-t").value = a.bank.title || ""; $("pt-bk-a").value = a.bank.account || ""; $("pt-bk-i").value = a.bank.iban || "";
+    if (data.class11_rule) class11 = data.class11_rule;
     $("pt-rules").innerHTML = data.programs.length ? data.programs.map(function (pr) { return ruleRow(pr, p.programs[pr.id]); }).join("")
       : '<tr><td colspan="8" class="cc-meta">No active programs yet (Academics → Programs).</td></tr>';
     $("pt-sch-merit").value = (s.merit || []).map(function (t) { return t[0] + ":" + t[1]; }).join(", ");
@@ -126,7 +136,7 @@
     $("pt-vis-on").checked = !!p.visits.on; days("pt-vis-days", p.visits.days || []); $("pt-vis-times").value = (p.visits.times || []).join(", ");
     $("pt-vis-per").value = p.visits.per_slot; $("pt-vis-ahead").value = p.visits.ahead;
     $("cp-embed").value = data.embed;
-    $("pt-tests-on").checked = !!(p.tests && p.tests.on); $("pt-roll").value = (p.tests && p.tests.roll_prefix) || ""; $("pt-offer-days").value = p.offer_days || 3; $("pt-ch-days").value = p.challan_days || 7;
+    $("pt-tests-on").checked = !!(p.tests && p.tests.on); $("pt-roll").value = (p.tests && p.tests.roll_prefix) || ""; $("pt-pass").value = p.tests && p.tests.pass_mark != null ? p.tests.pass_mark : 33; $("pt-offer-days").value = p.offer_days || 3; $("pt-ch-days").value = p.challan_days || 7;
     $("pt-slots").innerHTML = ((p.tests && p.tests.slots) || []).map(slotRow).join("");
     drawCampaignStats();
   }
@@ -155,7 +165,7 @@
       live: { on: $("pt-live-on").checked, days: daysOf("pt-live-days"), from: $("pt-live-from").value || "09:00", to: $("pt-live-to").value || "16:00" },
       visits: { on: $("pt-vis-on").checked, days: daysOf("pt-vis-days"), times: times, per_slot: num("pt-vis-per") || 1, ahead: num("pt-vis-ahead") || 14 },
       campaigns: (data && data.portal.campaigns) || [],
-      tests: { on: $("pt-tests-on").checked, roll_prefix: $("pt-roll").value.trim(), slots: readSlots() }, offer_days: num("pt-offer-days") || 3, challan_days: num("pt-ch-days") || 7
+      tests: { on: $("pt-tests-on").checked, roll_prefix: $("pt-roll").value.trim(), pass_mark: $("pt-pass").value.trim() === "" ? 33 : Number($("pt-pass").value), slots: readSlots() }, offer_days: num("pt-offer-days") || 3, challan_days: num("pt-ch-days") || 7
     }, extra || {});
   }
   async function savePortal(extra, okText) {

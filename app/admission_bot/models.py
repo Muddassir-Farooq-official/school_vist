@@ -112,6 +112,7 @@ class BotApplication(UUIDPKMixin, TimestampMixin, Base):
     test_absent: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=false())
     interview_slot: Mapped[str] = mapped_column(String(20), nullable=False, default="", server_default="")
     interview_result: Mapped[str] = mapped_column(String(8), nullable=False, default="", server_default="")
+    interview_score: Mapped[float | None] = mapped_column(Float, nullable=True)                                  # percent (Class 11 merit)
     reminders: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)      # which reminder emails went, when
 
 

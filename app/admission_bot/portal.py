@@ -27,6 +27,11 @@ DOCUMENTS = (
     {"key": "domicile", "label": "Domicile", "required": True},
     {"key": "father_cnic", "label": "Father's / guardian's CNIC", "required": True},
 )
+# School (December 2026): only Class 11 (Intermediate, school_level 14) admits by a ranked merit list, made of the
+# Matric marks, the entry test and the interview. Every class's entry test is passed at TEST_PASS_MARK (33%).
+MERIT_LEVEL = 14
+CLASS11_RULE = {"min_matric": 0, "min_inter": 0, "w_matric": 50, "w_inter": 0, "w_test": 30, "w_interview": 20}
+TEST_PASS_MARK = 33.0
 DEFAULTS: dict = {
     "on": False, "deadline": "", "fee": 0,
     "accounts": {"jazzcash": {"number": "", "title": ""}, "easypaisa": {"number": "", "title": ""},
@@ -38,11 +43,11 @@ DEFAULTS: dict = {
     "visits": {"on": False, "days": [0, 1, 2, 3, 4, 5], "times": ["10:00", "12:00"], "per_slot": 5, "ahead": 14},
     "campaigns": [],
     # entry tests and interviews: slots applicants pick in the chat once their fee is confirmed
-    "tests": {"on": False, "roll_prefix": "", "slots": []},     # slot: {id, kind: test|interview, day, time, venue, capacity, programs: [ids] or []}
+    "tests": {"on": False, "roll_prefix": "", "slots": [], "pass_mark": TEST_PASS_MARK},     # slot: {id, kind: test|interview, day, time, venue, capacity, programs: [ids] or []}
     "offer_days": 3,                                           # days to accept a seat from a merit list
     "challan_days": 7,                                         # the bank challan is due this many days after applying
 }
-RULE_DEFAULT = {"min_matric": 0, "min_inter": 0, "w_matric": 0, "w_inter": 100, "w_test": 0, "subjects": "", "fee": None,
+RULE_DEFAULT = {"min_matric": 0, "min_inter": 0, "w_matric": 0, "w_inter": 100, "w_test": 0, "w_interview": 0, "subjects": "", "fee": None,
                 "seats": 0, "quotas": []}                      # quota: {key, name, seats}; open merit = seats - every quota
 UPLOAD_TYPES = {"image/jpeg", "image/png", "application/pdf"}
 UPLOAD_MAX = 5 * 1024 * 1024
@@ -149,15 +154,39 @@ def pct(p: float) -> str:
 
 
 # ------------------------------------------------------------------ merit
-def merit(r: dict, matric: float | None, inter: float | None, test: float | None) -> dict:
-    """Eligibility and aggregate for one program's rule. Weights are percentages of the aggregate."""
+def pass_mark(s: dict) -> float:
+    """The entry test's pass mark for every class (percent)."""
+    try:
+        return float(((s or {}).get("tests") or {}).get("pass_mark", TEST_PASS_MARK))
+    except (TypeError, ValueError):
+        return TEST_PASS_MARK
+
+
+def test_passed(s: dict, score: float | None) -> bool | None:
+    """True / False once there is a score, None before."""
+    return None if score is None else score >= pass_mark(s)
+
+
+def needs_marks(r: dict) -> tuple[bool, bool]:
+    """(Matric needed, Inter needed) for this rule: only the marks that count or have a minimum."""
+    return (float(r.get("w_matric") or 0) > 0 or float(r.get("min_matric") or 0) > 0,
+            float(r.get("w_inter") or 0) > 0 or float(r.get("min_inter") or 0) > 0)
+
+
+def merit(r: dict, matric: float | None, inter: float | None, test: float | None, interview: float | None = None,
+          test_pass: float | None = None) -> dict:
+    """Eligibility and aggregate for one program's rule. Weights are percentages of the aggregate. test_pass: the
+    entry test's pass mark; a score below it is not eligible."""
     why = []
     if r["min_matric"] and matric is not None and matric < float(r["min_matric"]):
         why.append(f"Matric needs at least {pct(float(r['min_matric']))} (you have {pct(matric)})")
     if r["min_inter"] and inter is not None and inter < float(r["min_inter"]):
         why.append(f"FSc / Inter needs at least {pct(float(r['min_inter']))} (you have {pct(inter)})")
+    if test_pass is not None and test is not None and test < test_pass:
+        why.append(f"the entry test needs at least {pct(test_pass)} (you have {pct(test)})")
     parts, total_w, agg = [], 0.0, 0.0
-    for key, label, val in (("w_matric", "Matric", matric), ("w_inter", "FSc / Inter", inter), ("w_test", "Entry test", test)):
+    for key, label, val in (("w_matric", "Matric", matric), ("w_inter", "FSc / Inter", inter), ("w_test", "Entry test", test),
+                            ("w_interview", "Interview", interview)):
         w = float(r.get(key) or 0)
         if w <= 0:
             continue
@@ -167,7 +196,7 @@ def merit(r: dict, matric: float | None, inter: float | None, test: float | None
         parts.append((label, w, val))
         total_w += w
         agg += val * w / 100
-    missing_test = any(p[0] == "Entry test" and p[2] is None for p in parts)
+    missing_test = any(p[0] in ("Entry test", "Interview") and p[2] is None for p in parts)
     return {"eligible": not why, "why": why, "aggregate": round(agg, 2), "counted_weight": total_w, "parts": parts,
             "missing_test": missing_test}
 

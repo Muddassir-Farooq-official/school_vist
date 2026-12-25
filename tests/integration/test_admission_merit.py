@@ -19,6 +19,7 @@ SOON = (date.today() + timedelta(days=5)).isoformat()
 
 
 async def _setup(db, bsn, **extra):
+    bsn.school_level = 14                       # merit lists are only for Class 11 (Intermediate)
     s = await _live(db)
     s.admission = {"on": True, "fee": 1000, "deadline": (date.today() + timedelta(days=30)).isoformat(),
                    "accounts": {"jazzcash": {"number": "0300-1112223", "title": "Vertex"}},
