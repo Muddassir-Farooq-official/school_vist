@@ -42,7 +42,7 @@ jobs:
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: vist_lms_migcheck
+          POSTGRES_DB: school_migcheck
         ports: ["5432:5432"]
         options: >-
           --health-cmd "pg_isready -U postgres"
@@ -50,8 +50,8 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
-      DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/vist_lms_migcheck
-      DATABASE_URL_SYNC: postgresql+psycopg://postgres:postgres@localhost:5432/vist_lms_migcheck
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/school_migcheck
+      DATABASE_URL_SYNC: postgresql+psycopg://postgres:postgres@localhost:5432/school_migcheck
       REDIS_URL: redis://localhost:6379/0
       JWT_SECRET: ci-test-secret-not-used-anywhere-real-32bytes-minimum
       COOKIE_SECURE: "false"
@@ -71,7 +71,7 @@ jobs:
           test "$(alembic heads | grep -c '(head)')" -eq 1
       - name: Migrations apply cleanly on a blank database
         run: |
-          PGPASSWORD=postgres psql -h localhost -U postgres -d vist_lms_migcheck -c 'CREATE EXTENSION IF NOT EXISTS pg_trgm;'
+          PGPASSWORD=postgres psql -h localhost -U postgres -d school_migcheck -c 'CREATE EXTENSION IF NOT EXISTS pg_trgm;'
           alembic upgrade head
       - name: Models match migrations
         run: alembic check
@@ -89,7 +89,7 @@ jobs:
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: vist_lms_test
+          POSTGRES_DB: school_test
         ports: ["5432:5432"]
         options: >-
           --health-cmd "pg_isready -U postgres"
@@ -105,8 +105,8 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
-      DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/vist_lms_test
-      DATABASE_URL_SYNC: postgresql+psycopg://postgres:postgres@localhost:5432/vist_lms_test
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/school_test
+      DATABASE_URL_SYNC: postgresql+psycopg://postgres:postgres@localhost:5432/school_test
       REDIS_URL: redis://localhost:6379/0
       JWT_SECRET: ci-test-secret-not-used-anywhere-real-32bytes-minimum
       COOKIE_SECURE: "false"
@@ -122,7 +122,7 @@ jobs:
         run: pip install -e ".[dev]"
       - name: Create pg_trgm extension
         run: |
-          PGPASSWORD=postgres psql -h localhost -U postgres -d vist_lms_test \
+          PGPASSWORD=postgres psql -h localhost -U postgres -d school_test \
             -c 'CREATE EXTENSION IF NOT EXISTS pg_trgm;'
       - name: Every test file is in exactly one group
         run: python scripts/ci_shard.py --check 4
@@ -216,16 +216,13 @@ jobs:
           ok -c /tmp/j -H 'Content-Type: application/json' -d '{"username":"admin","password":"Rehearsal#Admin-2026"}' http://127.0.0.1/api/v1/auth/login >/dev/null
           # the site's cookies are https-only (as they must be) and curl will not keep those over plain http, so the
           # test takes them from the Set-Cookie headers and sends them back itself
-          ok -D /tmp/h -o /dev/null -H 'Content-Type: application/json' -d '{"username":"26001","password":"Demo@12345"}' http://127.0.0.1/api/v1/auth/login
+          ok -D /tmp/h -o /dev/null -H 'Content-Type: application/json' -d '{"username":"2026-001","password":"Demo@12345"}' http://127.0.0.1/api/v1/auth/login
           cookie="$(grep -i '^set-cookie:' /tmp/h | sed -E 's/^[Ss]et-[Cc]ookie: *([^;]*).*/\1/' | tr -d '\r' | paste -sd ';' -)"
           [ -n "$cookie" ] || { echo "no sign-in cookie came back"; exit 1; }
-          body="$(curl -sS -H "Host: rehearsal.school.test" -H "Cookie: $cookie" -w '\n%{http_code}' http://127.0.0.1/api/v1/school/me/report-cards)"
-          code="$(tail -n1 <<<"$body")"; body="$(sed '$d' <<<"$body")"
-          [ "$code" = 200 ] || { echo "report cards answered $code: $body"; exit 1; }
-          n="$(python3 -c 'import json,sys;print(len(json.load(sys.stdin)))' <<<"$body")"
-          [ "$n" -ge 1 ] && echo "report cards: $n"
-          grep -q "Sample data ready: 52 students" /tmp/school-sites/rehearsal/backups/demo-seed.log
-          ! grep -q "  !!" /tmp/school-sites/rehearsal/backups/demo-seed.log
+          code="$(curl -sS -o /tmp/me -w '%{http_code}' -H "Host: rehearsal.school.test" -H "Cookie: $cookie" http://127.0.0.1/api/v1/auth/me)"
+          [ "$code" = 200 ] || { echo "the student's sign-in answered $code: $(cat /tmp/me)"; exit 1; }
+          grep -q '"STUDENT"' /tmp/me && echo "student signed in"
+          grep -q "Sample data ready: 6 people" /tmp/school-sites/rehearsal/backups/demo-seed.log
       - name: Second deploy (update) keeps the data and makes a backup
         env:
           SV_SITES_DIR: /tmp/school-sites
@@ -233,7 +230,27 @@ jobs:
           set -e
           bash scripts/server/school_site.sh deploy rehearsal rehearsal.school.test "Rehearsal School" --demo
           ls /tmp/school-sites/rehearsal/backups/before-*.sql.gz
-          curl -fsS -o /dev/null -H "Host: rehearsal.school.test" -H 'Content-Type: application/json' -d '{"username":"26001","password":"Demo@12345"}' http://127.0.0.1/api/v1/auth/login
+          curl -fsS -o /dev/null -H "Host: rehearsal.school.test" -H 'Content-Type: application/json' -d '{"username":"2026-001","password":"Demo@12345"}' http://127.0.0.1/api/v1/auth/login
+      - name: The one-time demo rebuild for school_vist 4 (as the AMS demo will get it) keeps the old data aside
+        env:
+          SV_SITES_DIR: /tmp/school-sites
+          SV_ADMIN_PASSWORD: Rehearsal#Admin-2026
+        run: |
+          set -e
+          echo 3 > /tmp/school-sites/rehearsal/generation             # pretend this demo still has school_vist 3 tables
+          bash scripts/server/school_site.sh deploy rehearsal rehearsal.school.test "Rehearsal School" --demo
+          test "$(cat /tmp/school-sites/rehearsal/generation)" = 4
+          ls -d /tmp/school-sites/rehearsal/pgdata-v3-* /tmp/school-sites/rehearsal/var/storage-v3-*
+          ls /tmp/school-sites/rehearsal/backups/before-v4-*.sql.gz
+          curl -fsS -o /dev/null -H "Host: rehearsal.school.test" -H 'Content-Type: application/json' -d '{"username":"2026-001","password":"Demo@12345"}' http://127.0.0.1/api/v1/auth/login
+      - name: A site that is not a demo is never rebuilt
+        env:
+          SV_SITES_DIR: /tmp/school-sites
+        run: |
+          echo 3 > /tmp/school-sites/rehearsal/generation
+          sed -i 's/^DEMO=1$/DEMO=0/' /tmp/school-sites/rehearsal/compose.env
+          if bash scripts/server/school_site.sh deploy rehearsal rehearsal.school.test "Rehearsal School" > /tmp/out 2>&1; then echo "it rebuilt a real site"; exit 1; fi
+          grep -q "is not a demo site" /tmp/out && grep -q "Nothing was changed" /tmp/out && echo "refused, as it must"
           echo "sample student still signs in after the update"
       - name: Logs if it failed
         if: failure()

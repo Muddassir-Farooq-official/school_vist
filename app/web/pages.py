@@ -1,0 +1,61 @@
+"""Server-rendered pages. Each page loads its own script; there are no inline scripts (the security policy forbids them)."""
+from __future__ import annotations
+
+from pathlib import Path
+
+from fastapi import APIRouter, Depends, Request
+from fastapi.responses import RedirectResponse
+from fastapi.templating import Jinja2Templates
+
+from app.auth.models import Role, User
+from app.core.config import settings
+from app.core.deps import optional_user
+from app.web.nav import menu_for
+
+ROOT = Path(__file__).resolve().parents[2]
+templates = Jinja2Templates(directory=str(ROOT / "templates"))
+templates.env.globals.update(app_name=settings.app_name, school_name=settings.institute_name, demo_site=settings.demo_site)
+router = APIRouter(include_in_schema=False)
+
+
+def _page(request: Request, name: str, user: User | None, active: str = "", **extra):
+    ctx = {"user": user, "active": active, "menu": menu_for(user.role_codes) if user else [],
+           "role_labels": [Role.LABELS.get(r, r) for r in user.role_codes] if user else [], **extra}
+    response = templates.TemplateResponse(request, name, ctx)
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+def _to_login(request: Request) -> RedirectResponse:
+    nxt = request.url.path if request.url.path not in ("/", "/login") else ""
+    return RedirectResponse("/login" + (f"?next={nxt}" if nxt else ""), status_code=303)
+
+
+@router.get("/")
+async def root(user: User | None = Depends(optional_user)):
+    if user is None:
+        return RedirectResponse("/login", status_code=303)
+    return RedirectResponse("/account/password" if user.must_change_password else "/home", status_code=303)
+
+
+@router.get("/login")
+async def login_page(request: Request, user: User | None = Depends(optional_user)):
+    if user is not None:
+        return RedirectResponse("/", status_code=303)
+    return _page(request, "login.html", None)
+
+
+@router.get("/home")
+async def home(request: Request, user: User | None = Depends(optional_user)):
+    if user is None:
+        return _to_login(request)
+    if user.must_change_password:
+        return RedirectResponse("/account/password", status_code=303)
+    return _page(request, "home.html", user, "home")
+
+
+@router.get("/account/password")
+async def password_page(request: Request, user: User | None = Depends(optional_user)):
+    if user is None:
+        return _to_login(request)
+    return _page(request, "password.html", user, "password", first_time=user.must_change_password)

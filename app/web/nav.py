@@ -1,0 +1,15 @@
+"""Each role's menu: only what that person does (at most about 8 items). Phases add their pages here."""
+from __future__ import annotations
+
+from app.auth.models import Role
+
+# (key, label, path, roles that see it)
+ITEMS: list[tuple[str, str, str, tuple[str, ...]]] = [
+    ("home", "Home", "/home", Role.ALL),
+    ("password", "Change password", "/account/password", Role.ALL),
+]
+
+
+def menu_for(roles: list[str]) -> list[dict]:
+    mine = set(roles)
+    return [{"key": k, "label": label, "path": path} for k, label, path, who in ITEMS if mine & set(who)]
