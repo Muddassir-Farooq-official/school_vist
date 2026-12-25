@@ -1,5 +1,28 @@
 [
   {
+    "version": "3.0.1",
+    "date": "2026-12-23",
+    "title": "Login details in bulk, and better phone layouts",
+    "summary": "Students' login details for a whole class at once (PDF slips, a class list, or a private SMS), and pages that work better on phones.",
+    "changes": [
+      {
+        "kind": "new",
+        "for": "Administrators",
+        "text": "Students → More → Login details (PDF / SMS): for the students the filters pick, download cut-out slips (8 per A4 page) or one class list, or send each student their own login by SMS. A first password is shown once; tick “Also give a new password” for those who already received theirs."
+      },
+      {
+        "kind": "improved",
+        "for": "Administrators",
+        "text": "Login SMS never show the password on the SMS & WhatsApp page; it is removed from the log once the message has gone."
+      },
+      {
+        "kind": "improved",
+        "for": "Everyone",
+        "text": "On phones, pages with four or more tabs show them all as buttons in rows; the library catalogue is a compact list and loans are easier to read; Issue & Return fits the screen."
+      }
+    ]
+  },
+  {
     "version": "3.0.0",
     "date": "2026-12-17",
     "title": "School Vist: university-only modules removed; board registration",
