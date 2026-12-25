@@ -1,0 +1,59 @@
+/* school_vist 4: one stylesheet, phone first. Colours and sizes are tokens, so a school's own colours can replace them. */
+:root {
+  --navy: #13255a; --navy-2: #1d3577; --gold: #f2b705; --ink: #0f172a; --muted: #475569; --line: #e2e8f0; --bg: #f4f6fb;
+  --surface: #ffffff; --ok: #15803d; --ok-bg: #dcfce7; --bad: #b91c1c; --bad-bg: #fee2e2; --warn: #b45309; --warn-bg: #fef3c7;
+  --radius: 12px; --font: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font: 16px/1.5 var(--font); color: var(--ink); background: var(--bg); }
+a { color: var(--navy-2); }
+h1, h2, h3 { line-height: 1.25; margin: 0 0 .5em; }
+h1 { font-size: 1.35rem; } h2 { font-size: 1.15rem; }
+label { display: block; font-weight: 600; font-size: .92rem; margin: 14px 0 6px; }
+input, select, textarea { width: 100%; font: inherit; color: inherit; padding: 11px 12px; border: 1.5px solid #cbd5e1; border-radius: 10px; background: #fff; }
+input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible { outline: 2px solid var(--navy-2); outline-offset: 2px; }
+.hint { color: var(--muted); font-size: .86rem; margin: 6px 0 0; }
+.error { color: var(--bad); background: var(--bad-bg); border-radius: 10px; padding: 10px 12px; margin: 14px 0 0; font-size: .92rem; }
+.notice { background: var(--warn-bg); color: #7c2d12; border-radius: 10px; padding: 10px 12px; margin: 0 0 6px; }
+.card { background: var(--surface); border-radius: var(--radius); padding: 20px; box-shadow: 0 1px 3px rgba(15, 23, 42, .08); margin-bottom: 16px; }
+.card.narrow { max-width: 460px; }
+.btn { font: 600 .95rem var(--font); border-radius: 10px; padding: 11px 18px; border: 1.5px solid transparent; cursor: pointer; background: #e2e8f0; color: var(--ink); }
+.btn.primary { background: var(--navy); color: #fff; margin-top: 18px; }
+.btn.primary:disabled { opacity: .6; cursor: progress; }
+.btn.ghost { background: transparent; border-color: rgba(255, 255, 255, .35); color: #fff; width: 100%; }
+.btn.icon { background: transparent; font-size: 1.4rem; padding: 4px 10px; }
+.btn.wide { width: 100%; }
+
+.demo-ribbon { background: var(--gold); color: #3b2a00; text-align: center; font-size: .82rem; font-weight: 700; padding: 4px; }
+
+/* sign-in */
+.auth .auth-box { max-width: 420px; margin: 0 auto; padding: 36px 18px; }
+.auth-brand { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-bottom: 18px; text-align: center; }
+.logo-dot { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; background: var(--gold); color: var(--navy); font-weight: 800; }
+.logo-dot.big { width: 60px; height: 60px; font-size: 1.6rem; }
+
+/* the shell: a menu on the left from tablet up, a drawer on a phone */
+.shell { display: flex; min-height: 100vh; }
+.side { width: 250px; flex: none; background: var(--navy); color: #fff; display: flex; flex-direction: column; padding: 18px 14px; }
+.side-brand { display: flex; align-items: center; gap: 10px; font-weight: 700; margin-bottom: 20px; }
+.menu { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.menu a { display: block; color: #dbe3f5; text-decoration: none; padding: 10px 12px; border-radius: 10px; }
+.menu a.active, .menu a:hover { background: rgba(255, 255, 255, .12); color: #fff; }
+.side-foot { margin-top: auto; display: flex; flex-direction: column; gap: 10px; }
+.who strong { display: block; } .who small { color: #a9b6dd; }
+.main { flex: 1; min-width: 0; }
+.top { display: flex; align-items: center; gap: 8px; padding: 14px 20px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.top h1 { margin: 0; }
+.content { padding: 20px; max-width: 1100px; }
+#menu-toggle { display: none; }
+@media (max-width: 760px) {
+  #menu-toggle { display: inline-block; }
+  .side { position: fixed; inset: 0 auto 0 0; z-index: 20; transform: translateX(-100%); transition: transform .2s; }
+  .side.open { transform: none; box-shadow: 0 0 0 100vmax rgba(15, 23, 42, .35); }
+  .content { padding: 14px; }
+}
+
+.toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 10px; z-index: 30; max-width: 92vw; }
+.demo .shell { min-height: calc(100vh - 28px); }
+.demo .side { min-height: calc(100vh - 28px); }

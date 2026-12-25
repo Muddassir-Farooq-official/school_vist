@@ -11,6 +11,9 @@
 #                sample data when --demo, an nginx site "school-<name>" and an HTTPS certificate (certbot)
 #   every time   builds the image school-vist:<commit>, backs the database up, runs the migrations, restarts, checks
 #                /health/ready; if the new version is not healthy the previous image and database come back by themselves
+#   once (4.0)   a DEMO site still holding school_vist 3 tables is rebuilt empty for school_vist 4: its old database and
+#                files are MOVED aside (pgdata-v3-<time>, storage-v3-<time>), never deleted, and come back if the new
+#                version does not start. A site that is not a demo is never rebuilt: the deploy stops instead.
 #
 # Never touches: /opt/vist-lms, /opt/lms-*, vist_lms's containers, images, database, nginx sites or scheduled jobs.
 # Never prints a password or key.
@@ -19,7 +22,8 @@ set -uo pipefail
 CODE_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 SITES_DIR="${SV_SITES_DIR:-/opt/school-sites}"
 FIRST_PORT=8300
-NEED_MB=700                       # app (2 workers) + worker + PostgreSQL + Redis
+NEED_MB=600                       # app (2 web workers) + PostgreSQL + Redis
+GEN=4                             # school_vist 4 (rebuilt from scratch, December 2026): its own tables from migration 0001
 SUDO=""; [ "$(id -u)" = "0" ] || SUDO="sudo -n"
 
 say()  { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
@@ -95,9 +99,7 @@ if [ ! -f "$DIR/compose.env" ]; then
   {
     echo "APP_ENV=production"
     echo "DEBUG=false"
-    echo "ENABLE_STUDENT_PAYMENT_SIMULATION=false"
     echo "COOKIE_SECURE=true"
-    echo "SCHOOL_MODE=1"
     echo "INSTITUTE_NAME=\"$TITLE\""
     echo "APP_NAME=\"$TITLE\""
     echo "INSTITUTE_TIMEZONE=Asia/Karachi"
@@ -126,12 +128,27 @@ DOMAIN=$DOMAIN
 DEMO=$DEMO
 EOF
   ok "$DIR (secrets are new and random; nothing is copied from vist_lms)"
-
-  out="$(compose run --rm --no-deps app python scripts/push_keys.py 2>/dev/null)" || die "Could not make push-notification keys."
-  printf '%s\n' "$out" | grep -E '^VAPID_(PUBLIC|PRIVATE)_KEY=' >> "$DIR/.env"; unset out
 fi
 PORT="$(val SV_PORT "$DIR/compose.env")"
 PREV_IMAGE="$(val SV_IMAGE "$DIR/compose.env")"
+FRESH=0; OLD_PG=""; OLD_FILES=""
+[ "$NEW" = 1 ] && echo "$GEN" > "$DIR/generation"
+HAVE_GEN="$(cat "$DIR/generation" 2>/dev/null || echo 3)"
+if [ "$HAVE_GEN" != "$GEN" ]; then
+  [ "$(val DEMO "$DIR/compose.env")" = 1 ] || die "'$NAME' holds school_vist $HAVE_GEN data and is not a demo site. Moving a real school's data to school_vist $GEN needs a data move, which this script does not do. Nothing was changed."
+  say "2. Rebuilding the demo '$NAME' for school_vist $GEN (its sample data is replaced; the old database is kept aside)"
+  stamp="$(date +%Y%m%d-%H%M%S)"
+  compose up -d db >/dev/null 2>&1 || die "Could not start the old database to back it up. Nothing was changed."
+  for _ in $(seq 1 60); do compose exec -T db pg_isready -U school -d school >/dev/null 2>&1 && break; sleep 2; done
+  compose exec -T db pg_dump -U school -d school --clean --if-exists | gzip > "$DIR/backups/before-v$GEN-$stamp.sql.gz" || die "The backup of the old demo failed: nothing was changed."
+  ok "old demo backed up: backups/before-v$GEN-$stamp.sql.gz"
+  compose down --remove-orphans >/dev/null 2>&1 || true
+  OLD_PG="$DIR/pgdata-v$HAVE_GEN-$stamp"; OLD_FILES="$DIR/var/storage-v$HAVE_GEN-$stamp"
+  $SUDO mv "$DIR/pgdata" "$OLD_PG" && $SUDO mkdir -p "$DIR/pgdata" || die "Could not move the old database aside."
+  $SUDO mv "$DIR/var/storage" "$OLD_FILES" && $SUDO mkdir -p "$DIR/var/storage" && $SUDO chown -R 1000:1000 "$DIR/var/storage" || die "Could not move the old files aside."
+  FRESH=1
+  ok "old database and files moved aside (kept, not deleted)"
+fi
 
 # ---------------------------------------------------------------------------------------------------- 3. database up, backup
 say "3. Database"
@@ -139,7 +156,7 @@ compose up -d db redis >/dev/null 2>&1 || die "Could not start the database."
 for _ in $(seq 1 60); do compose exec -T db pg_isready -U school -d school >/dev/null 2>&1 && break; sleep 2; done
 compose exec -T db pg_isready -U school -d school >/dev/null 2>&1 || die "The database did not start."
 DUMP=""
-if [ "$NEW" = 0 ]; then
+if [ "$NEW" = 0 ] && [ "$FRESH" = 0 ]; then
   DUMP="$DIR/backups/before-$COMMIT-$(date +%Y%m%d-%H%M%S).sql.gz"
   compose exec -T db pg_dump -U school -d school --clean --if-exists | gzip > "$DUMP" || die "The backup failed: nothing was changed."
   ls -1t "$DIR"/backups/before-*.sql.gz 2>/dev/null | tail -n +6 | xargs -r rm -f     # keep the newest 5
@@ -149,11 +166,15 @@ fi
 rollback() {   # put the previous image and the backed-up database back
   warn "$1 - putting the previous version back"
   [ -n "$PREV_IMAGE" ] && [ "$PREV_IMAGE" != "$IMAGE" ] && setc SV_IMAGE "$PREV_IMAGE"
-  if [ -n "$DUMP" ]; then
-    compose stop app worker >/dev/null 2>&1
+  if [ "$FRESH" = 1 ]; then                     # the demo rebuild: the old database and files go back where they were
+    compose down >/dev/null 2>&1
+    $SUDO rm -rf "$DIR/pgdata" "$DIR/var/storage" && $SUDO mv "$OLD_PG" "$DIR/pgdata" && $SUDO mv "$OLD_FILES" "$DIR/var/storage" && ok "old demo database and files put back"
+    compose up -d db redis >/dev/null 2>&1
+  elif [ -n "$DUMP" ]; then
+    compose stop app >/dev/null 2>&1
     gunzip -c "$DUMP" | compose exec -T db psql -q -U school -d school >/dev/null 2>&1 && ok "database restored from $(basename "$DUMP")"
   fi
-  compose up -d app worker >/dev/null 2>&1
+  compose up -d app >/dev/null 2>&1
   die "$1. The site runs the previous version again; nothing else on the server was touched."
 }
 
@@ -162,17 +183,16 @@ say "4. Tables (migrations)"
 setc SV_IMAGE "$IMAGE"
 compose --profile tools run --rm migrate > "$DIR/backups/migrate.log" 2>&1 || { tail -n 20 "$DIR/backups/migrate.log"; [ "$NEW" = 1 ] && die "Migrations failed on the new database."; rollback "Migrations failed"; }
 ok "up to date"
-if [ "$NEW" = 1 ]; then
-  compose run --rm --no-deps -e SV_ADMIN_PASSWORD app python scripts/seed_permissions.py --with-admin --admin-username admin --admin-password-env SV_ADMIN_PASSWORD >/dev/null \
-    || die "Could not create the roles and the first administrator."
-  ok "roles and the administrator 'admin'"
-else
-  compose run --rm --no-deps app python scripts/seed_permissions.py >/dev/null 2>&1 || warn "roles could not be refreshed"
+if [ "$NEW" = 1 ] || [ "$FRESH" = 1 ]; then
+  [ -n "${SV_ADMIN_PASSWORD:-}" ] || rollback "The administrator's password is missing (GitHub secret SCHOOL_ADMIN_PASSWORD)"
+  compose run --rm --no-deps -e SV_ADMIN_PASSWORD app python scripts/create_admin.py --username admin --password-env SV_ADMIN_PASSWORD >/dev/null \
+    || { [ "$NEW" = 1 ] && die "Could not create the first administrator."; rollback "Could not create the first administrator"; }
+  ok "the administrator 'admin'"
 fi
 
 # ---------------------------------------------------------------------------------------------------- 5. start and check
 say "5. Starting"
-compose up -d --no-build app worker >/dev/null 2>&1 || rollback "Could not start"
+compose up -d --no-build --remove-orphans app >/dev/null 2>&1 || rollback "Could not start"
 for _ in $(seq 1 60); do curl -fsS "http://127.0.0.1:$PORT/health/ready" >/dev/null 2>&1 && break; sleep 2; done
 if ! curl -fsS "http://127.0.0.1:$PORT/health/ready" >/dev/null 2>&1; then
   compose logs --tail=40 app
@@ -181,9 +201,9 @@ if ! curl -fsS "http://127.0.0.1:$PORT/health/ready" >/dev/null 2>&1; then
 fi
 ok "healthy on port $PORT"
 
-if [ "$NEW" = 1 ] && [ "$DEMO" = 1 ]; then
+if { [ "$NEW" = 1 ] || [ "$FRESH" = 1 ]; } && [ "$(val DEMO "$DIR/compose.env")" = 1 ]; then
   say "Sample school data"
-  compose exec -T app python scripts/seed_school_demo.py > "$DIR/backups/demo-seed.log" 2>&1 \
+  compose exec -T app python scripts/seed_demo.py > "$DIR/backups/demo-seed.log" 2>&1 \
     || { tail -n 25 "$DIR/backups/demo-seed.log"; warn "The sample data did not finish (log above); the site itself is up."; }
   grep -E '^Sample data ready|^Sample logins|^    ' "$DIR/backups/demo-seed.log" || true
 fi
@@ -234,11 +254,13 @@ elif [ -f "$DIR/https-pending" ] && command -v certbot >/dev/null; then
 else ok "https://$DOMAIN"; fi
 
 touch "$DIR/.ready"
+echo "$GEN" > "$DIR/generation"
+[ "$FRESH" = 1 ] && ok "the old demo's database and files stay in $OLD_PG and $OLD_FILES until you delete them"
 
 # old images of this site's own (never vist-lms): keep the newest 3
 docker images --format '{{.Repository}}:{{.Tag}} {{.CreatedAt}}' school-vist 2>/dev/null | grep -v ':latest ' | sort -k2 -r | tail -n +4 | awk '{print $1}' \
   | while read -r img; do [ "$img" = "$IMAGE" ] || docker rmi "$img" >/dev/null 2>&1 || true; done
 
 printf '\n\033[1;32m%s is up: https://%s (version %s)\033[0m\n' "$TITLE" "$DOMAIN" "$COMMIT"
-[ "$NEW" = 1 ] && printf 'Administrator: username admin, with the password you saved as the GitHub secret SCHOOL_ADMIN_PASSWORD (change it after first sign-in).\n'
+{ [ "$NEW" = 1 ] || [ "$FRESH" = 1 ]; } && printf 'Administrator: username admin, with the password you saved as the GitHub secret SCHOOL_ADMIN_PASSWORD (change it after first sign-in).\n'
 exit 0

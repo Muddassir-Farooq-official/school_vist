@@ -1,6 +1,6 @@
 # One school_vist site on the shared VPS, kept apart from vist_lms: run by scripts/server/school_site.sh as its own
 # docker compose project (-p school-<name>) with --env-file /opt/school-sites/<name>/compose.env.
-# Everything is its own: database container and data, Redis, app, worker, files. Only the app's port is published,
+# Everything is its own: database container and data, Redis, app, files. Only the app's port is published,
 # on 127.0.0.1, for the host's nginx. vist_lms's database, containers, folders and jobs are never used.
 
 x-logging: &logging
@@ -60,27 +60,6 @@ services:
       FORWARDED_ALLOW_IPS: "127.0.0.1"
     ports:
       - "127.0.0.1:${SV_PORT}:8000"
-    volumes:
-      - ${SV_STORAGE}:/app/var/storage
-    depends_on:
-      db:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-
-  worker:
-    <<: *logging
-    image: ${SV_IMAGE}
-    restart: unless-stopped
-    command: ["rq", "worker", "--url", "redis://redis:6379/0", "imports"]
-    healthcheck:
-      test: ["CMD", "python", "-c", "import os, redis; redis.Redis.from_url(os.environ['REDIS_URL'], socket_timeout=3).ping()"]
-      interval: 60s
-      timeout: 10s
-      retries: 3
-    env_file: ${SV_ENV_FILE}
-    environment:
-      REDIS_URL: redis://redis:6379/0
     volumes:
       - ${SV_STORAGE}:/app/var/storage
     depends_on:

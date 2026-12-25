@@ -38,13 +38,8 @@ COPY alembic.ini ./
 COPY scripts ./scripts
 COPY templates ./templates
 COPY static ./static
-COPY console ./console
 
 RUN mkdir -p /app/var/storage && chown -R appuser:appuser /app
-
-# Read by scripts/deploy.sh when it rolls an institute back to this image: this version works on a database that a newer
-# version has already migrated (app/core/migration_guard.py "ahead"), so the database is left as it is.
-LABEL lms.ahead_ok="1"
 
 USER appuser
 
@@ -57,7 +52,7 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
 # this command in dev for --reload.
 CMD ["gunicorn", "app.main:app", \
      "--worker-class", "uvicorn.workers.UvicornWorker", \
-     "--workers", "4", \
+     "--workers", "2", \
      "--bind", "0.0.0.0:8000", \
      "--access-logfile", "-", \
      "--error-logfile", "-"]

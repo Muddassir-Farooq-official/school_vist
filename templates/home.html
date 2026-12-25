@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+{% block heading %}Home{% endblock %}
+{% block content %}
+<section class="card">
+  <h2>Assalam-o-Alaikum, {{ user.full_name.split(" ")[0] }}</h2>
+  <p>You are signed in as <strong>{{ role_labels | join(", ") }}</strong>.</p>
+  <p class="hint">More of your school's work will appear here as each part of the system is switched on.</p>
+</section>
+{% endblock %}
