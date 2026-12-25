@@ -70,7 +70,8 @@ def start(k: Knowledge, kind: str, st: dict) -> tuple[list[Message], dict, list[
     if p is None:
         return [Message("That isn't available right now.", [MENU])], {"mode": None}, []
     if kind == "merit":
-        progs = [name for name, _ in p.rules]
+        # Only the classes ranked by merit (Class 11): the others are admitted by entry test and interview.
+        progs = [name for name, r in p.rules if sum(float(r.get(w) or 0) for w in ("w_matric", "w_inter", "w_test", "w_interview")) > 0]
         if not progs:
             return [Message("The merit criteria for this year haven't been published yet. The admissions office can tell you.", _after(k))], {"mode": None}, []
         if len(progs) == 1:
@@ -130,6 +131,8 @@ def _merit_ask_matric(k: Knowledge, st: dict, program: str) -> tuple[list[Messag
 
 
 def _merit_ask_inter(k: Knowledge, st: dict, mt: dict) -> tuple[list[Message], dict, list[Effect]]:
+    if not P.needs_marks(_rule(portal(k), mt["prog"]) or {})[1]:          # Class 11 applicants have no FSc marks yet
+        return _merit_ask_test(k, st, mt)
     known = (st.get("marks") or {}).get("inter")
     if known is not None:
         mt["inter"] = known

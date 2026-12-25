@@ -22,19 +22,22 @@ LIVE = ("OFFERED", "ACCEPTED")
 
 
 async def programs(db: AsyncSession, s: BotSettings) -> dict[str, tuple[str, dict]]:
-    """{program label: (program id, its rule)} for programs with merit rules."""
+    """{program label: (program id, its rule)} for the classes that admit by merit list: Class 11 (Intermediate) only,
+    when its rule is switched on. Playgroup to Class 10 are admitted by entry test and interview, without a ranking."""
     from app.admission_bot import service
 
     su = applicant.setup_of(s)
     out = {}
     for p in await service.program_rows(db, s):
+        if p.school_level != P.MERIT_LEVEL:
+            continue
         if str(p.id) in (su.get("programs") or {}):
             out[service._program_label(p)] = (str(p.id), P.rule(su, str(p.id)))
     return out
 
 
 def aggregate(r: dict, a: BotApplication) -> float:
-    return P.merit(r, a.matric_pct, a.inter_pct, a.test_score)["aggregate"]
+    return P.merit(r, a.matric_pct, a.inter_pct, a.test_score, a.interview_score)["aggregate"]
 
 
 def why_not(su: dict, pid: str, r: dict, a: BotApplication) -> str:
@@ -43,15 +46,23 @@ def why_not(su: dict, pid: str, r: dict, a: BotApplication) -> str:
         return "withdrawn or not admitted"
     if a.fee_due and a.payment_status != "PAID":
         return "fee not confirmed"
-    if a.matric_pct is None or a.inter_pct is None:
+    need_matric, need_inter = P.needs_marks(r)
+    if (need_matric and a.matric_pct is None) or (need_inter and a.inter_pct is None):
         return "marks missing"
-    m = P.merit(r, a.matric_pct, a.inter_pct, a.test_score)
+    if (P.needs_test(su, pid) or float(r.get("w_test") or 0) > 0) and (a.test_score is None or a.test_absent):
+        return "absent from the test" if a.test_absent else "no test result yet"
+    if a.test_score is not None and P.test_passed(su, a.test_score) is False:
+        return "below the entry test pass mark"
+    m = P.merit(r, a.matric_pct, a.inter_pct, a.test_score, a.interview_score)
     if not m["eligible"]:
         return "below the minimum marks"
-    if P.needs_test(su, pid) and (a.test_score is None or a.test_absent):
-        return "absent from the test" if a.test_absent else "no test result yet"
-    if P.needs_interview(su, pid) and a.interview_result != "PASS":
-        return {"FAIL": "did not pass the interview", "ABSENT": "absent from the interview"}.get(a.interview_result, "no interview result yet")
+    if P.needs_interview(su, pid) or float(r.get("w_interview") or 0) > 0:
+        if a.interview_result in ("FAIL", "ABSENT"):
+            return {"FAIL": "did not pass the interview", "ABSENT": "absent from the interview"}[a.interview_result]
+        if float(r.get("w_interview") or 0) > 0 and a.interview_score is None:
+            return "no interview marks yet"
+        if P.needs_interview(su, pid) and a.interview_result != "PASS" and a.interview_score is None:
+            return "no interview result yet"
     return ""
 
 

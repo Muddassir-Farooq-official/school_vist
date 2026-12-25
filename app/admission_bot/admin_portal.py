@@ -56,6 +56,7 @@ class RuleIn(BaseModel):
     w_matric: float = Field(default=0, ge=0, le=100)
     w_inter: float = Field(default=100, ge=0, le=100)
     w_test: float = Field(default=0, ge=0, le=100)
+    w_interview: float = Field(default=0, ge=0, le=100)
     subjects: str = Field(default="", max_length=120)
     fee: int | None = Field(default=None, ge=0, le=10_000_000)
     seats: int = Field(default=0, ge=0, le=10_000)
@@ -75,6 +76,7 @@ class SlotIn(BaseModel):
 class TestsIn(BaseModel):
     on: bool = False
     roll_prefix: str = Field(default="", max_length=10, pattern=r"^[A-Za-z0-9-]*$")
+    pass_mark: float = Field(default=33, ge=0, le=100)          # the entry test, every class
     slots: list[SlotIn] = Field(default_factory=list, max_length=200)
 
 
@@ -146,7 +148,8 @@ async def get_portal(db=Depends(get_db), user: CurrentUser = Depends(MANAGE)) ->
     progs = await service.program_rows(db, s)
     cfg = await load_config(db)
     su = applicant.setup_of(s)
-    return {"portal": su, "programs": [{"id": str(p.id), "label": service._program_label(p)} for p in progs],
+    return {"portal": su, "programs": [{"id": str(p.id), "label": service._program_label(p), "merit": p.school_level == P.MERIT_LEVEL} for p in progs],
+            "class11_rule": P.CLASS11_RULE,
             "email_ready": bool(cfg.ready), "link": _public("/admissions-chat"),
             "embed": f'<script src="{_public("/static/js/admission-embed.js")}" async></script>', "hours": P.hours_text(su["live"])}
 
@@ -173,8 +176,8 @@ async def put_portal(body: PortalIn, db=Depends(get_db), user: CurrentUser = Dep
     if any(not _re.fullmatch(HM, t) for t in data["visits"]["times"]):
         raise ValidationAppError("Visit times look like 10:00 or 14:30.")
     for pid, r in data["programs"].items():
-        if r["w_matric"] + r["w_inter"] + r["w_test"] not in (0, 100):
-            raise ValidationAppError("For each program, the Matric, Inter and test weights must add up to 100%.")
+        if r["w_matric"] + r["w_inter"] + r["w_test"] + r.get("w_interview", 0) not in (0, 100):
+            raise ValidationAppError("For each class, the Matric, Inter, test and interview weights must add up to 100%.")
         if sum(q["seats"] for q in r["quotas"]) > r["seats"]:
             raise ValidationAppError("A program's quota seats can't be more than its seats.")
         if len({q["key"] for q in r["quotas"]}) != len(r["quotas"]):
@@ -456,14 +459,15 @@ async def exams(db=Depends(get_db), user: CurrentUser = Depends(MANAGE)) -> dict
         rows = (await db.execute(select(BotApplication).where(col == x["id"]).order_by(BotApplication.roll_no))).scalars().all()
         out.append({**x, "label": P.slot_label(x), "booked": len(rows),
                     "people": [{"id": str(a.id), "ref": a.ref, "roll_no": a.roll_no, "name": a.name, "program": a.program,
-                                "score": a.test_score, "absent": a.test_absent, "result": a.interview_result} for a in rows]})
-    return {"on": bool((su.get("tests") or {}).get("on")), "slots": out}
+                                "score": a.test_score, "absent": a.test_absent, "passed": P.test_passed(su, a.test_score),
+                                "result": a.interview_result, "interview_score": a.interview_score} for a in rows]})
+    return {"on": bool((su.get("tests") or {}).get("on")), "slots": out, "pass_mark": P.pass_mark(su)}
 
 
 class ResultIn(BaseModel):
     id: uuid.UUID
     kind: Literal["test", "interview"]
-    score: str | None = Field(default=None, max_length=20)          # "65/100", "65%" or "65"; empty clears it
+    score: str | None = Field(default=None, max_length=20)          # "65/100", "65%" or "65"; empty clears it (test or interview marks)
     absent: bool = False
     result: Literal["", "PASS", "FAIL", "ABSENT"] = ""
 
@@ -490,10 +494,13 @@ async def exam_results(body: ResultsIn, db=Depends(get_db), user: CurrentUser = 
             if score is not None or r.absent:
                 await applicant.mail_result(db, a, "test")
         else:
-            if a.interview_result == r.result:
+            iscore = None if r.result == "ABSENT" or not (r.score or "").strip() else P.marks(r.score or "")
+            if (r.score or "").strip() and r.result != "ABSENT" and iscore is None:
+                raise ValidationAppError(f"{a.roll_no or a.ref}: write the interview marks like 15/20 or 75%.")
+            if (a.interview_result, a.interview_score) == (r.result, iscore):
                 continue
-            a.interview_result = r.result
-            if r.result:
+            a.interview_result, a.interview_score = r.result, iscore
+            if r.result or iscore is not None:
                 await applicant.mail_result(db, a, "interview")
         changed += 1
     await db.flush()
@@ -528,7 +535,7 @@ async def merit_view(program: str = Query("", max_length=200), db=Depends(get_db
         why[reason] = why.get(reason, 0) + 1
     out.update(plan=st["plan"], taken=st["taken"], quotas=st["quotas"], lists=listed, waiting=why,
                next=[{"position": n + 1, "ref": a.ref, "roll_no": a.roll_no, "name": a.name, "quota": q, "aggregate": round(merit.aggregate(r, a), 2),
-                      "matric": a.matric_pct, "inter": a.inter_pct, "test": a.test_score} for n, (a, q) in enumerate(nxt)],
+                      "matric": a.matric_pct, "inter": a.inter_pct, "test": a.test_score, "interview": a.interview_score} for n, (a, q) in enumerate(nxt)],
                candidates=len(st["candidates"]))
     return out
 

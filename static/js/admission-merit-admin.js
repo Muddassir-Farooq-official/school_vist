@@ -8,7 +8,7 @@
   const $ = function (id) { return document.getElementById(id); };
   const API = "/api/v1/admission-bot/admin";
   const OFFER = { OFFERED: ["Waiting", "warn"], ACCEPTED: ["Accepted", "ok"], DECLINED: ["Declined", "none"], EXPIRED: ["Ran out", "bad"] };
-  let slots = [], open = null, merit = null;
+  let slots = [], open = null, merit = null, passMark = 33;
 
   function msg(r, fallback) { return (r.body && r.body.error && r.body.error.message) || fallback; }
   function json(method, body) { return { method: method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }; }
@@ -20,6 +20,7 @@
     const r = await VA.fetchJson(API + "/exams");
     if (!r.ok) return;
     slots = r.body.slots;
+    passMark = r.body.pass_mark == null ? 33 : r.body.pass_mark;
     $("mt-empty").hidden = slots.length > 0;
     $("mt-slots").innerHTML = slots.map(function (x) {
       return '<li><button type="button" class="ab-chat-item' + (open === x.id ? " active" : "") + '" data-slot="' + esc(x.id) + '"><b>' + (x.kind === "test" ? "Entry test" : "Interview") +
@@ -32,13 +33,16 @@
     if (!x) { $("mt-people").hidden = true; return; }
     $("mt-people").hidden = false;
     $("mt-slot-title").textContent = (x.kind === "test" ? "Entry test" : "Interview") + " · " + x.label;
-    $("mt-col").textContent = x.kind === "test" ? "Score (or absent)" : "Result";
+    $("mt-col").textContent = x.kind === "test" ? "Score (or absent) \u00b7 pass mark " + passMark + "%" : "Result and marks";
     $("mt-rows").innerHTML = x.people.length ? x.people.map(function (p) {
       const cell = x.kind === "test"
         ? '<input class="text-input small-num" data-score placeholder="65/100" value="' + esc(p.score == null ? "" : p.score + "%") + '"' + (p.absent ? " disabled" : "") + '> ' +
-          '<label class="check-row inline"><input type="checkbox" data-absent' + (p.absent ? " checked" : "") + "> Absent</label>"
+          '<label class="check-row inline"><input type="checkbox" data-absent' + (p.absent ? " checked" : "") + "> Absent</label>" +
+          (p.passed === true ? " " + pill("Passed", "ok") : p.passed === false ? " " + pill("Below " + passMark + "%", "bad") : "")
         : '<select class="select-input small-select" data-result><option value="">No result yet</option>' + [["PASS", "Passed"], ["FAIL", "Not passed"], ["ABSENT", "Absent"]].map(function (o) {
-          return '<option value="' + o[0] + '"' + (p.result === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select>";
+          return '<option value="' + o[0] + '"' + (p.result === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select> " +
+          '<input class="text-input small-num" data-iscore placeholder="15/20" aria-label="Interview marks (Class 11)" title="Interview marks: count in the Class 11 merit" value="' +
+          esc(p.interview_score == null ? "" : p.interview_score + "%") + '">';
       return '<tr data-id="' + esc(p.id) + '"><td><b>' + esc(p.roll_no) + "</b></td><td>" + esc(p.name) + '<br><small class="cc-meta">' + esc(p.ref) + "</small></td><td>" +
         esc(p.program) + "</td><td>" + cell + "</td></tr>";
     }).join("") : '<tr><td colspan="4" class="cc-meta">Nobody has booked this time yet.</td></tr>';
@@ -55,7 +59,7 @@
     const results = Array.prototype.map.call($("mt-rows").querySelectorAll("tr[data-id]"), function (tr) {
       const id = tr.getAttribute("data-id");
       if (x.kind === "test") return { id: id, kind: "test", score: tr.querySelector("[data-score]").value.trim(), absent: tr.querySelector("[data-absent]").checked };
-      return { id: id, kind: "interview", result: tr.querySelector("[data-result]").value };
+      return { id: id, kind: "interview", result: tr.querySelector("[data-result]").value, score: tr.querySelector("[data-iscore]").value.trim() };
     });
     const r = await VA.fetchJson(API + "/exams/results", json("PUT", { results: results }));
     if (!r.ok) return VA.toast(msg(r, "Could not save."), "error");
@@ -77,7 +81,7 @@
   }
   function drawMerit() {
     const m = merit, box = $("ml-body");
-    if (!m.programs.length) { box.innerHTML = '<p class="empty-state">Tick programs under Admission portal → Merit and eligibility, and give them seats.</p>'; return; }
+    if (!m.programs.length) { box.innerHTML = '<p class="empty-state">Only Class 11 (Intermediate) admits by merit list: tick it under Admission portal \u2192 Merit and eligibility and give it seats. Other classes are admitted by entry test and interview.</p>'; return; }
     if (!m.plan) { box.innerHTML = '<p class="cc-meta">Choose a program to see its seats and make a merit list.</p>'; return; }
     const names = Object.assign({ "": "Open merit" }, m.quotas || {});
     const seats = Object.keys(m.plan).map(function (k) {
@@ -91,10 +95,10 @@
     if (!m.next.length) {
       html += '<p class="cc-meta">' + (m.candidates ? "No seats are free right now." : "Nobody is eligible yet: they need a confirmed fee, test and interview results.") + "</p>";
     } else {
-      html += '<div class="table-scroll"><table class="dash-table"><thead><tr><th>#</th><th>Roll no</th><th>Name</th><th>Seat</th><th>Matric</th><th>Inter</th><th>Test</th><th>Aggregate</th></tr></thead><tbody>' +
+      html += '<div class="table-scroll"><table class="dash-table"><thead><tr><th>#</th><th>Roll no</th><th>Name</th><th>Seat</th><th>Matric</th><th>Test</th><th>Interview</th><th>Aggregate</th></tr></thead><tbody>' +
         m.next.map(function (x) {
           return "<tr><td>" + x.position + "</td><td>" + esc(x.roll_no || "—") + "</td><td>" + esc(x.name) + '<br><small class="cc-meta">' + esc(x.ref) + "</small></td><td>" +
-            esc(names[x.quota] || x.quota) + "</td><td>" + pct(x.matric) + "</td><td>" + pct(x.inter) + "</td><td>" + pct(x.test) + "</td><td><b>" + pct(x.aggregate) + "</b></td></tr>";
+            esc(names[x.quota] || x.quota) + "</td><td>" + pct(x.matric) + "</td><td>" + pct(x.test) + "</td><td>" + pct(x.interview) + "</td><td><b>" + pct(x.aggregate) + "</b></td></tr>";
         }).join("") + "</tbody></table></div>" +
         '<div class="ab-inline-form"><label for="ml-by">Accept the seat by</label><input id="ml-by" class="text-input" type="date" value="' + by + '">' +
         '<button type="button" class="role-btn" id="ml-publish">Publish merit list ' + (m.lists.length + 1) + " and email them</button></div>";

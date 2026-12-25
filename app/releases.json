@@ -1,5 +1,33 @@
 [
   {
+    "version": "3.2.0",
+    "date": "2026-12-25",
+    "title": "School admissions: Class 11 merit list and a 33% entry test",
+    "summary": "Only Class 11 (Intermediate) is admitted by a ranked merit list, made of Matric marks 50%, the entry test 30% and the interview 20%. Every class's entry test now has a pass mark, 33% to start.",
+    "changes": [
+      {
+        "kind": "improved",
+        "for": "Admissions office",
+        "text": "Merit lists are for Class 11 only, ranked by Matric 50%, entry test 30% and interview 20% (change the weights under Admission portal → Merit and eligibility). Playgroup to Class 10 are admitted by entry test and interview, without a ranking."
+      },
+      {
+        "kind": "new",
+        "for": "Admissions office",
+        "text": "Interview marks (15/20 or 75%) next to Passed / Not passed on Tests & merit; for Class 11 they count in the merit."
+      },
+      {
+        "kind": "new",
+        "for": "Admissions office",
+        "text": "The entry test pass mark (33% to start, under Entry tests and interviews): each score shows Passed or Below 33%, applicants are told in their result email, and anyone below it stays off the merit list."
+      },
+      {
+        "kind": "improved",
+        "for": "Parents and applicants",
+        "text": "In the admissions chat, Check eligibility and merit asks only for the marks that count: Class 11 applicants are no longer asked for FSc marks."
+      }
+    ]
+  },
+  {
     "version": "3.1.0",
     "date": "2026-12-24",
     "title": "Always a school: semester-era results removed",

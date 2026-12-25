@@ -453,13 +453,27 @@ async def next_roll(db: AsyncSession, su: dict) -> str:
             return roll
 
 
+async def _setup(db: AsyncSession) -> dict:
+    from app.admission_bot import service
+
+    return setup_of(await service.get_settings(db))
+
+
 async def mail_result(db: AsyncSession, app: BotApplication, kind: str) -> None:
     if kind == "test":
-        res = "You were marked absent." if app.test_absent else f"Your score: {P.pct(app.test_score)}."
+        if app.test_absent:
+            res = "You were marked absent."
+        else:
+            s = await _setup(db)
+            mark = P.pass_mark(s)
+            res = f"Your score: {P.pct(app.test_score)}. " + ("You passed the entry test. ✓" if P.test_passed(s, app.test_score)
+                                                              else f"The pass mark is {P.pct(mark)}, so you did not pass the entry test.")
         title = "Entry test result"
     else:
         res = {"PASS": "You passed the interview. ✓", "FAIL": "Unfortunately you did not pass the interview.",
                "ABSENT": "You were marked absent from the interview."}.get(app.interview_result, "")
+        if app.interview_score is not None and app.interview_result != "ABSENT":
+            res = (res + " " if res else "") + f"Your interview marks: {P.pct(app.interview_score)}."
         title = "Interview result"
     nxt = ""
     if kind == "test" and not app.test_absent:

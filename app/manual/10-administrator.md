@@ -225,7 +225,7 @@ These are under **Settings → More tools** (and the menu's search), not in the 
 
 - **Last date to apply** and the **processing fee** (one for all programs, or each program's own in the merit table).
 - **How applicants pay**: your JazzCash and Easypaisa numbers and bank account. Only the ones you fill in are shown.
-- **Merit per program**: tick the programs, the minimum Matric and Inter %, and the weights of Matric, Inter and the entry test (adding up to 100%).
+- **Merit and eligibility per class**: tick the classes you take admissions for, with each one's fee, required subjects and seats. Only **Class 11 (Intermediate)** is admitted by a ranked merit list: its weights start at **Matric 50%, entry test 30%, interview 20%** (they must add up to 100%). Playgroup to Class 10 are admitted by entry test and interview without a ranking, so their weights stay at 0.
 - **Scholarships**: merit (e.g. 80:25, 90:50), Hafiz-e-Quran, sibling and staff-child %, and what to say about need-based support.
 - **Documents** to upload, **live chat hours**, and **campus visit** days, times and places.
 
@@ -234,15 +234,15 @@ The menu gains Check eligibility and merit, Fee calculator and scholarships, Che
 **Entry tests, interviews and merit lists.** Under **Admission portal**:
 
 - Give each program its **seats** and **quota seats** (for example Sports:4, Disabled:3). Open merit gets the rest.
-- Under **Entry tests and interviews**, switch them on and add the test and interview times, each with a date, venue and number of places.
+- Under **Entry tests and interviews**, switch them on and add the test and interview times, each with a date, venue and number of places. The **entry test pass mark** (33% to start) applies to every class: below it the applicant has not passed and is not put on a merit list.
 
 Once an applicant's processing fee is confirmed, they book a test time in the chat ("Check my application"). They get a roll number and a roll number slip.
 
 On **Tests & merit**:
 
-1. Open a time, type the scores (65/100 or 65%) or mark absent, and **Save results**. Each applicant is emailed their result.
-2. After their test, applicants book an interview the same way; mark each interview **Passed** or **Not passed**.
-3. Choose a program under **Merit lists** to see its seats and who isn't on the list yet and why, then check the next list.
+1. Open a time, type the scores (65/100 or 65%) or mark absent, and **Save results**. Each score shows **Passed** or **Below 33%**. Each applicant is emailed their score and whether they passed.
+2. After their test, applicants book an interview the same way; mark each interview **Passed** or **Not passed**, and for Class 11 type the interview marks too (15/20 or 75%): they count 20% of the merit.
+3. Choose Class 11 under **Merit lists** to see its seats and who isn't on the list yet and why (for example *below the entry test pass mark* or *no interview marks yet*), then check the next list. It ranks by the aggregate, showing the Matric, test and interview marks.
 4. Set the date to accept by and **Publish**. Those selected are emailed and accept or decline in the chat; accepting makes them Admitted.
 5. When the date has passed, publish the next list. It fills only the seats that were declined or not accepted in time.
 
