@@ -36,7 +36,9 @@ CLASS_CREDIT_LIMIT = 60
 
 
 def school_mode() -> bool:
-    return bool(int(getattr(settings, "school_mode", 0) or 0))
+    """school_vist is only for schools and colleges: always on. (Kept as a function while the old university branches
+    that ask it are removed.)"""
+    return True
 
 
 def _label(text: str) -> str:

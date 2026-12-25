@@ -12,9 +12,7 @@
   <button class="portal-tab" data-tab="PUBLISHED" role="tab" aria-selected="false"><span id="rs-tab-PUBLISHED">Published</span></button>
   <button class="portal-tab" data-tab="RETURNED" role="tab" aria-selected="false"><span id="rs-tab-RETURNED">Sent back</span></button>
   <button class="portal-tab" data-tab="OUTSTANDING" role="tab" aria-selected="false"><span id="rs-tab-OUTSTANDING">Not submitted</span></button>
-  <button class="portal-tab" data-tab="CARDS" role="tab" aria-selected="false"><span>Result cards</span></button>
   <button class="portal-tab" data-tab="SCALE" role="tab" aria-selected="false"><span>Default scale</span></button>
-  <button class="portal-tab" data-tab="CLASS" role="tab" aria-selected="false"><span>Class results &amp; promotion</span></button>
   <button class="portal-tab" data-tab="TABLES" role="tab" aria-selected="false"><span>Grading tables &amp; mark split</span></button>
   <button class="portal-tab" data-tab="UNIVERSITY" role="tab" aria-selected="false"><span>University result</span></button>
 </div>
@@ -30,11 +28,6 @@
   <p class="panel-hint">Courses whose marks have not been submitted yet: still being entered, sent back, or not started. These are who to chase before result day.</p>
   <div class="table-scroll"><table class="dash-table"><thead><tr><th>Course</th><th>Teacher</th><th>Students</th><th>Marks missing</th><th>Where it stands</th></tr></thead><tbody id="rs-outstanding"></tbody></table></div>
   <p class="empty-state" id="rs-empty-OUTSTANDING" hidden>Every course has submitted its marks.</p></section></div>
-<div class="portal-tab-panel" data-tab-panel="CARDS" hidden><section class="sh-card">
-  <p class="panel-hint">Find a student to see, or download as a PDF, their result card: every published result term by term, with GPA and CGPA.</p>
-  <div class="ann-toolbar"><input id="rc-q" class="text-input" type="search" placeholder="Search by name or roll number&hellip;" aria-label="Search students" autocomplete="off" /></div>
-  <div id="rc-list" class="auth-list"></div><p class="empty-state" id="rc-empty" hidden>Type a name or roll number.</p>
-</section></div>
 
 <div class="portal-tab-panel" data-tab-panel="SCALE" hidden><section class="sh-card">
   <div class="sh-card-head"><h2>Default grading scale</h2></div>
@@ -45,25 +38,6 @@
   <p id="gs-error" class="dash-alert error" hidden></p><p id="gs-warning" class="dash-alert" hidden></p>
 </section></div>
 
-<div class="portal-tab-panel" data-tab-panel="CLASS" hidden><section class="sh-card">
-  <div class="sh-card-head"><h2>Class results &amp; promotion</h2></div>
-  <p class="panel-hint">Pick a program, semester (year, for annual programs) and term to see everyone's GPA &mdash; or total, % and division &mdash; and their status from the program's grading table.
-    Print the <b>result cards</b> and the <b>result gazette</b>, then tick who moves up and press <b>Promote</b>. A promotion can be undone.</p>
-  <div class="cr-bar">
-    <label>Program<select id="cl-program" class="select-input"></select></label>
-    <label>Semester / year<input id="cl-semester" type="number" min="1" max="20" value="1" class="text-input" /></label>
-    <label>Term<select id="cl-term" class="select-input"></select></label>
-    <div class="att-go"><button type="button" class="role-btn" id="cl-load">Show</button></div>
-  </div>
-  <div id="cl-summary" class="kpi-grid kpi-grid-6"></div>
-  <div class="form-actions" id="cl-actions" hidden>
-    <a class="role-btn secondary-btn" id="cl-cards" href="#" data-download="result-cards.pdf" data-label="file">Result cards (PDF)</a>
-    <a class="role-btn secondary-btn" id="cl-gazette" href="#" data-download="gazette.pdf" data-label="file">Result gazette (PDF)</a>
-    <button type="button" class="role-btn" id="cl-promote">Promote ticked students</button>
-    <button type="button" class="role-btn secondary-btn" id="cl-undo" hidden>Undo this promotion</button>
-  </div>
-  <div class="table-scroll"><table class="tk-table" id="cl-table"><thead></thead><tbody></tbody></table></div>
-</section></div>
 
 <div class="portal-tab-panel" data-tab-panel="UNIVERSITY" hidden><section class="sh-card">
   <div class="sh-card-head"><h2>University result (affiliated programs)</h2>
@@ -140,12 +114,6 @@
   <div class="form-actions"><button type="button" class="role-btn" id="gt-save">Save table</button></div>
   <button id="gt-close" class="back-link modal-close-btn" type="button">Close</button></div></dialog>
 
-<dialog id="rc-modal" class="modal modal-wide" aria-labelledby="rc-title"><div class="modal-body">
-  <h2 id="rc-title"></h2><p class="cc-meta" id="rc-meta"></p>
-  <div id="rc-summary" class="kpi-grid kpi-grid-6"></div>
-  <div id="rc-terms"></div>
-  <div class="form-actions"><a class="role-btn" id="rc-pdf" href="#" data-download="result-card.pdf" data-label="file">Download PDF</a></div>
-  <button id="rc-close" class="back-link modal-close-btn" type="button">Close</button></div></dialog>
 
 <dialog id="rs-modal" class="modal modal-wide" aria-labelledby="rs-title"><div class="modal-body">
   <div class="ann-detail-badges" id="rs-badges"></div>
@@ -171,6 +139,5 @@
 {% block extra_scripts %}
 <script src="/static/js/result-sheets-admin.js"></script>
 <script src="/static/js/grading-tables.js"></script>
-<script src="/static/js/class-results.js"></script>
 <script src="/static/js/university-result.js"></script>
 {% endblock %}

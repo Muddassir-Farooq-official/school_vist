@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  // Exam department dashboard. Read-only: result sheets by step, outstanding courses, datesheets and supplementary exams.
+  // Exam department dashboard. Read-only: result sheets by step, outstanding courses, and datesheets.
   const D = window.Dash, VA = window.VistAdmin, esc = D.esc;
   const $ = function (id) { return document.getElementById(id); };
   const today = D.iso(new Date());
@@ -31,9 +31,6 @@
     const p = papers[0];
     D.set("k-next", p ? new Date(p.exam_date + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "—");
     D.set("k-next-sub", p ? p.course_code + " · " + p.start_time + " · " + (p.room || "") : "No papers scheduled");
-    const el = d.eligible || [], at = d.attempts || [];
-    D.set("k-supp", D.num(at.length));
-    D.set("k-supp-sub", el.length ? D.num(el.length) + " students may sit one" : "registered this term");
   }
 
   function waiting(d) {
@@ -64,7 +61,6 @@
     items.push({ count: drafts, text: "datesheets are drafts: students cannot see them yet", href: "/dashboard/exam/datesheets", tone: "blue" });
     const soon = papers.filter(function (p) { return p.exam_date <= D.iso(D.addDays(2)); }).length;
     items.push({ count: soon, text: "exam papers in the next 2 days: admit cards ready?", href: "/dashboard/exam/datesheets" });
-    items.push({ count: (d.eligible || []).length, text: "students failed on marks and may sit a supplementary", href: "/dashboard/exam/supplementary", tone: "blue" });
     if (d.tasks) {
       items.push({ count: d.tasks.needs_response, text: "tasks waiting for your answer", href: "/dashboard/exam/tasks" });
       items.push({ count: d.tasks.overdue, text: "of your tasks are overdue", href: "/dashboard/exam/tasks", tone: "red" });
@@ -117,7 +113,6 @@
       tasks: "/api/v1/tasks/summary",
       calendar: D.upcoming(),
     };
-    if (term) { want.eligible = "/api/v1/supplementary/eligible" + q; want.attempts = "/api/v1/supplementary/attempts" + q; }
     const d = await D.getAll(want);
     if (!d.sheets && !d.outstanding) { const e = $("ex-error"); e.textContent = "Could not load the results. Please refresh the page."; e.hidden = false; }
     // Papers of every datesheet (published or not), from today on.

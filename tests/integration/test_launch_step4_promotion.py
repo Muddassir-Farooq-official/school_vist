@@ -37,26 +37,10 @@ async def _published_class(client, db, code):
 
 async def _preview(client, **flags):
     body = {"dry_run": True, "skip_open_enrollments": False, "skip_overdue_fees": False,
-            "skip_failed_courses": False, "skip_low_cgpa": False, "skip_unpaid_fines": False, **flags}
+            "skip_unpaid_fines": False, **flags}
     r = await client.post("/api/v1/students/advance-semester", json=body)
     assert r.status_code == 200, r.text
     return r.json()
-
-
-async def test_failed_courses_hold(app_client, admin_user, db_session, monkeypatch):
-    _students, rolls = await _published_class(app_client, db_session, "P4A")
-    monkeypatch.setattr(settings, "promotion_max_courses_to_clear", 0)
-    r = await _preview(app_client, skip_failed_courses=True)
-    held = {s["roll_number"]: s["reason"] for s in r["skipped_students"]}
-    assert r["skipped_failed_courses"] == 1 and rolls[1] in held and "failed course" in held[rolls[1]]
-    assert rolls[0] not in held and rolls[2] not in held
-
-
-async def test_low_cgpa_hold(app_client, admin_user, db_session):
-    _students, rolls = await _published_class(app_client, db_session, "P4B")
-    r = await _preview(app_client, skip_low_cgpa=True)
-    held = {s["roll_number"]: s["reason"] for s in r["skipped_students"]}
-    assert r["skipped_low_cgpa"] == 1 and "CGPA 0.00" in held[rolls[1]] and r["min_cgpa"] == settings.promotion_min_cgpa
 
 
 async def test_unpaid_fine_hold_and_clean_students_advance(app_client, admin_user, db_session):
@@ -67,11 +51,11 @@ async def test_unpaid_fine_hold_and_clean_students_advance(app_client, admin_use
     r = await _preview(app_client, skip_unpaid_fines=True)
     held = {s["roll_number"]: s["reason"] for s in r["skipped_students"]}
     assert r["skipped_unpaid_fines"] == 1 and "unpaid fine" in held[rolls[0]]
-    # all holds on (the defaults): the failing student and the fined student are held, the third advances for real
+    # all holds on (the defaults): the fined student is held, the others advance for real
     done = await app_client.post("/api/v1/students/advance-semester", json={"skip_open_enrollments": False})
     assert done.status_code == 200
     held = {s["roll_number"] for s in done.json()["skipped_students"]}
-    assert rolls[0] in held and rolls[1] in held and rolls[2] not in held
+    assert rolls[0] in held and rolls[2] not in held
     before = 1
     after = (await app_client.get(f"/api/v1/students/{students[2][0]}")).json()["current_semester"]
     assert after == before + 1

@@ -10,9 +10,9 @@
 - **Self-assessments**: your marks in practice quizzes and class tests done on paper, with the class average. They never count in your results.
 - **Assignments**: work set by your teachers. Hand in a Google Drive link before the deadline.
 - **My Exams**: published datesheets, whether you may sit each paper, and your admit card.
-- **My Results**: marks and outcome for every subject once published, and your result card (transcript) with GPA and CGPA.
+- **Report cards**: each term's marks, percentage and position once published, as a PDF to download.
 - **Course feedback**: tell the institute how each course went (anonymous).
-- **Degree progress & documents**: how far you are through your degree and the documents you gave the office.
+- **My records**: the documents you gave the office.
 
 School mode only: **Diary & attendance** and **Report cards**.
 

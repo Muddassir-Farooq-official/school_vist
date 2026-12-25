@@ -8,7 +8,6 @@
   const today = D.iso(new Date());
   let kids = [], current = null;
 
-  function fmt(v) { return v === null || v === undefined ? "—" : Number(v).toFixed(2); }
   function shortDate(iso) { return iso ? new Date(iso + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "—"; }
   function initials(n) { const w = String(n || "").split(/\s+/).filter(Boolean); return ((w[0] || "?")[0] + (w.length > 1 ? w[w.length - 1][0] : "")).toUpperCase(); }
   const STATUS = { PAID: ["Paid", "active"], PARTIAL: ["Part paid", "pending"], OVERDUE: ["Overdue", "rejected"], PENDING: ["Not due yet", "draft"], DUE: ["Due", "pending"], WAIVED: ["Waived", "draft"] };
@@ -53,9 +52,6 @@
     D.set("k-low", D.num(low.length));
     D.set("k-low-sub", low.length ? "below " + d.attendance_minimum + "%: " + low.map(function (a) { return a.course_code; }).join(", ") : "All above " + d.attendance_minimum + "%");
     D.bad("k-low-sub", low.length);
-    const r = d.results.summary;
-    D.set("k-cgpa", fmt(r.cgpa));
-    D.set("k-cgpa-sub", r.terms ? D.num(r.credits_earned) + " credit hours earned" : "No results published yet");
     const f = d.fees.summary;
     D.set("k-fees", D.money(f.total_to_pay || 0));
     D.set("k-fees-sub", (f.overdue > 0 ? D.money(f.overdue) + " overdue" : (f.total_to_pay ? "nothing overdue" : "All paid")) +
@@ -116,8 +112,8 @@
     });
     (d.attention || []).forEach(function (a) {
       const ur = document.documentElement.lang === "ur";
-      if (a.kind === "marks") items.push({ count: a.value + "%", text: ur ? a.course_code + " میں " + first + " کے اب تک کے نمبر کم ہیں۔ براہ کرم استاد سے بات کریں۔" : first + "'s marks so far in " + a.course_code + " are low. Please talk to the teacher.", href: "/dashboard/parent/marks", tone: "red" });
-      if (a.kind === "assignments") items.push({ count: a.value, text: ur ? a.course_code + " میں اسائنمنٹس چھوٹ گئیں۔ " + first + " سے کہیں کہ کام مکمل کرے۔" : "assignments missed in " + a.course_code + ". Please ask " + first + " to catch up.", href: "/dashboard/parent/marks", tone: "red" });
+      if (a.kind === "marks") items.push({ count: a.value + "%", text: ur ? a.course_code + " میں " + first + " کے اب تک کے نمبر کم ہیں۔ براہ کرم استاد سے بات کریں۔" : first + "'s marks so far in " + a.course_code + " are low. Please talk to the teacher.", href: "/dashboard/parent/report-cards", tone: "red" });
+      if (a.kind === "assignments") items.push({ count: a.value, text: ur ? a.course_code + " میں اسائنمنٹس چھوٹ گئیں۔ " + first + " سے کہیں کہ کام مکمل کرے۔" : "assignments missed in " + a.course_code + ". Please ask " + first + " to catch up.", href: "/dashboard/parent/report-cards", tone: "red" });
     });
     const f = d.fees.summary;
     if (f.overdue > 0) items.push({ count: "!", text: D.money(f.overdue) + " of fees is overdue" + (f.late_fee_accrued ? " (late fee so far " + D.money(f.late_fee_accrued) + ")" : "") + ". Pay with the challan at any bank.", href: "#pr-fee-h", tone: "red" });
@@ -161,18 +157,6 @@
     }).join("");
   }
 
-  function results(d) {
-    const terms = d.results.terms || [];
-    $("res-body").innerHTML = terms.length ? terms.map(function (t) {
-      return '<div class="res-term"><div class="res-term-head"><strong>' + esc(t.label) + '</strong><span class="dash-chip">GPA ' + fmt(t.gpa) + '</span></div><div class="table-scroll"><table class="dash-table"><thead><tr><th>Course</th><th class="num">Credits</th><th>Grade</th><th>Result</th></tr></thead><tbody>' +
-        t.courses.map(function (c) {
-          return "<tr><td>" + esc(c.course_code + " — " + (c.course_title || "")) + '</td><td class="num">' + esc(String(c.credit_hours)) + "</td><td><b>" +
-            esc((c.letter_grade || "—") + (c.supplementary ? " (S)" : "")) + "</b></td><td>" + esc(c.outcome || "") + (c.replaced ? " (retaken)" : "") + "</td></tr>";
-        }).join("") + "</tbody></table></div></div>";
-    }).join("") + '<p class="panel-hint">CGPA ' + fmt(d.results.summary.cgpa) + " · credit hours earned " + esc(String(d.results.summary.credits_earned || 0)) + "</p>"
-      : '<p class="dash-empty">No results have been published yet.</p>';
-  }
-
   async function showChild(id) {
     current = id; tabs(); picker.value = id;
     const all = await D.getAll({ detail: "/api/v1/parents/me/children/" + encodeURIComponent(id), sheets: "/api/v1/exams/children/" + encodeURIComponent(id) + "/datesheets" });
@@ -189,7 +173,6 @@
     D.run(function () { things(d, papers, (d.student && d.student.name) || ""); });
     D.run(function () { fees(d); });
     D.run(function () { exams(id, all.sheets); });
-    D.run(function () { results(d); });
   }
 
   async function load(ev) {

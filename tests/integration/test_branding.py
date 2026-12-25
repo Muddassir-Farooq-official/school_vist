@@ -105,7 +105,6 @@ async def test_validation_audit_and_who_can_change_it(app_client, admin_user, db
 async def test_documents_carry_the_institute_header(app_client, admin_user):
     from datetime import date
 
-    from app.academics.transcript_pdf import render_transcript_pdf  # noqa: F401  (imported to make sure it loads)
     from app.fees.receipt_pdf import render_receipt_pdf
     from app.records.pdf import render_certificate_pdf
 

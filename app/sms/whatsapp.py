@@ -9,7 +9,7 @@ Two ways to send, chosen in Settings -> SMS & WhatsApp (table whatsapp_settings,
         {to} {message} {api_key} {sender} {document_url} {document_name}. If the template has no {document_url}, the document
         link is added to the end of the message instead.
 
-Documents (challan, receipt, result card, certificate) are sent as a link to /wa/d/<token>: the token is signed with the
+Documents (challan, receipt, certificate) are sent as a link to /wa/d/<token>: the token is signed with the
 server's secret and expires after DOC_DAYS, so the PDF opens without signing in but nobody can guess or change one. It is made
 for the moment of sending and shows the record as it is when opened.
 """
@@ -31,8 +31,8 @@ from app.core.secretbox import open_
 
 DOC_DAYS = 14
 GRAPH = "https://graph.facebook.com/v20.0"
-KINDS = ("CHALLAN", "RECEIPT", "RESULT", "CERTIFICATE")
-DOC_NAMES = {"CHALLAN": "Fee challan", "RECEIPT": "Fee receipt", "RESULT": "Result card", "CERTIFICATE": "Certificate"}
+KINDS = ("CHALLAN", "RECEIPT", "CERTIFICATE")
+DOC_NAMES = {"CHALLAN": "Fee challan", "RECEIPT": "Fee receipt", "CERTIFICATE": "Certificate"}
 
 
 @dataclass
@@ -131,7 +131,7 @@ def document_url(cfg: WhatsAppConfig, attachment: str | None) -> tuple[str | Non
 
 
 async def render_document(session: AsyncSession, kind: str, ident: uuid.UUID) -> tuple[bytes, str] | None:
-    """The PDF behind a document link, as it is now. None when the record is gone (or held back, e.g. a result card on hold)."""
+    """The PDF behind a document link, as it is now. None when the record is gone."""
     from starlette.concurrency import run_in_threadpool
 
     if kind == "CHALLAN":
@@ -155,21 +155,6 @@ async def render_document(session: AsyncSession, kind: str, ident: uuid.UUID) ->
             return None
         data = await receipt_pdf_data(session, e, await session.get(FeeAssignment, e.fee_assignment_id))
         return await run_in_threadpool(render_receipt_pdf, data), f"receipt-{e.receipt_number}.pdf"
-    if kind == "RESULT":
-        from app.academics.transcript_pdf import render_transcript_pdf
-        from app.academics.transcript_service import TranscriptService
-        from app.attendance.holds import ensure_no_attendance_hold
-
-        try:
-            await ensure_no_attendance_hold(session, ident, action="The result card")
-            from app.students.models import StudentStatus
-            from app.students.standing import ensure_not_locked
-
-            await ensure_not_locked(session, ident, "the result card", allow=(StudentStatus.DROPPED,))
-        except Exception:  # noqa: BLE001 - on hold: not shared
-            return None
-        data = await TranscriptService(session).build(ident)
-        return await run_in_threadpool(render_transcript_pdf, data), "result-card.pdf"
     if kind == "CERTIFICATE":
         from app.records.pdf import render_certificate_pdf
         from app.records.requests import CertificateRequestService

@@ -168,7 +168,4 @@ async def test_one_attendance_list_saved_to_each_section_and_one_exam_paper(app_
 
 async def test_pages_know_about_combined_classes(app_client, admin_user):
     await _login_admin(app_client)
-    js = (await app_client.get("/static/js/faculty-attendance.js")).text
-    assert "combined=true" in js and "combined: isCombined()" in js
-    assert "combined=true" in (await app_client.get("/static/js/faculty-grading.js")).text
     assert "/combine" in (await app_client.get("/static/js/combined-class.js")).text

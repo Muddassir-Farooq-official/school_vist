@@ -66,7 +66,7 @@
             (x.unmarked_past_classes ? '<p class="course-reason">' + x.unmarked_past_classes + " past " + (x.unmarked_past_classes === 1 ? "class has" : "classes have") + " no attendance recorded.</p>" : "")
           : "") +
         '<div class="course-actions"><button type="button" class="role-btn small-btn course-plan">Lesson plan &amp; materials</button>' +
-        '<a class="role-btn small-btn secondary-btn" href="/dashboard/faculty/attendance?offering=' + o.id + '">Attendance</a></div>';
+        '<a class="role-btn small-btn secondary-btn" href="/dashboard/faculty/my-class">Attendance</a></div>';
       card.querySelector(".course-plan").addEventListener("click", function () { openViewModal(o); });
       offeringsGrid.appendChild(card);
     });

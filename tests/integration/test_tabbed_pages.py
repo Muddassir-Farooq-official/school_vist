@@ -7,7 +7,6 @@ pytestmark = pytest.mark.asyncio
 
 TABBED = {
     "/dashboard/student/courses": ["mine", "available", "browse"],
-    "/dashboard/student/attendance": ["summary", "history"],
     "/dashboard/student/profile": ["details", "quals", "certs"],
     "/dashboard/student/complaints": ["overview", "mine", "new"],
     "/dashboard/student/library": ["borrowed", "requests", "history", "catalogue", "journals", "eresources"],
@@ -20,7 +19,7 @@ TABBED = {
     "/dashboard/admin/staff-attendance": ["daily", "month", "timings", "leave", "tools"],
     "/dashboard/admin/payroll": ["runs", "items", "advances", "security", "visiting", "clearance", "tax"],
     "/dashboard/admin/finance": ["overview", "book", "expenses", "purchasing", "income", "vendors", "categories"],
-    "/dashboard/admin/result-sheets": ["SUBMITTED", "APPROVED", "PUBLISHED", "RETURNED", "OUTSTANDING", "CARDS", "SCALE", "CLASS", "TABLES", "UNIVERSITY"],
+    "/dashboard/admin/result-sheets": ["SUBMITTED", "APPROVED", "PUBLISHED", "RETURNED", "OUTSTANDING", "SCALE", "TABLES", "UNIVERSITY"],
     "/dashboard/faculty/tasks": ["inbox", "todo", "sent", "new", "mine", "map", "covers"],
     "/dashboard/library/tasks": ["inbox", "todo", "sent", "new", "mine", "map", "covers"],
     "/dashboard/accounts/tasks": ["inbox", "todo", "sent", "new", "mine", "map", "covers"],
@@ -31,10 +30,9 @@ TABBED = {
     "/dashboard/library/applications": ["mine", "new", "dept"],
     "/dashboard/accounts/applications": ["mine", "new", "dept"],
     "/dashboard/faculty/assignments": ["list", "review", "new"],
-    "/dashboard/faculty/attendance": ["take", "requests"],
     "/dashboard/faculty/library": ["borrowed", "requests", "history", "catalogue", "journals", "eresources"],
     "/dashboard/admin/attendance": ["attention", "corrections", "teachers", "mark", "fines", "lock", "holiday"],
-    "/dashboard/admin/imports": ["upload", "history", "past-results"],
+    "/dashboard/admin/imports": ["upload", "history"],
     "/dashboard/admin/programs": ["all", "add"],
     "/dashboard/admin/courses/offering/00000000-0000-0000-0000-000000000000": ["overview", "syllabus", "timetable", "sessions", "students"],
     "/dashboard/library/issue-return": ["issue", "issued"],
@@ -72,5 +70,4 @@ async def test_the_still_working_note_cannot_linger_on_a_page_whose_data_has_arr
     assert "net.inflight.forEach" in js and "setInterval(watchSlow, 1000)" in js and "SLOW_AFTER_MS = 8000" in js
     assert "if (!oldest || age < SLOW_AFTER_MS) { note.hidden = true; return; }" in js
     assert "net-slow-close" in js and "[slow request]" in js           # dismissible, and the slow request is named in the console
-    assert "VA.showTab" in (await app_client.get("/static/js/student-attendance.js")).text
     assert "showTab: showTab" in js

@@ -25,7 +25,7 @@ async def test_both_marking_pages_use_the_highlighting_dropdown():
 
     common = Path("static/js/attendance-common.js").read_text()
     assert "Not marked" in common and "att-opt-missing" in common
-    for page in ("static/js/admin-attendance.js", "static/js/faculty-attendance.js"):
+    for page in ("static/js/admin-attendance.js",):
         js = Path(page).read_text()
         assert "AU.fillSessionSelect(sessionSelect" in js and "AU.markSessionSaved(" in js
     assert ".att-opt-missing" in Path("static/css/dashboard.css").read_text()

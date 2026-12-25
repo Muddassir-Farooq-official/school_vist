@@ -230,7 +230,7 @@ class Permissions:
     ROLE_MANAGE = "role.manage"        # Settings -> Access control and Employees -> Extra access (Administrator only, never given out)
     FEE_OFFICE = "fee.office"          # every student's fee account and the fee office's lists (fee.view alone is a payer's own)
     BACKUP_MANAGE = "backup.manage"    # Backups page
-    SYSTEM_HEALTH = "system.health"    # server health, data check, morning summary, semester rollover
+    SYSTEM_HEALTH = "system.health"    # server health, data check, morning summary
     AUDIT_VIEW = "audit.view"
     # Change institute policy values (attendance thresholds, promotion rules, fee grace days) from Settings.
     POLICY_MANAGE = "policy.manage"

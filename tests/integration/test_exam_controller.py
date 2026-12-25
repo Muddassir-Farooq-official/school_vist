@@ -73,11 +73,8 @@ async def test_the_exam_department_runs_the_whole_result_process(app_client, adm
     types = (await app_client.get(f"{A}/assessment-types")).json()
     if types:
         assert (await app_client.delete(f"{A}/assessment-types/{types[0]['id']}")).status_code in (204, 422)           # allowed to try; refused only if a subject uses it
-    # and they can open any student's result card
     assert (await app_client.get("/api/v1/students")).status_code == 200
     assert (await app_client.get("/api/v1/students/export")).status_code == 403                                  # they may search, never export, the student directory
-    card = await app_client.get(f"{R}/students/{students[1][0]}/transcript")
-    assert card.status_code == 200 and card.json()["terms"][0]["courses"][0]["letter_grade"] == "C"
 
 
 async def test_the_exam_department_cannot_reach_anything_else(app_client, admin_user, db_session):
@@ -107,7 +104,7 @@ async def test_the_exam_portal_pages_exist_and_are_for_the_exam_department(app_c
     for item in EXAM_NAV_ITEMS:
         assert (await app_client.get(item["href"])).status_code == 200, item["href"]
     html = (await app_client.get("/dashboard/exam")).text
-    assert 'data-allowed-roles="ADMIN,EXAM_CONTROLLER"' in html and 'data-tab="SCALE"' in html and 'data-tab="CARDS"' in html
+    assert 'data-allowed-roles="ADMIN,EXAM_CONTROLLER"' in html and 'data-tab="SCALE"' in html and 'data-tab="CARDS"' not in html
     assert 'data-allowed-roles="ADMIN,EXAM_CONTROLLER"' in (await app_client.get("/dashboard/exam/result-types")).text
     tasks = (await app_client.get("/dashboard/exam/tasks")).text
     assert 'data-allowed-roles="ADMIN,EXAM_CONTROLLER"' in tasks and "VIST LMS Exams" in tasks

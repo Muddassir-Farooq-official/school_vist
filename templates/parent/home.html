@@ -45,12 +45,12 @@
         <strong class="kpi-value" id="k-low">&mdash;</strong>
         <span class="kpi-sub" id="k-low-sub">&nbsp;</span>
       </div>
-      <div class="kpi" data-tone="green">
+      <a class="kpi" data-tone="green" href="/dashboard/parent/report-cards">
         <span class="kpi-icon">{{ nav_icon("graduation-cap") }}</span>
-        <span class="kpi-label">CGPA</span>
-        <strong class="kpi-value" id="k-cgpa">&mdash;</strong>
-        <span class="kpi-sub" id="k-cgpa-sub">&nbsp;</span>
-      </div>
+        <span class="kpi-label">Report cards</span>
+        <strong class="kpi-value">View</strong>
+        <span class="kpi-sub">Each term&rsquo;s marks and percentage</span>
+      </a>
       <div class="kpi" data-tone="orange">
         <span class="kpi-icon">{{ nav_icon("fees") }}</span>
         <span class="kpi-label">Fees to pay</span>
@@ -102,11 +102,6 @@
         <p class="dash-empty" id="exam-empty" hidden>No exam datesheet has been published yet.</p>
       </section>
     </div>
-
-    <section class="panel dash-panel" aria-labelledby="pr-res-h">
-      <div class="dash-panel-head"><h2 id="pr-res-h">Results</h2></div>
-      <div id="res-body"></div>
-    </section>
 
     <section class="panel dash-panel" aria-labelledby="pr-cal-h">
       <div class="dash-panel-head">

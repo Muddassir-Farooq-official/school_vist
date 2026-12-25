@@ -12,5 +12,5 @@ def test_the_class_picker_is_a_calendar_on_both_pages():
     css = Path("static/css/dashboard.css").read_text()
     for k in (".att-cal-native { display: none !important; }", ".att-cal-day.missing", ".att-cal-day.done", ".att-cal-class.on"):
         assert k in css
-    for page in ("static/js/admin-attendance.js", "static/js/faculty-attendance.js"):
+    for page in ("static/js/admin-attendance.js",):
         assert "AU.fillSessionSelect(sessionSelect" in Path(page).read_text()

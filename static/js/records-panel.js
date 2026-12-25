@@ -1,11 +1,10 @@
 (function () {
   "use strict";
-  // Records for one student or employee: degree audit, clearance, certificates / ID card, documents on file.
+  // Records for one student or employee: clearance, certificates / ID card, documents on file.
   //   window.RecordsPanel.open({ type: "students" | "employees", id, name })
   const VA = window.VistAdmin;
   const esc = VA.escapeHtml;
   const API = "/api/v1/records";
-  const STATUS = { PASSED: ["Passed", "active"], IN_PROGRESS: ["Studying now", "pending"], FAILED: ["Failed", "dropped"], NOT_TAKEN: ["Not taken", ""] };
   let dlg = null;
   let current = null;
   let kinds = null;
@@ -19,10 +18,9 @@
     dlg.setAttribute("aria-labelledby", "rp-title");
     dlg.innerHTML = '<div class="modal-body"><h2 id="rp-title">Records</h2><p class="cc-meta" id="rp-sub"></p>' +
       '<div class="portal-tabs" role="tablist"><button type="button" class="portal-tab active" data-rp="clear" role="tab"><span>Clearance</span></button>' +
-      '<button type="button" class="portal-tab" data-rp="audit" role="tab"><span>Degree audit</span></button>' +
       '<button type="button" class="portal-tab" data-rp="certs" role="tab"><span>Certificates &amp; ID card</span></button>' +
       '<button type="button" class="portal-tab" data-rp="docs" role="tab"><span>Documents</span></button></div>' +
-      '<div data-rp-panel="clear"></div><div data-rp-panel="audit" hidden></div><div data-rp-panel="certs" hidden></div><div data-rp-panel="docs" hidden></div>' +
+      '<div data-rp-panel="clear"></div><div data-rp-panel="certs" hidden></div><div data-rp-panel="docs" hidden></div>' +
       '<p class="dash-alert error" id="rp-error" role="alert" hidden></p>' +
       '<button type="button" class="back-link modal-close-btn" id="rp-close">Close</button></div>';
     document.body.appendChild(dlg);
@@ -36,7 +34,7 @@
   function show(name) {
     dlg.querySelectorAll("[data-rp]").forEach(function (b) { const on = b.getAttribute("data-rp") === name; b.classList.toggle("active", on); b.setAttribute("aria-selected", on ? "true" : "false"); });
     dlg.querySelectorAll("[data-rp-panel]").forEach(function (p) { p.hidden = p.getAttribute("data-rp-panel") !== name; });
-    ({ clear: loadClearance, audit: loadAudit, certs: loadCerts, docs: loadDocs })[name]();
+    ({ clear: loadClearance, certs: loadCerts, docs: loadDocs })[name]();
   }
   function fail(name, r, retry) {
     const p = panel(name);
@@ -54,25 +52,6 @@
       : '<p class="dash-alert error">Not cleared yet:</p><ul>' + c.problems.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>";
     if (c.store_items && c.store_items.length) html += '<p class="cc-meta">Store items still out: ' + c.store_items.map(function (i) { return esc(i.quantity + " × " + i.item + " (" + i.reference + ")"); }).join(", ") + "</p>";
     if (c.to_settle && c.to_settle.length) html += '<h3 class="modal-subhead">When they leave</h3><ul>' + c.to_settle.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>";
-    p.innerHTML = html;
-  }
-
-  async function loadAudit() {
-    const p = panel("audit");
-    if (current.type !== "students") { p.innerHTML = '<p class="cc-meta">Only students have a degree audit.</p>'; return; }
-    p.innerHTML = '<p class="cc-meta">Loading…</p>';
-    const r = await VA.fetchJson(API + "/students/" + current.id + "/degree-audit");
-    if (!r.ok) return fail("audit", r, loadAudit);
-    const a = r.body;
-    let html = '<div class="kpi-grid"><div class="kpi"><div class="kpi-label">Credits passed</div><div class="kpi-value">' + a.credits_passed + " / " + a.credits_required + "</div></div>" +
-      '<div class="kpi"><div class="kpi-label">CGPA</div><div class="kpi-value">' + (a.cgpa || 0).toFixed(2) + '</div><div class="kpi-sub">needs ' + a.min_cgpa.toFixed(2) + "</div></div>" +
-      '<div class="kpi"><div class="kpi-label">Courses left</div><div class="kpi-value">' + a.missing.length + "</div></div></div>";
-    html += a.clear ? '<p class="success-text">Clear to graduate.</p>' : '<p class="dash-alert error">' + a.problems.map(esc).join(" ") + "</p>";
-    html += '<div class="table-scroll"><table class="tk-table no-skeleton"><thead><tr><th>Sem</th><th>Course</th><th class="num">Cr</th><th>Status</th></tr></thead><tbody>' +
-      (a.courses.length ? a.courses.map(function (c) {
-        const s = STATUS[c.status] || [c.status, ""];
-        return "<tr><td>" + c.semester + "</td><td>" + esc(c.code + " " + c.title) + '</td><td class="num">' + c.credit_hours + '</td><td><span class="status-pill ' + s[1] + '">' + esc(s[0]) + "</span></td></tr>";
-      }).join("") : '<tr><td colspan="4">The program has no curriculum to check against.</td></tr>') + "</tbody></table></div>";
     p.innerHTML = html;
   }
 
@@ -94,7 +73,7 @@
     p.innerHTML = '<div class="form-actions" style="flex-wrap:wrap;gap:8px">' +
       (stu ? '<button type="button" class="role-btn" data-c="BONAFIDE">Bonafide certificate</button><button type="button" class="role-btn" data-c="CHARACTER">Character certificate</button>' +
         '<button type="button" class="role-btn" data-c="COMPLETION">Completion certificate</button>' +
-        '<button type="button" class="role-btn" data-c="PROVISIONAL">Provisional certificate</button><button type="button" class="role-btn" data-c="MIGRATION">Migration / NOC</button>' +
+        '<button type="button" class="role-btn" data-c="MIGRATION">Migration / NOC</button>' +
         '<button type="button" class="role-btn" data-c="FEE_CLEARANCE">Fee clearance letter</button>' : '<button type="button" class="role-btn" data-c="EXPERIENCE">Experience certificate</button>') +
       '<button type="button" class="role-btn secondary-btn" data-c="CARD">ID card</button></div>' +
       '<p class="panel-hint">Each certificate and card gets a number and a QR code that anyone can check online. Issued ones are listed below and can be cancelled.</p><div id="rp-issued"><p class="cc-meta">Loading…</p></div>';
@@ -200,8 +179,7 @@
       if (!dlg) build();
       current = who;
       dlg.querySelector("#rp-title").textContent = "Records: " + (who.name || "");
-      dlg.querySelector("#rp-sub").textContent = who.type === "students" ? "Clearance, degree audit, certificates, ID card and documents on file." : "Clearance for leaving, experience certificate, ID card and documents on file.";
-      dlg.querySelector('[data-rp="audit"]').hidden = who.type !== "students";
+      dlg.querySelector("#rp-sub").textContent = who.type === "students" ? "Clearance, certificates, ID card and documents on file." : "Clearance for leaving, experience certificate, ID card and documents on file.";
       dlg.showModal();
       show("clear");
     },

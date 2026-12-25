@@ -47,7 +47,7 @@
     const started = e.session_date < today || (e.session_date === today && e.start_time.slice(0, 5) <= nowHM());
     const live = e.session_date === today && e.start_time.slice(0, 5) <= nowHM() && e.end_time.slice(0, 5) > nowHM();
     const done = e.session_date === today && e.end_time.slice(0, 5) <= nowHM();
-    const href = started ? "/dashboard/faculty/attendance?offering=" + e.course_offering_id + "&session=" + e.id : "/dashboard/faculty/courses?offering=" + e.course_offering_id;
+    const href = started ? "/dashboard/faculty/my-class" : "/dashboard/faculty/courses?offering=" + e.course_offering_id;
     const btn = opts.compact ? "" : '<a class="role-btn small-btn' + (started ? "" : " secondary-btn") + '" href="' + href + '">' + (started ? "Take attendance" : e.title ? "Lesson plan" : "Add topic") + "</a>";
     return '<li class="' + (live ? "live" : done ? "done" : "") + '"><span class="ag-time"><b>' + esc(opts.compact ? dayName(e.session_date) : t(e.start_time)) + "</b>" +
       esc(opts.compact ? t(e.start_time) : t(e.end_time)) + '</span><span class="ag-body"><strong>' + esc(e.course_code) + " · " + esc(e.course_title) + (e.is_lab ? ' <span class="tt-lab">Lab</span>' : "") +
@@ -81,8 +81,8 @@
   function attention(d, rows) {
     const items = [];
     (d.overview || []).forEach(function (c) {
-      if (c.unmarked_past_classes) items.push({ count: c.unmarked_past_classes, text: c.course_code + ": classes never marked (ask the office for a correction)", href: "/dashboard/faculty/attendance#requests", tone: "red" });
-      if (c.average_attendance != null && c.average_attendance < 75) items.push({ count: Math.round(c.average_attendance) + "%", text: c.course_code + ": class attendance is low", href: "/dashboard/faculty/attendance" });
+      if (c.unmarked_past_classes) items.push({ count: c.unmarked_past_classes, text: c.course_code + ": classes never marked (ask the office for a correction)", href: "/dashboard/faculty/my-class#requests", tone: "red" });
+      if (c.average_attendance != null && c.average_attendance < 75) items.push({ count: Math.round(c.average_attendance) + "%", text: c.course_code + ": class attendance is low", href: "/dashboard/faculty/my-class" });
     });
     if (d.watch && d.watch.students && d.watch.students.length) items.push({ count: new Set(d.watch.students.map(function (s) { return s.student_id; })).size, text: "students may need help (attendance, marks or missed work)", href: "/dashboard/faculty/watch", tone: "red" });
     const soon = D.iso(D.addDays(7));
@@ -92,8 +92,8 @@
     items.push({ count: rev, text: "assignment hand-ins waiting for you to check", href: "/dashboard/faculty/assignments" });
     (d.sheets || []).forEach(function (s) {
       if (!s) return;
-      if (s.status === "RETURNED") items.push({ count: "!", text: s.course_code + ": marks were sent back" + (s.return_reason ? " — " + s.return_reason : ""), href: "/dashboard/faculty/grading", tone: "red" });
-      else if (s.can_submit) items.push({ count: "!", text: s.course_code + ": marks are complete and can be submitted", href: "/dashboard/faculty/grading", tone: "blue" });
+      if (s.status === "RETURNED") items.push({ count: "!", text: s.course_code + ": marks were sent back" + (s.return_reason ? " — " + s.return_reason : ""), href: "/dashboard/faculty/exam-marks", tone: "red" });
+      else if (s.can_submit) items.push({ count: "!", text: s.course_code + ": marks are complete and can be submitted", href: "/dashboard/faculty/exam-marks", tone: "blue" });
     });
     if (d.tasks) {
       items.push({ count: d.tasks.needs_response, text: "tasks waiting for your answer", href: "/dashboard/faculty/tasks" });

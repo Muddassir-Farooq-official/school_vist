@@ -546,8 +546,6 @@
       dry_run: dryRun,
       skip_open_enrollments: document.getElementById("advance-skip-open").checked,
       skip_overdue_fees: document.getElementById("advance-skip-fees").checked,
-      skip_failed_courses: document.getElementById("advance-skip-failed").checked,
-      skip_low_cgpa: document.getElementById("advance-skip-cgpa").checked,
       skip_unpaid_fines: document.getElementById("advance-skip-fines").checked,
     });
   }
@@ -556,8 +554,7 @@
     let text =
       verbPast + " " + r.advanced_count + " student(s). Held back: " +
       r.skipped_open_enrollments + " with courses in progress, " + r.skipped_overdue_fees + " with overdue fees, " +
-      (r.skipped_failed_courses || 0) + " with more than " + r.max_courses_to_clear + " failed courses to clear, " +
-      (r.skipped_low_cgpa || 0) + " with CGPA below " + r.min_cgpa + ", " + (r.skipped_unpaid_fines || 0) + " with unpaid fines, " +
+      (r.skipped_unpaid_fines || 0) + " with unpaid fines, " +
       r.skipped_already_at_max + " at final semester, " + r.skipped_no_semester_set + " with no semester, " +
       r.skipped_no_program + " with no program.";
     return text;

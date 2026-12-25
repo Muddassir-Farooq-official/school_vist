@@ -86,13 +86,10 @@ async def test_marks_are_locked_and_the_result_is_held_until_the_suspension_is_l
     sms_to = set((await db_session.execute(select(SmsMessage.student_id).where(SmsMessage.event == "RESULTS"))).scalars()) \
         if hasattr(SmsMessage, "student_id") else set()
     assert st2.id not in sms_to
-    # no result card while suspended (office copy)
-    assert (await app_client.get(f"/api/v1/results/students/{s2}/transcript.pdf")).status_code == 422
 
     await _status(app_client, s2, "ACTIVE", "Suspension served")
     db_session.expire_all()
     assert (await db_session.get(Enrollment, e2)).outcome is not None              # worked out as soon as it was lifted
-    assert (await app_client.get(f"/api/v1/results/students/{s2}/transcript.pdf")).status_code == 200
 
 
 async def test_a_suspended_student_has_no_admit_card_and_no_certificate(app_client, admin_user):

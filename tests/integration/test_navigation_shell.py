@@ -86,7 +86,7 @@ async def test_attendance_screens_have_no_late_or_leave_and_use_a_two_way_switch
         html = re.sub(r'<section class="panel" id="leave-panel">.*?</section>', "", html, flags=re.S)
         html = re.sub(r"approved leave|on leave|\bLeave\b(?= \(approved\))", "", html, flags=re.I)
         assert not re.search(r"\b(late|leave)\b", re.sub(r"late[-_ ]?(marking|note)|late note", "", html, flags=re.I), re.I), path
-    for js in ("attendance-common.js", "student-attendance.js", "admin-attendance.js", "faculty-attendance.js"):
+    for js in ("attendance-common.js", "admin-attendance.js"):
         text = (await app_client.get(f"/static/js/{js}")).text
         text = re.sub(r"late[_ -]?(marking|note)|lateNote|late note", "", text, flags=re.I)
         # approved (office-recorded) leave may be SHOWN; it is never a choice when marking

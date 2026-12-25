@@ -523,23 +523,6 @@ class EnrollmentResult(UUIDPKMixin, TimestampMixin, Base):
     source: Mapped[str | None] = mapped_column(String(12), nullable=True)      # None = computed here; UNIVERSITY = imported
     computed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
-class CoursePrerequisite(UUIDPKMixin, Base):
-    """Course `course_id` may only be taken (first attempt) after passing `requires_course_id` (a published pass).
-    An administrator can still enrol a student with a written reason. See migration c7e9f1a3b5d7."""
-
-    __tablename__ = "course_prerequisites"
-    __table_args__ = (
-        UniqueConstraint("course_id", "requires_course_id", name="uq_course_prerequisite_pair"),
-        CheckConstraint("course_id <> requires_course_id", name="not_itself"),
-        Index("ix_course_prerequisites_course", "course_id"),
-    )
-
-    course_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("courses.id", ondelete="CASCADE"), nullable=False)
-    requires_course_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("courses.id", ondelete="CASCADE"), nullable=False)
-    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-
-
 class UniversityResultAttempt(UUIDPKMixin, TimestampMixin, Base):
     """Every university result imported for an enrollment (affiliated programs, app/academics/affiliation.py), kept for
     good: attempt 1 is the first (regular) exam, 2, 3 ... are supplementary (re-sit) exams. EnrollmentResult holds the
