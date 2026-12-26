@@ -402,11 +402,11 @@ if ! curl -fsS "http://127.0.0.1:$PORT/health/ready" >/dev/null 2>&1; then
 fi
 ok "healthy on port $PORT"
 
-if { [ "$NEW" = 1 ] || [ "$FRESH" = 1 ]; } && [ "$(val DEMO "$DIR/compose.env")" = 1 ]; then
+if [ "$(val DEMO "$DIR/compose.env")" = 1 ]; then           # every deploy of a demo: whatever sample data is missing is added
   say "Sample school data"
   compose exec -T app python scripts/seed_demo.py > "$DIR/backups/demo-seed.log" 2>&1 \
     || { tail -n 25 "$DIR/backups/demo-seed.log"; warn "The sample data did not finish (log above); the site itself is up."; }
-  grep -E '^Sample data ready|^Sample logins|^    ' "$DIR/backups/demo-seed.log" || true
+  grep -E '^Sample|^    ' "$DIR/backups/demo-seed.log" || true
 fi
 
 # ---------------------------------------------------------------------------------------------------- 6. web address
