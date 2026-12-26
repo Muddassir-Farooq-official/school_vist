@@ -24,8 +24,8 @@
     $("au-count").textContent = b.total ? b.total + " records" + (b.total > b.size ? " \u00b7 page " + b.page + " of " + Math.ceil(b.total / b.size) : "") : "Nothing found.";
     $("au-rows").innerHTML = b.items.map(function (i) {
       const bad = /failed/.test(i.action);
-      return "<tr" + (bad ? ' class="row-bad"' : "") + "><td>" + esc(when(i.at)) + "</td><td>" + esc(i.who || "\u2014") + "</td><td>" + esc(i.summary) +
-        "</td><td>" + esc(i.device || "\u2014") + (i.ip ? '<br><small class="hint">' + esc(i.ip) + "</small>" : "") + "</td></tr>";
+      return "<tr" + (bad ? ' class="row-bad"' : "") + '><td class="st-title au-what">' + esc(i.summary) + '</td><td class="au-who">' + esc(i.who || "\u2014") +
+        '</td><td class="nowrap au-when">' + esc(when(i.at)) + '</td><td class="sd-session">' + esc(i.device || "\u2014") + (i.ip ? '<small class="ch-arr">' + esc(i.ip) + "</small>" : "") + "</td></tr>";
     }).join("");
     $("au-prev").disabled = b.page <= 1;
     $("au-next").disabled = b.page * b.size >= b.total;

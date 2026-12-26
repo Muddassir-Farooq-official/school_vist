@@ -17,7 +17,7 @@
     $("mr-meta").textContent = m.seats + " seats · " + m.admitted + " admitted · " + m.ranked.length + " on the list";
     $("mr-rows").innerHTML = m.ranked.map(function (x) {
       return '<tr class="' + (x.rank === m.seats ? "cut" : "") + '"><td data-label="Rank"><b>' + x.rank + "</b></td>" +
-        '<td data-label="App. no." class="nowrap"><a href="/admissions/' + x.id + '">' + esc(x.application_no) + '</a></td><td data-label="Name">' + esc(x.full_name) + "</td>" +
+        '<td data-label="App. no." class="nowrap"><a href="/admissions/' + x.id + '">' + esc(x.application_no) + '</a></td><td data-label="Name" class="st-title">' + esc(x.full_name) + "</td>" +
         '<td data-label="Father">' + esc(x.father_name) + '</td><td data-label="Matric">' + esc(x.matric) + " (" + pct(x.matric_percent) + ")</td>" +
         '<td data-label="Test">' + pct(x.test_percent) + '</td><td data-label="Interview">' + pct(x.interview_percent) + "</td>" +
         '<td data-label="Score"><b>' + x.merit_score + "</b></td>" +

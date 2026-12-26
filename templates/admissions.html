@@ -1,31 +1,34 @@
 {% extends "base.html" %}
+{% from "_icons.html" import nav_icon %}
 {% block title %}Admissions{% endblock %}
 {% block heading %}Admissions{% endblock %}
 {% block subtitle %}<div class="content-subtitle">Everyone who asked about a place, from the first inquiry to admission. Open one to complete the form, enter marks or admit.</div>{% endblock %}
 {% block content %}
-<section class="card">
-  <div class="item-head">
-    <div class="step-chips" id="ad-steps" role="tablist" aria-label="Step"></div>
-    <div class="row wrap">
-      <a class="btn small" href="/admissions/merit" id="ad-merit-link">Class 11 merit list</a>
-      <a class="btn small" href="/admissions/settings" id="ad-settings-link" hidden>Settings</a>
-      <a class="btn small primary-small" href="/admissions/new">New inquiry</a>
+<section class="panel sd-panel">
+  <div class="sd-toolbar">
+    <label class="sd-search" for="ad-q">{{ nav_icon("search") }}<span class="sr-only">Search</span>
+      <input id="ad-q" type="search" placeholder="Name, application no., father or mobile" autocomplete="off" /></label>
+    <div class="sd-tools">
+      <a class="secondary-btn" href="/admissions/merit" id="ad-merit-link">{{ nav_icon("graduation-cap") }} Merit list</a>
+      <a class="secondary-btn" href="/admissions/settings" id="ad-settings-link" hidden>{{ nav_icon("settings") }} Settings</a>
+      <a class="role-btn" href="/admissions/new">{{ nav_icon("plus") }} New inquiry</a>
     </div>
   </div>
-  <div class="filters">
-    <div class="wide"><label for="ad-q">Search</label><input id="ad-q" type="search" placeholder="Name, application no., father or mobile" autocomplete="off" /></div>
-    <div><label for="ad-session">Session</label><select id="ad-session"><option value="">Both</option></select></div>
-    <div><label for="ad-class">Class</label><select id="ad-class"><option value="">Every class</option></select></div>
-    <div><label for="ad-campus">Campus</label><select id="ad-campus"><option value="">Every campus</option></select></div>
+  <div class="ad-bar">
+    <div class="step-chips" id="ad-steps" role="tablist" aria-label="Step"></div>
+    <div class="ad-filters">
+      <select id="ad-session" aria-label="Session"><option value="">Both sessions</option></select>
+      <select id="ad-class" aria-label="Class"><option value="">Every class</option></select>
+      <select id="ad-campus" aria-label="Campus"><option value="">Every campus</option></select>
+    </div>
   </div>
-</section>
-<section class="card">
-  <p class="hint" id="ad-count" aria-live="polite"></p>
-  <div class="table-wrap"><table class="table stack">
-    <thead><tr><th>App. no.</th><th>Name</th><th>Father</th><th>Class</th><th>Campus</th><th>Mobile</th><th>Step</th></tr></thead>
+  <p class="st-total" id="ad-count" aria-live="polite"></p>
+  <div class="sd-table-wrap"><table class="sd-table">
+    <thead><tr><th>Applicant</th><th>Class</th><th class="sd-father">Father</th><th class="sd-session">Campus</th><th>Mobile</th><th>Step</th></tr></thead>
     <tbody id="ad-rows"></tbody>
   </table></div>
+  <div class="empty-state" id="ad-empty" hidden><strong>No applicants</strong><p>Try another name, or clear the filters.</p></div>
   <div class="pager"><button type="button" class="btn" id="ad-prev">Previous</button><button type="button" class="btn" id="ad-next">Next</button></div>
 </section>
 {% endblock %}
-{% block scripts %}<script src="/static/js/admissions.js"></script>{% endblock %}
+{% block scripts %}<script src="/static/js/admissions.js?v={{ version }}"></script>{% endblock %}

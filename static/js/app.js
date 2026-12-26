@@ -71,7 +71,7 @@
     t.classList.add("stackable");
     const heads = Array.prototype.map.call(t.tHead.rows[0] ? t.tHead.rows[0].cells : [], function (th) { return th.textContent.trim(); });
     Array.prototype.forEach.call(t.tBodies[0].rows, function (tr) {
-      let titled = false;
+      let titled = !!tr.querySelector("td.st-title");
       Array.prototype.forEach.call(tr.cells, function (td, i) {
         if (td.tagName !== "TD" && td.tagName !== "TH") return;
         if (!td.hasAttribute("data-label")) td.setAttribute("data-label", heads[i] || "");
