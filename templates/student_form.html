@@ -21,6 +21,7 @@
     <button type="button" class="ss-tab active" role="tab" aria-selected="true" data-tab="profile">Profile</button>
     <button type="button" class="ss-tab" role="tab" aria-selected="false" data-tab="family">Family and siblings <span class="ss-count" id="sf-sib-count"></span></button>
     <button type="button" class="ss-tab" role="tab" aria-selected="false" data-tab="logins">Sign-ins</button>
+    <button type="button" class="ss-tab" role="tab" aria-selected="false" data-tab="fees">Fees</button>
     <button type="button" class="ss-tab" role="tab" aria-selected="false" data-tab="leaving">Leaving and certificates</button>
   </nav>
 </section>
@@ -126,6 +127,27 @@
   <h2>Sign-ins</h2>
   <p class="hint">The parent signs in with their mobile number; a student with their admission number. A new first password works once: they then choose their own.</p>
   <div class="logins" id="sf-logins"></div>
+</section>
+
+<section class="card" data-tab="fees" id="sf-fee-card" hidden>
+  <h2>What they pay</h2>
+  <p class="hint" id="fe-explain"></p>
+  <div class="table-wrap"><table class="dash-table fe-months"><thead><tr><th>Month</th><th>Fees</th><th>Discount</th><th class="num">To pay</th></tr></thead><tbody id="fe-rows"></tbody></table></div>
+  <p class="hint" id="fe-admission"></p>
+</section>
+
+<section class="card" data-tab="fees" id="sf-terms-card" hidden>
+  <h2>Transport and discounts</h2>
+  <p class="hint" id="fe-terms-hint">Discounts come off the tuition fee only, and only the biggest one is given.</p>
+  <div class="grid3">
+    <div><label for="fe-transport">Transport (Rs a month)</label><input id="fe-transport" type="number" min="0" step="10" inputmode="numeric" /><p class="hint">0 = does not use the school's transport.</p></div>
+    <div><label for="fe-scholar">Scholarship / merit (%)</label><input id="fe-scholar" type="number" min="0" max="100" inputmode="numeric" /></div>
+    <div><label for="fe-fixed">Fixed discount (Rs a month)</label><input id="fe-fixed" type="number" min="0" step="10" inputmode="numeric" /></div>
+  </div>
+  <label class="check"><input type="checkbox" id="fe-staff" /> A staff member's child <span class="hint" id="fe-staff-pct"></span></label>
+  <label class="check"><input type="checkbox" id="fe-nosib" /> No sibling discount for this child</label>
+  <label for="fe-note">Why they get a discount</label><input id="fe-note" maxlength="200" placeholder="e.g. Scholarship: 1st in Class 8; Mother teaches Class 3" />
+  <div class="row wrap fx-actions"><button type="button" class="role-btn" id="fe-save">Save</button></div>
 </section>
 
 <section class="card" data-tab="leaving" id="sf-leave-card" hidden>

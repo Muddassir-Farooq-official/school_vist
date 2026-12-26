@@ -279,7 +279,7 @@
   });
 
   // ---------------------------------------------------------------- one student: tabs (the address keeps the tab: /students/<id>#family)
-  const TABS = ["profile", "family", "logins", "leaving"];
+  const TABS = ["profile", "family", "logins", "fees", "leaving"];
   function showTab(t, quiet) {
     tab = TABS.indexOf(t) >= 0 ? t : "profile";
     const editable = !student || student.status === "ACTIVE";
@@ -293,6 +293,7 @@
     });
     $("sf-bar").hidden = !(editable && (tab === "profile" || tab === "family"));
     $("sf-gone-note").hidden = editable || !(tab === "profile" || tab === "family");
+    if (tab === "fees" && student) drawFees();
     if (!quiet && location.hash !== "#" + tab) history.replaceState(null, "", tab === "profile" ? location.pathname : "#" + tab);
   }
   $("sf-tabs").addEventListener("click", function (e) { const b = e.target.closest(".ss-tab"); if (b) showTab(b.getAttribute("data-tab")); });
@@ -300,6 +301,40 @@
     if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
     const i = TABS.indexOf(tab) + (e.key === "ArrowRight" ? 1 : -1), t = TABS[(i + TABS.length) % TABS.length];
     showTab(t); document.querySelector('.ss-tab[data-tab="' + t + '"]').focus();
+  });
+
+  // ---------------------------------------------------------------- the Fees tab: the coming months, and this student's own terms
+  function rs(n) { return "Rs " + Number(n || 0).toLocaleString("en-PK"); }
+  let feesShown = false;
+  function nth(n) { const t = n % 100, e = n % 10; return n + (t > 10 && t < 14 ? "th" : e === 1 ? "st" : e === 2 ? "nd" : e === 3 ? "rd" : "th"); }
+  async function drawFees() {
+    if (feesShown) return;
+    feesShown = true;
+    const r = await S.api("/api/v1/fees/students/" + ID);
+    if (!r.ok) { $("fe-explain").textContent = S.message(r.body, "Could not load the fees."); return; }
+    const f = r.body, t = f.terms;
+    const first = f.months[0];
+    $("fe-explain").textContent = first.problem ? first.problem : !first.lines.length ? "No fees are set for this class on this campus yet (Fee setup)." :
+      "The rest of " + f.session + ". Due by the " + nth(f.rules.due_day) + " of each month." + (f.sibling_place > 0 && f.rules.sibling_percent ? " A younger brother or sister: the sibling discount applies." : "");
+    $("fe-rows").innerHTML = f.months.map(function (m) {
+      return "<tr><td>" + esc(m.name) + "</td><td>" + (m.lines.map(function (l) { return esc(l.name) + " " + rs(l.amount); }).join("<br>") || "-") + "</td><td>" +
+        (m.discount ? esc(m.discount.label) + " −" + rs(m.discount.amount) : "-") + '</td><td class="num"><b>' + rs(m.total) + "</b></td></tr>";
+    }).join("");
+    $("fe-admission").textContent = f.admission_fees.length ? "Charged once at admission: " + f.admission_fees.map(function (l) { return l.name + " " + rs(l.amount); }).join(", ") + "." : "";
+    $("fe-transport").value = t.transport; $("fe-scholar").value = t.scholarship_percent; $("fe-fixed").value = t.fixed_discount;
+    $("fe-staff").checked = t.staff_child; $("fe-nosib").checked = t.no_sibling_discount; $("fe-note").value = t.note;
+    $("fe-staff-pct").textContent = f.rules.staff_child_percent ? "(" + f.rules.staff_child_percent + "% off the tuition)" : "(no staff child discount is set in Fee setup)";
+    $("sf-terms-card").querySelectorAll("input, button").forEach(function (el) { el.disabled = !f.can_change; });
+    $("fe-save").hidden = !f.can_change;
+  }
+  $("fe-save").addEventListener("click", async function () {
+    const body = { transport: Number($("fe-transport").value || 0), scholarship_percent: Number($("fe-scholar").value || 0), fixed_discount: Number($("fe-fixed").value || 0),
+      staff_child: $("fe-staff").checked, no_sibling_discount: $("fe-nosib").checked, note: $("fe-note").value.trim() };
+    F.clear($("sf-terms-card"));
+    if ((body.scholarship_percent || body.fixed_discount || body.staff_child) && body.note.length < 3) { F.error($("fe-note"), "Write why this student gets the discount."); $("fe-note").focus(); return; }
+    const r = await S.api("/api/v1/fees/students/" + ID, { method: "PUT", json: body });
+    if (!r.ok) { S.toast(S.message(r.body, "Not saved.")); return; }
+    S.toast(r.body.changed.length ? "Saved." : "Nothing was changed."); feesShown = false; drawFees();
   });
 
   function initials(name) { const p = (name || "").trim().split(/\s+/); return (((p[0] || "")[0] || "") + (p.length > 1 ? p[p.length - 1][0] : "")).toUpperCase(); }
@@ -367,7 +402,7 @@
       await load();
     } else {
       $("sf-head").hidden = true; $("sf-steps").hidden = false;
-      document.querySelectorAll("#sf-sibs-card, #sf-logins-card, #sf-leave-card, #sf-cert-card").forEach(function (el) { el.remove(); });
+      document.querySelectorAll("#sf-sibs-card, #sf-logins-card, #sf-leave-card, #sf-cert-card, #sf-fee-card, #sf-terms-card").forEach(function (el) { el.remove(); });
       if (!opts.sections.length) { $("sf-none").hidden = false; $("sf-form").hidden = true; $("sf-steps").hidden = true; }
       onPlace(); onRelation();
       showStep(1);

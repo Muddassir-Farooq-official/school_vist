@@ -22,6 +22,8 @@ ITEMS: list[dict] = [
      "short": "Merit", "keywords": "first year seats ranking"},
     {"slug": "marking", "label": "Test marks", "href": "/admissions/marking", "roles": MARKERS, "group": "Admissions", "icon": "exams",
      "mobile_for": (Role.TEACHER,), "short": "Marks", "keywords": "entry test interview examiner"},
+    {"slug": "fee-setup", "label": "Fee setup", "href": "/fees/setup", "roles": (Role.ADMIN, Role.ACCOUNTS, Role.PRINCIPAL), "group": "Fees",
+     "icon": "fees", "keywords": "tuition amounts discount sibling fine challan bank"},
     {"slug": "admission-settings", "label": "Admission settings", "href": "/admissions/settings", "roles": (Role.ADMIN,), "group": "School",
      "icon": "settings", "keywords": "test totals examiners seats"},
     {"slug": "setup", "label": "School setup", "href": "/admin/setup", "roles": (Role.ADMIN,), "group": "School", "icon": "programs",
