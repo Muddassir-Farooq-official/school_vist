@@ -20,6 +20,7 @@ from app.audit.models import AuditEvent
 from app.attendance.router import home_numbers as attendance_numbers, student_summary, teacher_today
 from app.fees.payments import child_fees, home_numbers
 from app.exams.router import child_results
+from app.timetable.router import child_diary_count, lessons_today
 from app.auth.models import Role, User
 from app.core.db import get_db
 from app.core.deps import ready_user
@@ -136,7 +137,7 @@ async def _child_card(db: AsyncSession, s: Student) -> dict:
     return {"id": str(s.id), "name": s.full_name, "admission_no": s.admission_no, "status": s.status, "status_label": Status.LABELS[s.status],
             "class": (cls.name + (" " + g.name if g else "")) if cls else None, "section": sec.letter if sec else None, "roll_no": s.roll_no,
             "campus": cp.name if cp else "", "has_photo": bool(s.photo), "gender": s.gender, "fees": await child_fees(db, s.id),
-            "attendance": await student_summary(db, s), "results": await child_results(db, s)}
+            "attendance": await student_summary(db, s), "results": await child_results(db, s), "diary_today": await child_diary_count(db, s)}
 
 
 @router.get("", summary="What this person's home page shows")
@@ -156,6 +157,7 @@ async def home(db: AsyncSession = Depends(get_db), user: User = Depends(ready_us
     if Role.TEACHER in roles:
         out["teacher"] = await _teacher(db, user)
         out["roll_calls"] = await teacher_today(db, user)
+        out["lessons"] = await lessons_today(db, user)
     kids: list[Student] = []
     if Role.PARENT in roles:
         fams = (await db.execute(select(Family.id).where(Family.parent_user_id == user.id))).scalars().all()

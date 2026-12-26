@@ -1,5 +1,33 @@
 [
   {
+    "version": "8.1.0",
+    "date": "2026-12-26",
+    "title": "Timetable and diary",
+    "summary": "The week's periods for every section, each teacher's own week, and a daily diary of homework that parents read on their phone.",
+    "changes": [
+      {
+        "kind": "new",
+        "for": "School admins",
+        "text": "Timetable: set the periods once (times and breaks), then choose the subject of each period for each section. The teacher comes from Subject teachers, and a teacher cannot be put in two sections at the same time."
+      },
+      {
+        "kind": "new",
+        "for": "Teachers",
+        "text": "My week: every lesson you teach, with today marked. Home shows today's lessons."
+      },
+      {
+        "kind": "new",
+        "for": "Teachers",
+        "text": "Diary: write each day's homework or note for your subjects; class teachers can also write a note for the day."
+      },
+      {
+        "kind": "new",
+        "for": "Parents",
+        "text": "Diary and Timetable for each child, on the phone's bottom bar; home shows how many diary entries there are today."
+      }
+    ]
+  },
+  {
     "version": "8.0.0",
     "date": "2026-12-26",
     "title": "Exams and report cards",

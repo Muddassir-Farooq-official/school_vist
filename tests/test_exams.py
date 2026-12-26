@@ -36,7 +36,7 @@ async def test_marks_results_grades_and_positions(client, school, make_user):
     cls, subs, pg, kids, exam, _ = await _school(client, school, make_user)
     d = (await client.get(f"/api/v1/exams/{exam}")).json()
     papers = {p["subject"]: p["id"] for p in d["by_class"][0]["papers"]}
-    assert {s["label"]: s["students"] for s in d["by_class"][0]["sections"]}["Playgroup - A"] == 4, d["by_class"][0]["sections"]
+    assert {(s["label"], s["campus"]): s["students"] for s in d["by_class"][0]["sections"]}[("Playgroup - A", "Main")] == 4, d["by_class"][0]["sections"]
     # a short English paper out of 40 this term
     assert (await client.put(f"/api/v1/exams/papers/{papers['English']}", json={"total_marks": 40, "pass_marks": 14})).status_code == 200
     await client.put(f"/api/v1/exams/{exam}", json={"state": "MARKING"})

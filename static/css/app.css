@@ -253,3 +253,16 @@ tr.cut td { border-bottom: 2px solid var(--text) !important; }
 .rp-sign { display: flex; justify-content: space-between; margin-top: 56px; } .rp-sign span { border-top: 1px solid #111; min-width: 160px; text-align: center; padding-top: 4px; font-size: 12px; }
 @media print { @page report { size: A4 portrait; margin: 10mm; } .rp-card { page: report; border: 0; margin: 0; max-width: none; padding: 0; page-break-after: always; break-after: page; } .rp-card:last-child { break-after: auto; } }
 @media (max-width: 680px) { .rp-card { padding: 16px; } .rp-who { grid-template-columns: 1fr; } .rp-sum { grid-template-columns: 1fr 1fr; } .rp-table { font-size: 12px; } }
+/* timetable and diary (8.1) */
+.tt-grid th[scope="row"] { white-space: nowrap; background: var(--surface); font-weight: 600; color: var(--text); }
+.tt-grid th small, .tt-grid td small { display: block; color: var(--text-3); font-weight: 400; font-size: 11.5px; }
+.tt-grid td { min-width: 120px; vertical-align: top; }
+.tt-grid td select { height: 34px !important; font-size: 12.5px !important; min-width: 130px; }
+.tt-grid .tt-today { background: var(--accent-soft) !important; }
+.tt-break td, .tt-break th { background: var(--surface-2) !important; color: var(--text-3); text-align: center; font-size: 12px; }
+#tp-rows input[data-k=name] { width: 120px !important; } #tp-rows input[type=time] { width: 130px !important; }
+.dy-e { padding: 12px 20px; border-top: 1px solid var(--surface-3); list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.dy-e:first-child { border-top: 0; }
+#dy-list .panel { margin-bottom: 12px; }
+#dy-list .ms-list { padding: 0; margin: 0; }
+.rc-day .rc-date select { max-width: 220px; }

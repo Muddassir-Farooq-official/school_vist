@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "_icons.html" import nav_icon %}
+{% block title %}Diary{% endblock %}
+{% block heading %}Diary{% endblock %}
+{% block subtitle %}<div class="content-subtitle">Each day's homework and notes, subject by subject. Parents see it on their phone.</div>{% endblock %}
+{% block content %}
+<div id="dy" data-roles="{{ user.role_codes|join(',') }}">
+<section class="card rc-day">
+  <button type="button" class="secondary-btn rc-step" id="dy-prev" aria-label="The day before">{{ nav_icon("chevron-left") }}</button>
+  <div class="rc-date"><input id="dy-on" type="date" aria-label="Day" /><select id="dy-section" aria-label="Section"></select></div>
+  <button type="button" class="secondary-btn rc-step rc-next" id="dy-next" aria-label="The day after">{{ nav_icon("chevron-left") }}</button>
+</section>
+<div id="dy-list"></div>
+<section class="card" id="dy-write" hidden>
+  <h2>Write the diary</h2>
+  <div class="grid2"><div><label for="dw-subject">Subject</label><select id="dw-subject"></select></div></div>
+  <label for="dw-text">Homework or note</label><textarea id="dw-text" rows="3" maxlength="2000" required placeholder="e.g. Exercise 4.2, questions 1 to 5. Bring the colour box tomorrow."></textarea>
+  <div class="fx-actions"><button type="button" class="role-btn" id="dw-save">Save</button><span class="hint">Writing the same subject again replaces it.</span></div>
+</section>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/js/diary.js?v={{ version }}"></script>{% endblock %}

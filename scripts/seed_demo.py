@@ -504,6 +504,69 @@ async def seed_exams(s) -> str:
     return "the " + " and the ".join(made) + "; subject teachers for the class teachers' sections"
 
 
+async def seed_timetable(s) -> str:
+    """The periods, every section's week, and a few days of diary in the class teachers' sections."""
+    from datetime import time, timedelta
+
+    from sqlalchemy import func
+
+    from app.exams.models import Teaching
+    from app.exams.router import section_subjects
+    from app.timetable.models import DiaryEntry, Period, Slot
+    from app.students.router import today as real_today
+
+    if (await s.execute(select(func.count()).select_from(Period))).scalar_one():
+        return "the timetable was already there"
+    cur = (await s.execute(select(Session).where(Session.is_current))).scalar_one_or_none()
+    if cur is None:
+        return "no current session"
+    times = [("1", 8, 0, 8, 40), ("2", 8, 40, 9, 20), ("3", 9, 20, 10, 0), ("Break", 10, 0, 10, 30), ("4", 10, 30, 11, 10), ("5", 11, 10, 11, 50), ("6", 11, 50, 12, 30), ("7", 12, 30, 13, 10)]
+    periods = []
+    for i, (n, h1, m1, h2, m2) in enumerate(times):
+        p = Period(name=n, starts=time(h1, m1), ends=time(h2, m2), is_break=n == "Break", position=i)
+        s.add(p)
+        periods.append(p)
+    await s.flush()
+    lessons = [p for p in periods if not p.is_break]
+    secs = (await s.execute(select(Section).where(Section.session_id == cur.id))).scalars().all()
+    busy: set = set()
+    n = 0
+    for sec in secs:
+        subs = await section_subjects(s, sec)
+        if not subs:
+            continue
+        teach = {t.subject_id: t.teacher_id for t in (await s.execute(select(Teaching).where(Teaching.section_id == sec.id))).scalars()}
+        for d in range(6):
+            for k, p in enumerate(lessons):
+                if d == 4 and k >= 5:
+                    continue                                   # Friday: a shorter day
+                sub = subs[(d * 3 + k) % len(subs)]
+                t = teach.get(sub.id)
+                if t and (t, d, p.id) in busy:
+                    t = None
+                if t:
+                    busy.add((t, d, p.id))
+                s.add(Slot(section_id=sec.id, weekday=d, period_id=p.id, subject_id=sub.id, teacher_id=t))
+                n += 1
+    today = real_today()
+    notes = {"English": "Read the lesson again and learn the new words.", "Urdu": "Write the lesson's question answers in the notebook.",
+             "Mathematics": "Exercise in the book: questions 1 to 5.", "General Science": "Draw the diagram and label it.",
+             "Islamiyat": "Learn the dua by heart.", "Computer": "Revise the parts of a computer."}
+    entries = 0
+    for sec in secs:
+        if not sec.class_teacher_id:
+            continue
+        subs = await section_subjects(s, sec)
+        for back in range(0, 4):
+            day = today - timedelta(days=back)
+            if day.weekday() == 6:
+                continue
+            for sub in subs[:3]:
+                s.add(DiaryEntry(section_id=sec.id, on=day, subject_id=sub.id, text=notes.get(sub.name, f"Revise today's {sub.name} lesson."), written_by=sec.class_teacher_id))
+                entries += 1
+    return f"{len(lessons)} periods and a break, {n} lessons a week, {entries} diary entries"
+
+
 async def seed_messages(s) -> str:
     """A few notices from the school, today's absences told to the families, and fee reminders to the late ones."""
     from sqlalchemy import func
@@ -594,6 +657,8 @@ async def main() -> int:
         await s.flush()
         exams = await seed_exams(s)
         await s.flush()
+        tt = await seed_timetable(s)
+        await s.flush()
         msgs = await seed_messages(s)
         await s.flush()
         left = await seed_leaving(s)
@@ -606,6 +671,7 @@ async def main() -> int:
     print(f"Sample fees: {fees}.")
     print(f"Sample attendance: {att}.")
     print(f"Sample exams: {exams}.")
+    print(f"Sample timetable: {tt}.")
     print(f"Sample messages: {msgs}.")
     print(f"Sample logins (password {PW} for all; the administrator keeps their own password):")
     for username, name, roles in PEOPLE:

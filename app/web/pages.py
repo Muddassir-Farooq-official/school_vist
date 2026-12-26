@@ -263,6 +263,16 @@ async def teaching_page(request: Request, user: User | None = Depends(optional_u
     return await _roles_page(request, user, EX_OFFICE, "teaching.html", "teaching")
 
 
+@router.get("/timetable")
+async def timetable_page(request: Request, user: User | None = Depends(optional_user)):
+    return await _roles_page(request, user, Role.ALL, "timetable.html", "timetable")
+
+
+@router.get("/diary")
+async def diary_page(request: Request, user: User | None = Depends(optional_user)):
+    return await _roles_page(request, user, Role.ALL, "diary.html", "diary")
+
+
 @router.get("/fees/pay")
 async def pay_page(request: Request, user: User | None = Depends(optional_user)):
     return await _roles_page(request, user, (Role.ADMIN, Role.ACCOUNTS), "pay.html", "pay")
