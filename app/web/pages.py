@@ -296,6 +296,41 @@ async def staff_register_page(request: Request, user: User | None = Depends(opti
     return await _roles_page(request, user, STAFF_OFFICE, "staff_register.html", "staff-register")
 
 
+@router.get("/payroll")
+async def payroll_page(request: Request, user: User | None = Depends(optional_user)):
+    return await _roles_page(request, user, (Role.ADMIN, Role.ACCOUNTS), "payroll.html", "payroll", run_id=None)
+
+
+@router.get("/payroll/salaries")
+async def salaries_page(request: Request, user: User | None = Depends(optional_user)):
+    return await _roles_page(request, user, (Role.ADMIN, Role.ACCOUNTS), "salaries.html", "salaries")
+
+
+@router.get("/payroll/advances")
+async def advances_page(request: Request, user: User | None = Depends(optional_user)):
+    return await _roles_page(request, user, (Role.ADMIN, Role.ACCOUNTS), "advances.html", "advances")
+
+
+@router.get("/payroll/{run_id}")
+async def payroll_run_page(run_id: uuid.UUID, request: Request, user: User | None = Depends(optional_user)):
+    return await _roles_page(request, user, (Role.ADMIN, Role.ACCOUNTS), "payroll.html", "payroll", run_id=str(run_id))
+
+
+@router.get("/pay-slips/{run_id}")
+async def pay_slips_page(run_id: uuid.UUID, request: Request, user: User | None = Depends(optional_user)):
+    return await _roles_page(request, user, (Role.ADMIN, Role.ACCOUNTS), "pay_slip.html", "payroll", run_id=str(run_id), slip_id=None)
+
+
+@router.get("/pay-slip/{slip_id}")
+async def pay_slip_page(slip_id: uuid.UUID, request: Request, user: User | None = Depends(optional_user)):
+    return await _roles_page(request, user, Role.ALL, "pay_slip.html", "my-pay", slip_id=str(slip_id), run_id=None)
+
+
+@router.get("/my-pay")
+async def my_pay_page(request: Request, user: User | None = Depends(optional_user)):
+    return await _roles_page(request, user, (Role.ADMIN, Role.PRINCIPAL, Role.CAMPUS_HEAD, Role.ACCOUNTS, Role.TEACHER), "my_pay.html", "my-pay")
+
+
 @router.get("/staff/{staff_id}")
 async def staff_one_page(staff_id: uuid.UUID, request: Request, user: User | None = Depends(optional_user)):
     return await _roles_page(request, user, STAFF_OFFICE, "staff_form.html", "staff", staff_id=str(staff_id))

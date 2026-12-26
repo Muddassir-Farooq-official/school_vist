@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "_icons.html" import nav_icon %}
+{% block title %}Payroll{% endblock %}
+{% block heading %}{% if run_id %}<a href="/payroll" class="stx-back">{{ nav_icon("chevron-left") }} Payroll</a>{% else %}Payroll{% endif %}{% endblock %}
+{% block subtitle %}{% if not run_id %}<div class="content-subtitle">Each month's pay sheet, worked out from salaries and staff attendance: an unpaid day cuts gross ÷ 30; 3 lates = 1 day; leave beyond the quota is unpaid.</div>{% endif %}{% endblock %}
+{% block content %}
+<div id="py" data-run="{{ run_id or '' }}">
+{% if not run_id %}
+<section class="panel sd-panel">
+  <div class="sd-toolbar"><h2 class="py-h">Pay sheets</h2>
+    <div class="sd-tools"><a class="secondary-btn" href="/payroll/salaries">{{ nav_icon("payroll") }} Salaries</a><a class="secondary-btn" href="/payroll/advances">{{ nav_icon("fees") }} Advances</a>
+      <button type="button" class="role-btn" id="py-make" hidden>{{ nav_icon("plus") }} <span id="py-make-label">Make the pay sheet</span></button></div></div>
+  <div class="sd-table-wrap"><table class="sd-table"><thead><tr><th>Month</th><th class="num">Slips</th><th class="num">Gross</th><th class="num">Net to pay</th><th>Paid</th><th>State</th></tr></thead><tbody id="py-runs"></tbody></table></div>
+  <div class="empty-state" id="py-none" hidden><strong>No pay sheets yet</strong><p>Set everyone's salary in Salaries, then make this month's pay sheet.</p></div>
+</section>
+{% else %}
+<section class="card ss-head">
+  <div><h2 id="ps-title"></h2><p class="hint" id="ps-sub"></p></div>
+  <div class="row wrap" id="ps-actions"></div>
+</section>
+<div class="notice" id="ps-missing" hidden></div>
+<div class="kpi-row" id="ps-kpis"></div>
+<section class="panel"><div class="table-wrap"><table class="dash-table no-stack py-sheet" id="ps-table"></table></div></section>
+<section class="card" id="ps-edit" hidden>
+  <h2 id="pe-title"></h2>
+  <p class="hint">Other deductions for this month only (a fine, a mobile bill ...). Salaries and attendance come from their own pages: change them there and press Work it out again.</p>
+  <div id="pe-rows"></div>
+  <button type="button" class="btn small" id="pe-add">{{ nav_icon("plus") }} Add a deduction</button>
+  <label for="pe-note">Note on the slip</label><input id="pe-note" maxlength="200">
+  <div class="fx-actions"><button type="button" class="role-btn" id="pe-save">Save</button><button type="button" class="btn" id="pe-cancel">Cancel</button></div>
+</section>
+{% endif %}
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/js/payroll.js?v={{ version }}"></script>{% endblock %}
