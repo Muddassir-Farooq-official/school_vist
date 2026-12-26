@@ -334,3 +334,54 @@ input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="
 .fe-months .num { text-align: right; white-space: nowrap; }
 .fx-grid tbody th[scope="row"] { text-transform: none; letter-spacing: 0; font-size: .9rem; color: var(--text-primary); }
 .card > .hint + .table-wrap { margin-top: 8px; }
+
+/* ---------------------------------------------------------------- challans (5.1) */
+.ch-sel { min-height: 42px; width: auto; }
+.ch-sums { display: flex; flex-wrap: wrap; gap: 6px 22px; padding: 10px 18px 0; font-size: .86rem; color: var(--text-secondary); }
+.ch-sums:empty { display: none; }
+.ch-sums b { color: var(--text-primary); }
+.sd-table .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ch-arr { display: block; color: var(--text-muted); font-size: .74rem; }
+.ch-tick { width: 1%; }
+.ch-selbar { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 -6px 20px -14px rgba(15, 31, 61, .35); }
+.ch-selbar[hidden] { display: none; }
+.ch-selbar svg, .sd-tools .secondary-btn svg { width: 17px; height: 17px; }
+@media (max-width: 899px) { .ch-selbar { bottom: calc(76px + env(safe-area-inset-bottom)); } }
+@media (max-width: 640px) {
+  .sd-tools .ch-sel { flex: 1 1 45%; }
+  .sd-table .ch-tick { grid-column: 2; grid-row: 2; }
+  .sd-table td.num { grid-column: 1 / -1; padding-left: 0 !important; text-align: left; }
+}
+
+/* the printed challan: A4 landscape, three copies side by side */
+.cp-page { display: grid; grid-template-columns: repeat(3, 1fr); background: #fff; margin: 0 0 18px; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.cp-copy { padding: 12px 14px; border-left: 1px dashed #94a3b8; font-size: 11.5px; color: #0f172a; display: flex; flex-direction: column; gap: 6px; }
+.cp-copy:first-child { border-left: 0; }
+.cp-head { display: flex; gap: 8px; align-items: center; border-bottom: 1.5px solid #0f172a; padding-bottom: 6px; }
+.cp-head img { width: 38px; height: 38px; object-fit: contain; }
+.cp-head h2 { margin: 0; font-size: 14px; line-height: 1.2; }
+.cp-head p { margin: 2px 0 0; font-size: 10px; color: #475569; }
+.cp-label { margin: 0; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; font-size: 10px; background: #f1f5f9; padding: 3px 6px; border-radius: 4px; }
+.cp-bank { margin: 0; font-size: 10.5px; line-height: 1.4; }
+.cp-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px; margin: 0; }
+.cp-meta div { display: flex; gap: 4px; }
+.cp-meta .wide { grid-column: 1 / -1; }
+.cp-meta dt { color: #475569; min-width: 58px; }
+.cp-meta dd { margin: 0; }
+.cp-lines { width: 100%; border-collapse: collapse; margin-top: 2px; }
+.cp-lines td, .cp-lines th { padding: 3px 4px; border-bottom: 1px solid #e2e8f0; text-align: left; }
+.cp-lines .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cp-lines tfoot th { border-top: 1.5px solid #0f172a; border-bottom: 0; font-size: 12.5px; }
+.cp-words { margin: 0; font-style: italic; font-size: 10.5px; }
+.cp-late { margin: 0; font-weight: 600; color: #9a3412; font-size: 10.5px; }
+.cp-note { margin: 0; font-size: 10px; color: #475569; }
+.cp-sign { margin-top: auto; display: flex; justify-content: space-between; padding-top: 22px; }
+.cp-sign span { border-top: 1px solid #0f172a; padding-top: 2px; min-width: 80px; text-align: center; font-size: 10px; }
+@media print {
+  @page { size: A4 landscape; margin: 7mm; }
+  .cp-page { border: 0; border-radius: 0; margin: 0; height: 194mm; page-break-after: always; break-after: page; }
+  .cp-page:last-child { page-break-after: auto; break-after: auto; }
+}
+@media (max-width: 900px) { .cp-page { grid-template-columns: 1fr; } .cp-copy { border-left: 0; border-top: 1px dashed #94a3b8; } .cp-copy:first-child { border-top: 0; } }
+.sd-tools .secondary-btn { white-space: nowrap; }
+@media (max-width: 640px) { .ch-table .sd-act { display: block; grid-column: 2; grid-row: 3; } .ch-table .sd-status { grid-row: 1; } }

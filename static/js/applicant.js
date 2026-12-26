@@ -194,9 +194,17 @@
     $("ap-done-logins").innerHTML = loginHtml(b.parent_sign_in, "Parent's sign-in") + loginHtml(b.student_sign_in, "Student's sign-in") +
       (b.parent_sign_in || b.student_sign_in ? '<p class="hint">Print this or write it down now: the first password is shown only once.</p>' : "");
     $("ap-done-open").href = "/students/" + b.id;
+    $("ap-adm-challan").setAttribute("data-student", b.id);
+    $("ap-adm-challan").hidden = !opts.makes_challans || !!b.existing;
     window.scrollTo(0, 0);
   }
   $("ap-print").addEventListener("click", function () { window.print(); });
+  $("ap-adm-challan").addEventListener("click", async function () {
+    const r = await S.api("/api/v1/fees/challans/admission/" + $("ap-adm-challan").getAttribute("data-student"), { method: "POST" });
+    if (!r.ok) { S.toast(S.message(r.body, "Not made.")); return; }
+    try { sessionStorage.setItem("challan_print_ids", JSON.stringify([r.body.id])); } catch (e) { return; }
+    location.href = "/fees/challans/print";
+  });
 
   function pct(v) { return v == null ? "-" : v + "%"; }
   async function load() {

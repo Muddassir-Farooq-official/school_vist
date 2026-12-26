@@ -13,8 +13,9 @@ Amounts are whole rupees.
 from __future__ import annotations
 
 import uuid
+from datetime import date
 
-from sqlalchemy import Boolean, CheckConstraint, ForeignKey, Integer, String, UniqueConstraint
+from sqlalchemy import Boolean, CheckConstraint, Date, ForeignKey, Integer, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base, IdMixin, TimeMixin
@@ -87,3 +88,78 @@ class StudentFee(TimeMixin, Base):
     fixed_discount: Mapped[int] = mapped_column(Integer, nullable=False, default=0)        # rupees a month off the tuition
     no_sibling_discount: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)   # the office turned it off for this child
     note: Mapped[str] = mapped_column(String(200), nullable=False, default="")              # why (e.g. "Scholarship: 1st in Class 8")
+
+
+# ------------------------------------------------------------------ challans (Phase 2b)
+class ChallanStatus:
+    OPEN = "OPEN"              # nothing paid yet
+    PART = "PART"              # some paid
+    PAID = "PAID"
+    CARRIED = "CARRIED"        # not fully paid when the next challan was made: what was left is on that one as arrears
+    CANCELLED = "CANCELLED"
+    ALL = (OPEN, PART, PAID, CARRIED, CANCELLED)
+    LABELS = {OPEN: "Not paid", PART: "Part paid", PAID: "Paid", CARRIED: "Moved to next challan", CANCELLED: "Cancelled"}
+
+
+class ChallanKind:
+    MONTHLY = "MONTHLY"
+    ADMISSION = "ADMISSION"    # the admission fee with the first month's fees, made at admission
+    ALL = (MONTHLY, ADMISSION)
+
+
+class ChallanCounter(Base):
+    __tablename__ = "challan_counters"
+
+    year: Mapped[int] = mapped_column(Integer, primary_key=True)
+    last: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+
+class Challan(IdMixin, TimeMixin, Base):
+    """One fee challan of one student. What it asks for = fees (after the discount) + arrears; the late fine is worked out when paid."""
+    __tablename__ = "fee_challans"
+    __table_args__ = (UniqueConstraint("year", "serial", name="uq_fee_challans_serial"),
+                      CheckConstraint("status IN ('OPEN', 'PART', 'PAID', 'CARRIED', 'CANCELLED')", name="status"),
+                      CheckConstraint("kind IN ('MONTHLY', 'ADMISSION')", name="kind"),
+                      CheckConstraint("fees >= 0 AND arrears >= 0 AND paid >= 0 AND fine_paid >= 0", name="amounts"))
+
+    number: Mapped[str] = mapped_column(String(20), nullable=False, unique=True)         # FC-2026-000001
+    year: Mapped[int] = mapped_column(Integer, nullable=False)
+    serial: Mapped[int] = mapped_column(Integer, nullable=False)
+    kind: Mapped[str] = mapped_column(String(10), nullable=False, default=ChallanKind.MONTHLY)
+    student_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("students.id", ondelete="RESTRICT"), nullable=False, index=True)
+    session_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("sessions.id", ondelete="RESTRICT"), nullable=False)
+    campus_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("campuses.id", ondelete="RESTRICT"), nullable=False, index=True)
+    section_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("sections.id", ondelete="SET NULL"), nullable=True, index=True)
+    class_label: Mapped[str] = mapped_column(String(80), nullable=False, default="")       # as printed: "Class 3 - A"
+    month: Mapped[date] = mapped_column(Date, nullable=False, index=True)                  # the 1st of the month it is for
+    issued_on: Mapped[date] = mapped_column(Date, nullable=False)
+    due_on: Mapped[date] = mapped_column(Date, nullable=False)
+    fees: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    arrears: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    fine_per_day: Mapped[int] = mapped_column(Integer, nullable=False, default=0)          # the rule when it was made (printed on it)
+    fine_cap: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    paid: Mapped[int] = mapped_column(Integer, nullable=False, default=0)                  # towards fees and arrears
+    fine_paid: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    status: Mapped[str] = mapped_column(String(10), nullable=False, default=ChallanStatus.OPEN)
+    carried_to: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("fee_challans.id", ondelete="SET NULL"), nullable=True)
+    cancel_reason: Mapped[str] = mapped_column(String(200), nullable=False, default="")
+    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    prints: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+    @property
+    def total(self) -> int:
+        return self.fees + self.arrears
+
+    @property
+    def balance(self) -> int:
+        return max(self.total - self.paid, 0)
+
+
+class ChallanLine(IdMixin, Base):
+    """A line printed on a challan: a fee, the discount (a negative amount), or the arrears."""
+    __tablename__ = "fee_challan_lines"
+
+    challan_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("fee_challans.id", ondelete="CASCADE"), nullable=False, index=True)
+    name: Mapped[str] = mapped_column(String(80), nullable=False)
+    amount: Mapped[int] = mapped_column(Integer, nullable=False)
+    position: Mapped[int] = mapped_column(Integer, nullable=False, default=0)

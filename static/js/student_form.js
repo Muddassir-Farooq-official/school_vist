@@ -202,6 +202,8 @@
     $("sf-done-logins").innerHTML = loginHtml(b.parent_sign_in, "Parent's sign-in") + loginHtml(b.student_sign_in, "Student's sign-in") +
       (b.parent_sign_in || b.student_sign_in ? '<p class="hint">Print this or write it down now: the first password is shown only once.</p>' : "");
     $("sf-open").href = "/students/" + b.id;
+    $("sf-adm-challan").setAttribute("data-student", b.id);
+    $("sf-adm-challan").hidden = !opts.makes_challans;
     window.scrollTo(0, 0);
   }
   $("sf-print").addEventListener("click", function () { window.print(); });
@@ -326,7 +328,39 @@
     $("fe-staff-pct").textContent = f.rules.staff_child_percent ? "(" + f.rules.staff_child_percent + "% off the tuition)" : "(no staff child discount is set in Fee setup)";
     $("sf-terms-card").querySelectorAll("input, button").forEach(function (el) { el.disabled = !f.can_change; });
     $("fe-save").hidden = !f.can_change;
+    drawChallans();
   }
+  const CHIP = { OPEN: "pending", PART: "suspended", PAID: "paid", CARRIED: "cancelled", CANCELLED: "dropped" };
+  function printChallans(ids) {
+    try { sessionStorage.setItem("challan_print_ids", JSON.stringify(ids)); } catch (e) { return; }
+    location.href = "/fees/challans/print";
+  }
+  async function drawChallans() {
+    const r = await S.api("/api/v1/fees/challans/student/" + ID);
+    if (!r.ok) return;
+    const b = r.body;
+    $("fc-owed").textContent = b.owed ? "Still to pay: " + rs(b.owed) : b.items.length ? "Nothing to pay now." : "";
+    $("fc-list").innerHTML = b.items.length ? '<div class="table-wrap"><table class="dash-table"><thead><tr><th>Challan</th><th>Month</th><th>Due</th><th class="num">Asked</th><th class="num">Paid</th><th>Status</th><th></th></tr></thead><tbody>' +
+      b.items.map(function (c) {
+        return "<tr><td><b>" + esc(c.number) + "</b>" + (c.kind === "ADMISSION" ? '<br><small class="hint">Admission</small>' : "") + "</td><td>" + esc(c.month_name) + "</td><td>" + esc(S.dates.dmy(c.due_on)) +
+          '</td><td class="num">' + rs(c.total) + '</td><td class="num">' + (c.paid ? rs(c.paid) : "-") + '</td><td><span class="status-pill ' + (CHIP[c.status] || "") + '">' + esc(c.status_label) + "</span></td><td>" +
+          (b.can_change && c.status !== "CANCELLED" ? '<button type="button" class="btn small" data-print-challan="' + c.id + '">Print</button>' : "") + "</td></tr>";
+      }).join("") + "</tbody></table></div>" : '<p class="hint">No challans yet. They are made each month on the Challans page.</p>';
+    $("fc-admission").hidden = !(b.can_change && b.can_make_admission);
+  }
+  $("fc-list").addEventListener("click", function (e) { const t = e.target.closest("[data-print-challan]"); if (t) printChallans([t.getAttribute("data-print-challan")]); });
+  $("fc-admission").addEventListener("click", async function () {
+    const r = await S.api("/api/v1/fees/challans/admission/" + ID, { method: "POST" });
+    if (!r.ok) { S.toast(S.message(r.body, "Not made.")); return; }
+    printChallans([r.body.id]);
+  });
+  $("sf-adm-challan").addEventListener("click", async function () {
+    const id = $("sf-adm-challan").getAttribute("data-student");
+    const r = await S.api("/api/v1/fees/challans/admission/" + id, { method: "POST" });
+    if (!r.ok) { S.toast(S.message(r.body, "Not made.")); return; }
+    printChallans([r.body.id]);
+  });
+
   $("fe-save").addEventListener("click", async function () {
     const body = { transport: Number($("fe-transport").value || 0), scholarship_percent: Number($("fe-scholar").value || 0), fixed_discount: Number($("fe-fixed").value || 0),
       staff_child: $("fe-staff").checked, no_sibling_discount: $("fe-nosib").checked, note: $("fe-note").value.trim() };
@@ -402,7 +436,7 @@
       await load();
     } else {
       $("sf-head").hidden = true; $("sf-steps").hidden = false;
-      document.querySelectorAll("#sf-sibs-card, #sf-logins-card, #sf-leave-card, #sf-cert-card, #sf-fee-card, #sf-terms-card").forEach(function (el) { el.remove(); });
+      document.querySelectorAll("#sf-sibs-card, #sf-logins-card, #sf-leave-card, #sf-cert-card, #sf-fee-card, #sf-terms-card, #sf-challans-card").forEach(function (el) { el.remove(); });
       if (!opts.sections.length) { $("sf-none").hidden = false; $("sf-form").hidden = true; $("sf-steps").hidden = true; }
       onPlace(); onRelation();
       showStep(1);

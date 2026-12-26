@@ -69,6 +69,7 @@ async def options(db: AsyncSession = Depends(get_db), user: User = Depends(staff
             "classes": [{"id": str(c.id), "name": c.name} for c in classes],
             "first_class_id": str(await _first_class_id(db) or "") or None,
             "students_sign_in": bool(school and school.students_sign_in), "today": today().isoformat(),
+            "makes_challans": bool({Role.ADMIN, Role.ACCOUNTS} & set(user.role_codes)),
             "genders": GENDERS, "blood_groups": BLOOD_GROUPS, "relations": RELATIONS, "statuses": Status.LABELS}
 
 

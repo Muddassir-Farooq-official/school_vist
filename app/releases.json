@@ -1,5 +1,43 @@
 [
   {
+    "version": "5.1.0",
+    "date": "2026-12-26",
+    "title": "Fees, part 2: challans",
+    "summary": "Make each month's fee challans in one go, and print them on A4 in three copies: bank, school and parent. A new student gets an admission challan.",
+    "changes": [
+      {
+        "kind": "new",
+        "for": "Accounts, school admins",
+        "text": "Challans (menu: Fees): choose the month (and a campus or class if you like) and press Make the challans. Every studying student who has none for that month gets one, from the fee setup, their transport and their one biggest discount."
+      },
+      {
+        "kind": "new",
+        "for": "Accounts, school admins",
+        "text": "Unpaid fees are not lost: what is unpaid on a student's last challan goes on the next one as arrears (with the months), and the old challan shows 'Moved to next challan'."
+      },
+      {
+        "kind": "new",
+        "for": "Accounts, school admins",
+        "text": "Print one challan, the ones you tick, or all shown: one A4 landscape page each with the bank's, school's and parent's copies, the bank account, the amount in words and the late fine. A second print says Duplicate."
+      },
+      {
+        "kind": "new",
+        "for": "Accounts, school admins",
+        "text": "Admission challan: after admitting a student (or from their Fees tab), print the admission fee with this month's fees on one challan."
+      },
+      {
+        "kind": "new",
+        "for": "Accounts, school admins",
+        "text": "A challan is due on the school's due day; one made on or after that day is due a week after it is made. A challan nothing is paid on can be cancelled with a reason."
+      },
+      {
+        "kind": "new",
+        "for": "Office staff",
+        "text": "Each student's Fees tab lists their challans and what is still to pay. The principal and campus heads can see challans."
+      }
+    ]
+  },
+  {
     "version": "5.0.0",
     "date": "2026-12-26",
     "title": "Fees, part 1: fee setup",

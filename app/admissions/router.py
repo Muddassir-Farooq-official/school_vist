@@ -162,6 +162,7 @@ async def options(db: AsyncSession = Depends(get_db), user: User = Depends(staff
                          for k, a in sett.items()],
             "sections": sections, "first_class_id": str(await st._first_class_id(db) or "") or None,
             "steps": Step.LABELS, "blood_groups": BLOOD_GROUPS, "relations": RELATIONS, "pass_percent": PASS_PERCENT, "today": st.today().isoformat(),
+            "makes_challans": bool({Role.ADMIN, Role.ACCOUNTS} & set(user.role_codes)),
             "admin": Role.ADMIN in user.role_codes}
 
 

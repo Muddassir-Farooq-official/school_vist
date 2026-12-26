@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Print challans{% endblock %}
+{% block heading %}Print challans{% endblock %}
+{% block subtitle %}<div class="content-subtitle">Each challan is one A4 page, landscape, in three copies: bank, school and parent. Cut along the dotted lines.</div>{% endblock %}
+{% block content %}
+<div class="row wrap no-print" style="margin-bottom:12px">
+  <button type="button" class="role-btn" id="cp-print">Print</button>
+  <a class="btn" href="/fees/challans">Back to challans</a>
+  <span class="hint" id="cp-note"></span>
+</div>
+<div id="cp-pages"></div>
+{% endblock %}
+{% block scripts %}<script src="/static/js/challan_print.js?v={{ version }}"></script>{% endblock %}

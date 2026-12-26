@@ -183,6 +183,16 @@ async def admission_settings_page(request: Request, user: User | None = Depends(
     return await _roles_page(request, user, (Role.ADMIN,), "admission_settings.html", "admission-settings")
 
 
+@router.get("/fees/challans")
+async def challans_page(request: Request, user: User | None = Depends(optional_user)):
+    return await _staff_page(request, user, "challans.html", "challans")
+
+
+@router.get("/fees/challans/print")
+async def challans_print_page(request: Request, user: User | None = Depends(optional_user)):
+    return await _roles_page(request, user, (Role.ADMIN, Role.ACCOUNTS), "challan_print.html", "challans")
+
+
 @router.get("/fees/setup")
 async def fee_setup_page(request: Request, user: User | None = Depends(optional_user)):
     return await _roles_page(request, user, (Role.ADMIN, Role.ACCOUNTS, Role.PRINCIPAL), "fee_setup.html", "fee-setup")
