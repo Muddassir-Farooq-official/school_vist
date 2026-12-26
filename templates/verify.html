@@ -2,10 +2,10 @@
 {% block title %}Certificate check{% endblock %}
 {% block body_class %}auth{% endblock %}
 {% block shell %}
-<main class="auth-box" id="vf" data-code="{{ code }}">
+<main class="error-page" id="vf" data-code="{{ code }}">
   <div class="card verify-card">
     <img id="vf-logo" alt="" hidden />
-    <h1 id="vf-school">{{ school_name }}</h1>
+    <h1 id="vf-school">{{ brand.name }}</h1>
     <div id="vf-result"><p class="hint">Checking…</p></div>
   </div>
 </main>

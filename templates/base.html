@@ -3,36 +3,101 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#13255a" />
-  <title>{% block title %}{{ school_name }}{% endblock %} &middot; {{ school_name }}</title>
-  <link rel="stylesheet" href="/static/css/app.css" />
+  <title>{% block title %}{{ brand.short_name }}{% endblock %} &mdash; {{ brand.short_name }}</title>
+  <link rel="stylesheet" href="/static/css/theme.css?v={{ version }}" />
+  <link rel="stylesheet" href="/static/css/dashboard.css?v={{ version }}" />
+  <link rel="stylesheet" href="/static/css/app.css?v={{ version }}" />
+  {% block extra_head %}{% endblock %}
+  <link rel="icon" type="{{ 'image/png' if brand.has_logo else 'image/svg+xml' }}" href="{{ brand.logo_url if brand.has_logo else '/static/icons/app.svg' }}" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta name="theme-color" content="{{ brand.theme_color }}" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="{{ brand.short_name }}" />
+  <link rel="apple-touch-icon" href="/app-icon-180.png" />
 </head>
-<body class="{% block body_class %}{% endblock %}{% if demo_site %} demo{% endif %}">
-{% if demo_site %}<div class="demo-ribbon">Demo school &middot; sample data</div>{% endif %}
+{% from "_icons.html" import nav_icon %}
+<body class="{% block body_class %}{% endblock %}{% if brand.is_demo %} demo{% endif %}">
+{% if brand.is_demo %}<div class="demo-pill" aria-hidden="true">Demo school &ndash; sample data</div>{% endif %}
 {% block shell %}
-<div class="shell">
-  <aside class="side" id="side" aria-label="Menu">
-    <div class="side-brand"><span class="logo-dot" aria-hidden="true">{{ school_name[:1] }}</span><span>{{ school_name }}</span></div>
-    <nav><ul class="menu">
-      {% for item in menu %}<li><a href="{{ item.path }}"{% if item.key == active %} aria-current="page" class="active"{% endif %}>{{ item.label }}</a></li>{% endfor %}
-    </ul></nav>
-    <div class="side-foot">
-      <div class="who"><strong>{{ user.full_name }}</strong><small>{{ role_labels | join(" · ") }}</small></div>
-      <button type="button" class="btn ghost" id="sign-out">Sign out</button>
+<div id="app-shell" class="app-shell">
+  <div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
+
+  <aside id="drawer" class="drawer" aria-label="Menu">
+    <div class="drawer-brand">
+      <span class="brand-mark{% if brand.has_logo %} has-logo{% endif %}">{% if brand.has_logo %}<img src="{{ brand.logo_url }}" alt="" />{% else %}{{ brand.initials }}{% endif %}</span>
+      <span class="brand-text"><b>{{ brand.short_name }}</b><small>{{ portal_label }}</small></span>
+      <button id="drawer-close" class="drawer-close" type="button" aria-label="Close menu">{{ nav_icon("close") }}</button>
+    </div>
+
+    <nav class="drawer-nav" aria-label="Menu">
+      <div class="drawer-search" role="search">
+        {{ nav_icon("search") }}
+        <input type="search" id="nav-search" placeholder="Search the menu" aria-label="Search the menu" autocomplete="off" enterkeyhint="go" />
+        <kbd class="drawer-kbd" aria-hidden="true">/</kbd>
+      </div>
+      <p class="drawer-noresult" id="nav-noresult" hidden>No page matches.</p>
+      {% for group, items in menu_groups %}
+        {% if group %}
+        {% set here = items|selectattr("slug", "equalto", active)|list %}
+        <div class="drawer-section{% if here %} has-active{% endif %}" data-group="{{ group }}">
+          <button type="button" class="drawer-group" aria-expanded="true" aria-controls="nav-g{{ loop.index }}">
+            <span class="drawer-group-name">{{ group }}</span>{{ nav_icon("chevron-down") }}
+          </button>
+          <div class="drawer-group-items" id="nav-g{{ loop.index }}">
+            {% for it in items %}<a href="{{ it.href }}" class="drawer-link{% if it.slug == active %} active{% endif %}" data-nav="{{ it.slug }}"{% if it.keywords %} data-keywords="{{ it.keywords }}"{% endif %}{% if it.slug == active %} aria-current="page"{% endif %}>{{ nav_icon(it.icon) }}<span>{{ it.label }}</span></a>{% endfor %}
+          </div>
+        </div>
+        {% else %}
+          {% for it in items %}<a href="{{ it.href }}" class="drawer-link{% if it.slug == active %} active{% endif %}" data-nav="{{ it.slug }}"{% if it.slug == active %} aria-current="page"{% endif %}>{{ nav_icon(it.icon) }}<span>{{ it.label }}</span></a>{% endfor %}
+        {% endif %}
+      {% endfor %}
+    </nav>
+
+    <div class="drawer-footer">
+      <a class="drawer-link{% if active == 'password' %} active{% endif %}" href="/account/password">{{ nav_icon("settings") }}<span>Change password</span></a>
+      <button id="sign-out" class="drawer-link logout-link" type="button">{{ nav_icon("logout") }}<span>Sign out</span></button>
+      <p class="drawer-version">Version {{ version }}</p>
     </div>
   </aside>
-  <div class="main">
-    <header class="top">
-      <button type="button" class="btn icon" id="menu-toggle" aria-controls="side" aria-expanded="false" aria-label="Menu">&#9776;</button>
-      <h1>{% block heading %}{% endblock %}</h1>
+
+  <div class="app-content">
+    <header class="content-topbar">
+      <button id="drawer-open" class="drawer-toggle" type="button" aria-label="Open menu" aria-controls="drawer" aria-expanded="false">{{ nav_icon("menu") }}</button>
+      <div class="content-title-group">
+        <h1 class="content-title">{% block heading %}{% endblock %}</h1>
+        {% block subtitle %}{% endblock %}
+      </div>
+      <div class="content-topbar-right">
+        <details class="user-menu">
+          <summary class="user-chip" aria-label="Your account">
+            <span class="user-avatar" aria-hidden="true">{{ user_initials }}</span>
+            <span class="user-who"><b>{{ user.full_name }}</b><small>{{ role_labels | join(" · ") }}</small></span>
+            {{ nav_icon("chevron-down") }}
+          </summary>
+          <div class="user-menu-list" role="menu">
+            <span class="user-menu-name">{{ user.username }}</span>
+            <a href="/account/password" role="menuitem">{{ nav_icon("settings") }}<span>Change password</span></a>
+            {% if "ADMIN" in user.role_codes %}<a href="/account/two-step" role="menuitem">{{ nav_icon("key") }}<span>Two-step sign-in</span></a>{% endif %}
+            <button type="button" role="menuitem" id="sign-out-2">{{ nav_icon("logout") }}<span>Sign out</span></button>
+          </div>
+        </details>
+      </div>
     </header>
     <div class="licence-bar" id="licence-bar" role="status" hidden></div>
-    <main class="content">{% block content %}{% endblock %}</main>
+    <main class="content-main content">{% block content %}{% endblock %}</main>
   </div>
 </div>
+
+<nav class="bottom-nav" aria-label="Quick navigation">
+  {% for it in menu if it.mobile %}
+  <a href="{{ it.href }}" class="bottom-link{% if it.slug == active %} active{% endif %}"{% if it.slug == active %} aria-current="page"{% endif %}>{{ nav_icon(it.icon) }}<span>{{ it.short or it.label }}</span></a>
+  {% endfor %}
+  <button type="button" class="bottom-link" id="bottom-more" aria-label="More menu">{{ nav_icon("menu") }}<span>More</span></button>
+</nav>
 {% endblock %}
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
-<script src="/static/js/app.js"></script>
+<script src="/static/js/app.js?v={{ version }}"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

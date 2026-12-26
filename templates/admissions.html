@@ -1,10 +1,11 @@
 {% extends "base.html" %}
 {% block title %}Admissions{% endblock %}
 {% block heading %}Admissions{% endblock %}
+{% block subtitle %}<div class=\"content-subtitle\">Everyone who asked about a place, from the first inquiry to admission. Open one to complete the form, enter marks or admit.</div>{% endblock %}
 {% block content %}
 <section class="card">
   <div class="item-head">
-    <div class="steps" id="ad-steps" role="tablist" aria-label="Step"></div>
+    <div class="step-chips" id="ad-steps" role="tablist" aria-label="Step"></div>
     <div class="row wrap">
       <a class="btn small" href="/admissions/merit" id="ad-merit-link">Class 11 merit list</a>
       <a class="btn small" href="/admissions/settings" id="ad-settings-link" hidden>Settings</a>

@@ -269,6 +269,9 @@ async def upload_logo(request: Request, file: UploadFile = File(...), db: AsyncS
     if old:
         (_logo_dir() / old).unlink(missing_ok=True)
     await record(db, "setup.logo", actor=user, entity_type="school", entity_id="1", summary="School logo changed", request=request)
+    from app.web import brand
+
+    brand.forget()
     return {"ok": True}
 
 
@@ -279,6 +282,9 @@ async def remove_logo(request: Request, db: AsyncSession = Depends(get_db), user
         (_logo_dir() / school.logo).unlink(missing_ok=True)
         school.logo = ""
         await record(db, "setup.logo", actor=user, entity_type="school", entity_id="1", summary="School logo removed", request=request)
+        from app.web import brand
+
+        brand.forget()
     return {"ok": True}
 
 

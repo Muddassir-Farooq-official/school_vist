@@ -54,6 +54,17 @@ READ_ONLY_OK = ("/api/v1/auth/", "/internal/console/")
 
 
 @app.middleware("http")
+async def school_brand(request: Request, call_next):
+    """Pages carry the school's own name and logo (School setup); the API does not need them."""
+    p = request.url.path
+    if request.method == "GET" and not p.startswith(("/api/", "/internal/", "/static/", "/health/", "/school-logo")):
+        from app.web import brand
+
+        request.state.brand = await brand.current()
+    return await call_next(request)
+
+
+@app.middleware("http")
 async def licence_read_only(request: Request, call_next):
     if request.method in ("POST", "PUT", "PATCH", "DELETE") and request.url.path.startswith("/api/") and not request.url.path.startswith(READ_ONLY_OK):
         row = await licence.current()
