@@ -28,3 +28,11 @@ async def test_school_colour_from_setup_and_logo(client, school, tmp_path):
     brand.forget()
     page = (await client.get("/students", headers={"Accept": "text/html"})).text
     assert "--accent: #0f766e" in page and "/static/css/ui.css" in page and "dashboard.css" not in page
+
+
+def test_the_phone_menu_opens():
+    """app.js marks the open menu with the class drawer-open on #drawer; ui.css must slide that in (6.0 fix)."""
+    from pathlib import Path
+    css = Path("static/css/ui.css").read_text()
+    js = Path("static/js/app.js").read_text()
+    assert 'drawer.classList.add("drawer-open")' in js and ".drawer.drawer-open { transform: none; }" in css

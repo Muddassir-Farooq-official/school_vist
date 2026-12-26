@@ -35,7 +35,7 @@ ITEMS: list[dict] = [
     {"slug": "admission-settings", "label": "Admission settings", "href": "/admissions/settings", "roles": (Role.ADMIN,), "group": "School",
      "icon": "settings", "keywords": "test totals examiners seats"},
     {"slug": "setup", "label": "School setup", "href": "/admin/setup", "roles": (Role.ADMIN,), "group": "School", "icon": "programs",
-     "keywords": "campuses sessions classes subjects sections logo"},
+     "keywords": "campuses sessions classes subjects sections logo colour color theme brand"},
     {"slug": "audit", "label": "Audit log", "href": "/admin/audit", "roles": (Role.ADMIN,), "group": "School", "icon": "shield",
      "keywords": "history who changed sign-ins"},
     {"slug": "two-step", "label": "Two-step sign-in", "href": "/account/two-step", "roles": (Role.ADMIN,), "group": "My account", "icon": "key",
