@@ -136,6 +136,12 @@
       }).join("") || '<li><span class="empty-state">You are not the class teacher of a section. The school admin chooses class teachers.</span></li>';
       $("hm-rc").hidden = false; shown += 1;
     }
+    if (d.lessons && d.lessons.length) {
+      $("hm-les-list").innerHTML = d.lessons.map(function (x) {
+        return "<li><span><b>" + esc(x.subject) + " · " + esc(x.section) + "</b><small>Period " + esc(x.period) + ", " + x.starts + "–" + x.ends + '</small></span><a class="link-btn" href="/diary?section=' + x.section_id + '">Diary</a></li>';
+      }).join("");
+      $("hm-les").hidden = false; shown += 1;
+    }
     if (d.admissions) {
       const a = d.admissions;
       $("hm-adm-list").innerHTML = row("New inquiries", "the form still has gaps", a.inquiries, "/admissions?step=INQUIRY") +
@@ -163,7 +169,7 @@
         const pic = c.has_photo ? '<img src="/api/v1/home/photo/' + c.id + '" alt="" loading="lazy" />' : '<span class="hm-kid-none" aria-hidden="true">' + esc(c.name.charAt(0)) + "</span>";
         return '<div class="hm-kid">' + pic + "<div><b>" + esc(c.name) + "</b><span>" + esc(c["class"] ? c["class"] + " · Section " + c.section : c.status_label) +
           (c.roll_no ? " · Roll no. " + c.roll_no : "") + "</span><span>Admission no. " + esc(c.admission_no) + (c.campus ? " · " + esc(c.campus) : "") + "</span>" +
-          (c.status !== "ACTIVE" ? '<span class="dash-chip warn">' + esc(c.status_label) + "</span>" : "") + attLine(c.attendance) + feeLine(c.fees) + resLine(c) + "</div></div>";
+          (c.status !== "ACTIVE" ? '<span class="dash-chip warn">' + esc(c.status_label) + "</span>" : "") + attLine(c.attendance) + (c.diary_today ? '<span class="hm-fee">Diary today: <b>' + c.diary_today + (c.diary_today === 1 ? " entry" : " entries") + '</b> · <a href="/diary">Read it</a></span>' : "") + feeLine(c.fees) + resLine(c) + "</div></div>";
       }).join("") || '<p class="empty-state">No children are linked to your sign-in yet. Ask the school office.</p>';
       $("hm-kids").hidden = false; shown += 1;
     }

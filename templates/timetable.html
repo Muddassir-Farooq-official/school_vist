@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "_icons.html" import nav_icon %}
+{% block title %}Timetable{% endblock %}
+{% block heading %}Timetable{% endblock %}
+{% block subtitle %}<div class="content-subtitle">The week, Monday to Saturday: which subject and teacher in each period.</div>{% endblock %}
+{% block content %}
+<div id="tt" data-roles="{{ user.role_codes|join(',') }}">
+<section class="card" id="tt-pick">
+  <div class="grid3">
+    <div id="tt-who-box"><label for="tt-who">Show</label><select id="tt-who"></select></div>
+  </div>
+  <p class="hint" id="tt-hint"></p>
+</section>
+<section class="panel"><div class="table-wrap"><table class="dash-table no-stack tt-grid" id="tt-grid"></table></div><p class="empty-state" id="tt-empty" hidden></p></section>
+<section class="card" id="tt-periods" hidden>
+  <div class="item-head"><h2>Periods</h2><button type="button" class="btn small" id="tp-add">Add a period</button></div>
+  <p class="hint">The same times every day. A break has no lessons.</p>
+  <div class="table-wrap"><table class="dash-table no-stack"><thead><tr><th>Name</th><th>Starts</th><th>Ends</th><th>Break</th><th></th></tr></thead><tbody id="tp-rows"></tbody></table></div>
+  <div class="fx-actions"><button type="button" class="role-btn" id="tp-save">Save the periods</button></div>
+</section>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/js/timetable.js?v={{ version }}"></script>{% endblock %}
