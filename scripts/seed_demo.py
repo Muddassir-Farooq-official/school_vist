@@ -53,46 +53,76 @@ HSSC_GROUP = {"Pre-Medical": [("Physics", 100, 33, 15), ("Chemistry", 100, 33, 1
 
 
 async def seed_school(s) -> str:
-    if await s.get(School, 1):
-        return "the school was already set up"
-    s.add(School(id=1, name="AMS School", short_name="AMS", registration_no="Sample-0001", board="BISE Abbottabad", address="Mansehra Road",
-                 city="Abbottabad", phone="0992-000000", email="info@example.com", principal_name="Saima Akhtar"))
-    main, girls = Campus(name="Main Campus", address="Mansehra Road, Abbottabad", position=0), Campus(name="Girls Campus", address="Jinnahabad, Abbottabad", position=1)
-    session = Session(name="2026-27", starts_on=date(2026, 4, 1), ends_on=date(2027, 3, 31), is_current=True)
-    s.add_all([main, girls, session])
-    await s.flush()
-    classes = []
-    for i, (name, stage) in enumerate(LADDER):
-        c = SchoolClass(name=name, stage=stage, position=i)
-        s.add(c)
-        classes.append(c)
-    await s.flush()
-    for a, b in zip(classes, classes[1:]):
-        a.next_class_id = b.id
-    for c in classes:
-        groups = {}
-        for j, g in enumerate(SUGGESTED_GROUPS.get(c.stage, [])):
-            groups[g] = ClassGroup(class_id=c.id, name=g, position=j)
-            s.add(groups[g])
-        await s.flush()
-        common = EARLY if c.stage == "EARLY" else PRIMARY if c.stage in ("PRIMARY", "MIDDLE") else SSC_ALL if c.stage.startswith("SSC") else HSSC_ALL
-        own = SSC_GROUP if c.stage.startswith("SSC") else HSSC_GROUP if c.stage.startswith("HSSC") else {}
-        n = 0
-        for name, total, passing, practical in common:
-            s.add(Subject(class_id=c.id, name=name, total_marks=total, pass_marks=passing, practical_marks=practical, position=n)); n += 1
-        for gname, subs in own.items():
-            for name, total, passing, practical in subs:
-                s.add(Subject(class_id=c.id, group_id=groups[gname].id, name=name, total_marks=total, pass_marks=passing, practical_marks=practical, position=n)); n += 1
-        if groups:
-            for g in groups.values():
-                s.add(Section(session_id=session.id, campus_id=main.id, class_id=c.id, group_id=g.id, letter="A"))
-            first = next(iter(groups.values()))
-            s.add(Section(session_id=session.id, campus_id=girls.id, class_id=c.id, group_id=first.id, letter="A"))
+    """Adds each part of the school that is missing (the school's details, campuses, the current session, the classes with
+    their groups and subjects, this session's sections), so a demo where someone saved only the school's name still fills."""
+    from sqlalchemy import func
+
+    from app.students.router import today
+
+    added: list[str] = []
+    if await s.get(School, 1) is None:
+        s.add(School(id=1, name="AMS School", short_name="AMS", registration_no="Sample-0001", board="BISE Abbottabad", address="Mansehra Road",
+                     city="Abbottabad", phone="0992-000000", email="info@example.com", principal_name="Saima Akhtar"))
+        added.append("school details")
+    campuses = (await s.execute(select(Campus).order_by(Campus.position))).scalars().all()
+    if not campuses:
+        campuses = [Campus(name="Main Campus", address="Mansehra Road, Abbottabad", position=0), Campus(name="Girls Campus", address="Jinnahabad, Abbottabad", position=1)]
+        s.add_all(campuses)
+        added.append("2 campuses")
+    session = (await s.execute(select(Session).where(Session.is_current))).scalar_one_or_none()
+    if session is None:
+        t = today()
+        y = t.year if t.month >= 4 else t.year - 1                  # the school year runs April to March
+        name = f"{y}-{(y + 1) % 100:02d}"
+        session = (await s.execute(select(Session).where(Session.name == name))).scalar_one_or_none()
+        if session is None:
+            session = Session(name=name, starts_on=date(y, 4, 1), ends_on=date(y + 1, 3, 31), is_current=True)
+            s.add(session)
         else:
-            for letter in ("A", "B"):
-                s.add(Section(session_id=session.id, campus_id=main.id, class_id=c.id, letter=letter))
-            s.add(Section(session_id=session.id, campus_id=girls.id, class_id=c.id, letter="A"))
-    return f"{len(classes)} classes, 2 campuses, session 2026-27"
+            session.is_current = True
+        added.append(f"session {name}")
+    await s.flush()
+    classes = (await s.execute(select(SchoolClass).order_by(SchoolClass.position))).scalars().all()
+    if not classes:
+        for i, (name, stage) in enumerate(LADDER):
+            c = SchoolClass(name=name, stage=stage, position=i)
+            s.add(c)
+            classes.append(c)
+        await s.flush()
+        for a, b in zip(classes, classes[1:]):
+            a.next_class_id = b.id
+        for c in classes:
+            groups = {}
+            for j, g in enumerate(SUGGESTED_GROUPS.get(c.stage, [])):
+                groups[g] = ClassGroup(class_id=c.id, name=g, position=j)
+                s.add(groups[g])
+            await s.flush()
+            common = EARLY if c.stage == "EARLY" else PRIMARY if c.stage in ("PRIMARY", "MIDDLE") else SSC_ALL if c.stage.startswith("SSC") else HSSC_ALL
+            own = SSC_GROUP if c.stage.startswith("SSC") else HSSC_GROUP if c.stage.startswith("HSSC") else {}
+            n = 0
+            for name, total, passing, practical in common:
+                s.add(Subject(class_id=c.id, name=name, total_marks=total, pass_marks=passing, practical_marks=practical, position=n)); n += 1
+            for gname, subs in own.items():
+                for name, total, passing, practical in subs:
+                    s.add(Subject(class_id=c.id, group_id=groups[gname].id, name=name, total_marks=total, pass_marks=passing, practical_marks=practical, position=n)); n += 1
+        added.append(f"{len(classes)} classes with their subjects")
+    await s.flush()
+    if not (await s.execute(select(func.count()).select_from(Section).where(Section.session_id == session.id))).scalar_one():
+        main, girls = campuses[0], campuses[1] if len(campuses) > 1 else campuses[0]
+        for c in classes:
+            groups = (await s.execute(select(ClassGroup).where(ClassGroup.class_id == c.id).order_by(ClassGroup.position))).scalars().all()
+            if groups:
+                for g in groups:
+                    s.add(Section(session_id=session.id, campus_id=main.id, class_id=c.id, group_id=g.id, letter="A"))
+                if girls.id != main.id:
+                    s.add(Section(session_id=session.id, campus_id=girls.id, class_id=c.id, group_id=groups[0].id, letter="A"))
+            else:
+                for letter in ("A", "B"):
+                    s.add(Section(session_id=session.id, campus_id=main.id, class_id=c.id, letter=letter))
+                if girls.id != main.id:
+                    s.add(Section(session_id=session.id, campus_id=girls.id, class_id=c.id, letter="A"))
+        added.append(f"sections for {session.name}")
+    return ("added " + ", ".join(added)) if added else "the school was already set up"
 
 
 # ------------------------------------------------------------------ sample students (Phase 1a)

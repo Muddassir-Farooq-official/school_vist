@@ -1,5 +1,28 @@
 [
   {
+    "version": "6.0.1",
+    "date": "2026-12-26",
+    "title": "The phone menu opens again; a fuller demo",
+    "summary": "The menu button on phones and tablets opens the menu again. Demo schools now get their sample data filled on every update.",
+    "changes": [
+      {
+        "kind": "fixed",
+        "for": "Everyone",
+        "text": "On phones and tablets the menu button (and More on the bottom bar) did not open the menu after the new design. It opens again; tap outside it or a page to close it."
+      },
+      {
+        "kind": "improved",
+        "for": "School admins",
+        "text": "Typing 'colour' in the menu search finds School setup, where the school's colour is chosen (tab 1. School)."
+      },
+      {
+        "kind": "improved",
+        "for": "Demo schools",
+        "text": "Every update of a demo fills in whatever sample data is missing: campuses, the session, classes, sections, students, admissions, fees with a challan every month and payments, and leaving certificates. A school name saved on the demo is kept."
+      }
+    ]
+  },
+  {
     "version": "6.0.0",
     "date": "2026-12-26",
     "title": "A new, cleaner look in your school's colour",
