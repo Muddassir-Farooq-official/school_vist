@@ -95,6 +95,90 @@ async def seed_school(s) -> str:
     return f"{len(classes)} classes, 2 campuses, session 2026-27"
 
 
+# ------------------------------------------------------------------ sample students (Phase 1a)
+BOYS = ["Ali", "Hamza", "Bilal", "Usman", "Hassan", "Zain", "Ahmed", "Saad", "Faizan", "Umar", "Haris", "Danish", "Arham", "Ibrahim", "Rayyan"]
+GIRLS = ["Ayesha", "Fatima", "Zainab", "Maryam", "Hira", "Sana", "Amna", "Iqra", "Laiba", "Areeba", "Hafsa", "Noor", "Eman", "Mahnoor", "Alishba"]
+FATHERS = ["Tariq Mehmood", "Khalid Hussain", "Asif Iqbal", "Naveed Akhtar", "Shahid Khan", "Javed Iqbal", "Imtiaz Ahmed", "Zahid Mehmood",
+           "Sajid Ali", "Waqar Yousaf", "Kamran Shah", "Rashid Minhas", "Farooq Azam", "Nadeem Abbasi", "Aftab Ahmed", "Pervaiz Akhtar"]
+
+
+def _sample_photo(seed: int, girl: bool) -> str:
+    """A plain drawn figure (not a real person) as the sample student's photo."""
+    from PIL import Image, ImageDraw
+
+    from app.students.service import photo_dir
+
+    bg = [(219, 234, 254), (220, 252, 231), (254, 243, 199), (243, 232, 255)][seed % 4]
+    img = Image.new("RGB", (300, 370), bg)
+    d = ImageDraw.Draw(img)
+    fg = (100, 116, 139)
+    d.ellipse((95, 70, 205, 180), fill=fg)
+    d.rounded_rectangle((60, 200, 240, 400), radius=70, fill=fg)
+    if girl:
+        d.pieslice((85, 60, 215, 200), 180, 360, fill=(71, 85, 105))
+    import uuid as _uuid
+
+    name = f"{_uuid.uuid4().hex}.jpg"
+    img.save(photo_dir() / name, "JPEG", quality=80)
+    return name
+
+
+async def seed_students(s) -> str:
+    from sqlalchemy import func, text
+
+    from app.students.models import Family, Student
+
+    if (await s.execute(select(func.count()).select_from(Student))).scalar_one():
+        return "students were already there"
+    cur = (await s.execute(select(Session).where(Session.is_current))).scalar_one_or_none()
+    if cur is None:
+        return "no current session"
+    secs = (await s.execute(select(Section, SchoolClass).join(SchoolClass, SchoolClass.id == Section.class_id)
+                            .where(Section.session_id == cur.id).order_by(SchoolClass.position, Section.letter))).all()
+    first_class = (await s.execute(select(SchoolClass.id).order_by(SchoolClass.position).limit(1))).scalar_one()
+    users = {u.username: u for u in (await s.execute(select(User))).scalars()}
+    year, serial, n = cur.starts_on.year, 0, 0
+    families: list[Family] = []
+
+    def family(i: int, father: str, mobile: str, parent=None) -> Family:
+        f = Family(guardian_cnic=f"13101-{1000000 + i:07d}-{i % 10}", father_name=father, mobile=mobile, address=f"House {10 + i}, Abbottabad",
+                   mother_name=["Shazia", "Rubina", "Nasreen", "Samina", "Farzana", "Kausar"][i % 6] + " Bibi", parent_user_id=parent.id if parent else None)
+        s.add(f)
+        families.append(f)
+        return f
+
+    tariq = family(0, "Tariq Mehmood", "03001234567", users.get("03001234567"))
+    bilal = family(1, "Bilal Khan", "03111234567", users.get("EMP-0004"))
+    for i in range(2, 40):
+        family(i, FATHERS[i % len(FATHERS)], f"0300{5550000 + i:07d}")
+    await s.flush()
+    by_class: dict = {}
+    for sec, cls in secs:
+        by_class.setdefault(cls.id, []).append((sec, cls))
+    for k, (sec, cls) in enumerate(x for v in by_class.values() for x in v):
+        for j in range(2):                                    # two children in each section
+            n += 1
+            serial += 1
+            girl = (k + j) % 2 == 1
+            if n == 1:
+                fam, name, girl = tariq, "Ayesha Tariq", True
+            elif n == 2:
+                fam, name = bilal, ("Hamza Bilal")
+                girl = False
+            else:
+                fam = families[2 + (n * 7) % (len(families) - 2)]
+                name = (GIRLS if girl else BOYS)[n % 15] + " " + fam.father_name.split()[-1]
+            age = 3 + cls.position
+            st = Student(admission_no=f"{year}-{serial:03d}", admission_year=year, admission_serial=serial, admitted_on=cur.starts_on,
+                         full_name=name, gender="F" if girl else "M", date_of_birth=date(year - age, 1 + n % 12, 1 + n % 27),
+                         b_form=f"13101-{2000000 + n:07d}-{n % 10}", family_id=fam.id, campus_id=sec.campus_id, section_id=sec.id, roll_no=j + 1,
+                         previous_school="" if cls.id == first_class else "Sample Model School", photo=_sample_photo(n, girl),
+                         blood_group=["A+", "B+", "O+", "AB+", ""][n % 5], user_id=users["2026-001"].id if n == 1 and "2026-001" in users else None)
+            s.add(st)
+    await s.execute(text("INSERT INTO admission_counters (year, last) VALUES (:y, :n) ON CONFLICT (year) DO UPDATE SET last = :n"), {"y": year, "n": serial})
+    return f"{n} students in {len(families)} families"
+
+
 async def main() -> int:
     if not settings.demo_site and settings.app_env == "production":
         raise SystemExit("Not a demo site (DEMO_SITE is not true): no sample data added.")
@@ -109,9 +193,12 @@ async def main() -> int:
             s.add(u)
             made += 1
         school = await seed_school(s)
+        await s.flush()
+        kids = await seed_students(s)
         await s.commit()
     print(f"Sample data ready: {made} people.")
     print(f"Sample school: {school}.")
+    print(f"Sample students: {kids}.")
     print(f"Sample logins (password {PW} for all; the administrator keeps their own password):")
     for username, name, roles in PEOPLE:
         print(f"    {username:<14} {name} ({', '.join(Role.LABELS[r] for r in roles)})")

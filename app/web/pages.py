@@ -1,6 +1,7 @@
 """Server-rendered pages. Each page loads its own script; there are no inline scripts (the security policy forbids them)."""
 from __future__ import annotations
 
+import uuid
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, Request
@@ -99,3 +100,31 @@ async def audit_page(request: Request, user: User | None = Depends(optional_user
     if Role.ADMIN not in user.role_codes:
         return _page(request, "not_allowed.html", user)
     return _page(request, "audit.html", user, "audit")
+
+
+STUDENT_STAFF = (Role.ADMIN, Role.PRINCIPAL, Role.CAMPUS_HEAD, Role.ACCOUNTS)
+
+
+async def _staff_page(request: Request, user: User | None, template: str, active: str, **extra):
+    if user is None:
+        return _to_login(request)
+    if _first_step(user):
+        return RedirectResponse(_first_step(user), status_code=303)
+    if not set(user.role_codes) & set(STUDENT_STAFF):
+        return _page(request, "not_allowed.html", user)
+    return _page(request, template, user, active, **extra)
+
+
+@router.get("/students")
+async def students_page(request: Request, user: User | None = Depends(optional_user)):
+    return await _staff_page(request, user, "students.html", "students")
+
+
+@router.get("/students/new")
+async def admit_page(request: Request, user: User | None = Depends(optional_user)):
+    return await _staff_page(request, user, "student_form.html", "admit", student_id="")
+
+
+@router.get("/students/{student_id}")
+async def student_page(student_id: uuid.UUID, request: Request, user: User | None = Depends(optional_user)):
+    return await _staff_page(request, user, "student_form.html", "students", student_id=str(student_id))

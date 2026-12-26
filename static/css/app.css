@@ -103,3 +103,32 @@ h3 { font-size: 1rem; margin: 20px 0 4px; }
 .licence-bar { padding: 10px 20px; font-weight: 600; font-size: .92rem; }
 .licence-bar.warn { background: var(--warn-bg); color: #7c2d12; }
 .licence-bar.bad { background: var(--bad-bg); color: var(--bad); }
+label.check { display: flex; gap: 8px; align-items: center; margin: 14px 0; font-weight: 500; }
+label.check input { width: auto; }
+/* students */
+.filters .wide { grid-column: 1 / -1; }
+.row.wrap { flex-wrap: wrap; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); border: 0; }
+.thumb { width: 36px; height: 44px; object-fit: cover; border-radius: 6px; display: block; background: #e2e8f0; }
+.thumb.none { display: block; }
+.photo { width: 120px; height: 148px; object-fit: cover; border-radius: 10px; background: #e2e8f0; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: .85rem; }
+.with-photo { display: grid; grid-template-columns: 140px 1fr; gap: 18px; align-items: start; }
+.photo-box { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.photo-box .btn { margin: 0; }
+.photo-box input:focus-visible + .btn, .photo-box .btn:focus-within { outline: 2px solid var(--navy); }
+.profile-head { display: flex; gap: 16px; align-items: center; }
+.profile-head .photo { width: 72px; height: 88px; }
+.profile-head h2 { margin: 0 0 4px; }
+.logins { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
+.login-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; padding: 6px 0; }
+.login-card { display: flex; flex-direction: column; gap: 3px; border: 1.5px dashed var(--line); border-radius: 10px; padding: 12px 14px; margin: 10px 0; max-width: 380px; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 1.05rem; letter-spacing: .03em; }
+.notice.ok { background: var(--ok-bg); color: #14532d; }
+@media (max-width: 640px) { .with-photo { grid-template-columns: 1fr; } }
+@media print {
+  .side, .top, .toast, .licence-bar, .demo-ribbon, .no-print { display: none !important; }
+  .shell, .main { display: block; } .content { padding: 0; } .card { box-shadow: none; border: 1px solid #999; }
+  body { background: #fff; }
+}
+[hidden] { display: none !important; }
+.nowrap { white-space: nowrap; }

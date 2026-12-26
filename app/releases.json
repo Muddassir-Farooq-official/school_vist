@@ -1,5 +1,48 @@
 [
   {
+    "version": "4.5.0",
+    "date": "2026-12-26",
+    "title": "Students and families",
+    "summary": "Admit students with their photo, B-Form and family details. Brothers and sisters are kept together by the father's or guardian's CNIC, and the parent gets a sign-in with their first child.",
+    "changes": [
+      {
+        "kind": "new",
+        "for": "School admins, principal, accounts, campus heads",
+        "text": "Admit a student: class and section, photo, B-Form, family and previous school. Each gets the next admission number (e.g. 2026-001, by the session's start year, one serial for the whole school) and the next roll number in their section."
+      },
+      {
+        "kind": "new",
+        "for": "School admins, principal, accounts, campus heads",
+        "text": "Typing the father's or guardian's CNIC finds the family if a brother or sister is already here, and fills in their details."
+      },
+      {
+        "kind": "new",
+        "for": "Parents",
+        "text": "A parent's sign-in (username: their mobile number) is made when their first child is admitted. The first password is shown once to print or write down, and they choose their own at the first sign-in."
+      },
+      {
+        "kind": "new",
+        "for": "School admins, principal, accounts, campus heads",
+        "text": "Students: search by name, admission number, B-Form, father's CNIC or mobile; filter by campus, class and section; give a section's roll numbers again by name or by admission."
+      },
+      {
+        "kind": "new",
+        "for": "School admins, principal, accounts, campus heads",
+        "text": "A student's page: change their details, family or section, see brothers and sisters, and make a sign-in or give a new first password."
+      },
+      {
+        "kind": "new",
+        "for": "School admins",
+        "text": "School setup → The school: choose whether students get their own sign-in (username: admission number)."
+      },
+      {
+        "kind": "change",
+        "for": "Campus heads",
+        "text": "Campus heads see and admit only the students of their own campus."
+      }
+    ]
+  },
+  {
     "version": "4.4.0",
     "date": "2026-12-26",
     "title": "Nightly encrypted backups and a monthly restore test",

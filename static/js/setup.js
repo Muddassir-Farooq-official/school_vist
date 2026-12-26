@@ -38,9 +38,13 @@
   // ------------------------------------------------------------ 1. the school
   const SC = { name: "sc-name", short_name: "sc-short", registration_no: "sc-reg", board: "sc-board", address: "sc-address", city: "sc-city",
     phone: "sc-phone", email: "sc-email", website: "sc-web", principal_name: "sc-principal" };
-  function drawSchool() { Object.keys(SC).forEach(function (k) { if (document.activeElement !== $(SC[k])) $(SC[k]).value = (data.school && data.school[k]) || ""; }); }
+  function drawSchool() {
+    Object.keys(SC).forEach(function (k) { if (document.activeElement !== $(SC[k])) $(SC[k]).value = (data.school && data.school[k]) || ""; });
+    $("sc-students-sign-in").checked = !!(data.school && data.school.students_sign_in);
+  }
   $("sc-save").addEventListener("click", async function () {
     const body = {}; Object.keys(SC).forEach(function (k) { body[k] = $(SC[k]).value.trim(); });
+    body.students_sign_in = $("sc-students-sign-in").checked;
     after(await call("/school", "PUT", body), "School details saved.");
   });
 
