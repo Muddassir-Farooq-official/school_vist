@@ -1,16 +1,15 @@
 {% extends "base.html" %}
 {% block title %}School setup{% endblock %}
 {% block heading %}School setup{% endblock %}
-{% block subtitle %}<div class="content-subtitle">The school's details, campuses, sessions, classes, subjects and sections. Work through the tabs in order.</div>{% endblock %}
+{% block subtitle %}<div class="content-subtitle">The school's details, sessions, classes, subjects and sections. Work through the tabs in order.</div>{% endblock %}
 {% block content %}
 <div class="notice" id="su-missing" hidden></div>
 <nav class="tabs" role="tablist" aria-label="Setup steps">
   <button type="button" role="tab" data-tab="school" aria-selected="true">1. School</button>
-  <button type="button" role="tab" data-tab="campuses">2. Campuses</button>
-  <button type="button" role="tab" data-tab="sessions">3. Sessions</button>
-  <button type="button" role="tab" data-tab="classes">4. Classes</button>
-  <button type="button" role="tab" data-tab="subjects">5. Subjects</button>
-  <button type="button" role="tab" data-tab="sections">6. Sections</button>
+  <button type="button" role="tab" data-tab="sessions">2. Sessions</button>
+  <button type="button" role="tab" data-tab="classes">3. Classes</button>
+  <button type="button" role="tab" data-tab="subjects">4. Subjects</button>
+  <button type="button" role="tab" data-tab="sections">5. Sections</button>
 </nav>
 
 <section class="card tab-panel" data-panel="school">
@@ -40,17 +39,6 @@
   </div>
   <label class="row check"><input type="checkbox" id="sc-students-sign-in" /> Students get their own sign-in (username = admission number)</label>
   <button type="button" class="btn primary" id="sc-save">Save</button>
-</section>
-
-<section class="card tab-panel" data-panel="campuses" hidden>
-  <h2>Campuses</h2>
-  <p class="hint">Each campus has its own sections, students, staff and fee rates. A school with one building has one campus.</p>
-  <div id="cp-list"></div>
-  <h3>Add a campus</h3>
-  <div class="grid3"><div><label for="cp-name">Name</label><input id="cp-name" maxlength="100" placeholder="e.g. Main Campus" /></div>
-    <div><label for="cp-address">Address</label><input id="cp-address" maxlength="250" /></div>
-    <div><label for="cp-phone">Phone</label><input id="cp-phone" maxlength="40" /></div></div>
-  <button type="button" class="btn primary" id="cp-add">Add campus</button>
 </section>
 
 <section class="card tab-panel" data-panel="sessions" hidden>
@@ -86,7 +74,7 @@
   <h2>Sections</h2>
   <div class="grid3"><div><label for="sx-session">Session</label><select id="sx-session"></select></div>
     <div id="sx-copy-box" hidden><label for="sx-copy">Copy sections from</label><div class="row"><select id="sx-copy"></select><button type="button" class="btn" id="sx-copy-btn">Copy</button></div></div></div>
-  <p class="hint">How many sections each class has at each campus: 2 makes sections A and B.</p>
+  <p class="hint">How many sections each class has: 2 makes sections A and B.</p>
   <div class="table-wrap"><table class="table" id="sx-table"></table></div>
 </section>
 {% endblock %}

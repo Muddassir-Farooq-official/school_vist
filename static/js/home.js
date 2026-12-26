@@ -106,10 +106,10 @@
         kpi("orange", "file", "Applicants waiting", d.admissions ? d.admissions.inquiries + d.admissions.forms + d.admissions.tested : 0, "inquiries, forms and tested", "/admissions") +
         kpi("red", "camera", "Photos missing", n.no_photo, n.no_photo ? "add them on each student's page" : "every student has one", "/students?no_photo=1");
       $("hm-kpis").hidden = false;
-      $("hm-campus-rows").innerHTML = n.campuses.map(function (c) {
+      $("hm-class-rows").innerHTML = n.classes.map(function (c) {
         return "<tr><td>" + esc(c.name) + '</td><td class="num">' + c.students + '</td><td class="num">' + c.girls + '</td><td class="num">' + (c.students - c.girls) + "</td></tr>";
-      }).join("") || '<tr><td colspan="4" class="empty-state">No campuses yet.</td></tr>';
-      $("hm-campus").hidden = false; shown += 1;
+      }).join("") || '<tr><td colspan="4" class="empty-state">No students yet.</td></tr>';
+      $("hm-class").hidden = false; shown += 1;
     }
     if (d.fees) {
       const f = d.fees, money = function (n) { return "Rs " + Number(n || 0).toLocaleString("en-PK"); };
@@ -173,7 +173,7 @@
       $("hm-kids-list").innerHTML = d.children.map(function (c) {
         const pic = c.has_photo ? '<img src="/api/v1/home/photo/' + c.id + '" alt="" loading="lazy" />' : '<span class="hm-kid-none" aria-hidden="true">' + esc(c.name.charAt(0)) + "</span>";
         return '<div class="hm-kid">' + pic + "<div><b>" + esc(c.name) + "</b><span>" + esc(c["class"] ? c["class"] + " · Section " + c.section : c.status_label) +
-          (c.roll_no ? " · Roll no. " + c.roll_no : "") + "</span><span>Admission no. " + esc(c.admission_no) + (c.campus ? " · " + esc(c.campus) : "") + "</span>" +
+          (c.roll_no ? " · Roll no. " + c.roll_no : "") + "</span><span>Admission no. " + esc(c.admission_no) + "</span>" +
           (c.status !== "ACTIVE" ? '<span class="dash-chip warn">' + esc(c.status_label) + "</span>" : "") + attLine(c.attendance) + (c.diary_today ? '<span class="hm-fee">Diary today: <b>' + c.diary_today + (c.diary_today === 1 ? " entry" : " entries") + '</b> · <a href="/diary">Read it</a></span>' : "") + feeLine(c.fees) + resLine(c) + "</div></div>";
       }).join("") || '<p class="empty-state">No children are linked to your sign-in yet. Ask the school office.</p>';
       $("hm-kids").hidden = false; shown += 1;

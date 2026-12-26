@@ -1,6 +1,6 @@
 """Messages (Phase 3b). Owner's decisions (December 2026): parents are told in the portal (free) and by push notifications on
 their phone or computer (the portal installed as an app, or in the browser); no SMS or WhatsApp for now.
-- notices from the office to the whole school, a campus, a class, a section or one family (parents, and staff if chosen)
+- notices from the office to the whole school, a class, a section or one family (parents, and staff if chosen)
 - automatic notices: a child marked absent today, and fee reminders to families with unpaid challans
 """
 from __future__ import annotations
@@ -16,12 +16,11 @@ from app.core.db import Base, IdMixin
 
 class To:
     SCHOOL = "SCHOOL"
-    CAMPUS = "CAMPUS"
     CLASS = "CLASS"
     SECTION = "SECTION"
     FAMILY = "FAMILY"
-    ALL = (SCHOOL, CAMPUS, CLASS, SECTION, FAMILY)
-    LABELS = {SCHOOL: "The whole school", CAMPUS: "A campus", CLASS: "A class", SECTION: "A section", FAMILY: "One family"}
+    ALL = (SCHOOL, CLASS, SECTION, FAMILY)
+    LABELS = {SCHOOL: "The whole school", CLASS: "A class", SECTION: "A section", FAMILY: "One family"}
 
 
 class Kind:
@@ -34,7 +33,7 @@ class Kind:
 
 class Notice(IdMixin, Base):
     __tablename__ = "notices"
-    __table_args__ = (CheckConstraint("audience IN ('SCHOOL', 'CAMPUS', 'CLASS', 'SECTION', 'FAMILY')", name="audience"),
+    __table_args__ = (CheckConstraint("audience IN ('SCHOOL', 'CLASS', 'SECTION', 'FAMILY')", name="audience"),
                       CheckConstraint("kind IN ('NOTICE', 'ABSENT', 'FEE')", name="kind"),
                       Index("ix_notices_target", "audience", "target_id"))
 
@@ -42,7 +41,7 @@ class Notice(IdMixin, Base):
     title: Mapped[str] = mapped_column(String(120), nullable=False)
     body: Mapped[str] = mapped_column(Text, nullable=False, default="")
     audience: Mapped[str] = mapped_column(String(8), nullable=False)
-    target_id: Mapped[uuid.UUID | None] = mapped_column(nullable=True)          # campus / class / section / family id
+    target_id: Mapped[uuid.UUID | None] = mapped_column(nullable=True)          # class / section / family id
     to_parents: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     to_staff: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     student_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("students.id", ondelete="CASCADE"), nullable=True)   # an absence or a fee notice is about one child

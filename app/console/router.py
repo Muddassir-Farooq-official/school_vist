@@ -31,7 +31,7 @@ BY = "Owner console"
 
 # The school's parts, for the console's plans (it lists what each plan includes).
 CATALOG = [
-    ("setup", "School setup", "Campuses, sessions, classes, groups, subjects and sections."),
+    ("setup", "School setup", "Sessions, classes, groups, subjects and sections."),
     ("admissions", "Admissions", "Admission form, entry test, interview, Class 11 merit list."),
     ("students", "Students and families", "Student records, families and siblings, leaving certificates."),
     ("fees", "Fees", "Monthly family vouchers, discounts, fines, counter and bank challan payments."),
@@ -105,14 +105,14 @@ async def status(db: AsyncSession = Depends(get_db)) -> dict:
     signed_in = (await db.execute(select(func.count(distinct(AuditEvent.actor_user_id))).where(AuditEvent.action == "auth.sign_in",
                                                                                               AuditEvent.at >= week))).scalar_one()
     gaps = set((await overview(None, db, None))["missing_keys"])  # type: ignore[arg-type]           # the setup page's own list of what is missing
-    steps = [("school", "School details"), ("campus", "Campuses"), ("session", "Current session"), ("classes", "Classes"),
+    steps = [("school", "School details"), ("session", "Current session"), ("classes", "Classes"),
              ("subjects", "Subjects"), ("sections", "Sections")]
     done = [{"key": k, "title": t, "done": k not in gaps, "text": ""} for k, t in steps]
     return {
         "now": datetime.now(timezone.utc).isoformat(), "institute_name": settings.institute_name, "public_url": settings.public_url,
         "kind": "school", "version": version, "commit": (build.get("commit") or "")[:12] or None, "built_at": build.get("built_at"),
         "counts": {"students": await _count_role(db, (Role.STUDENT,)),
-                   "staff": await _count_role(db, (Role.ADMIN, Role.PRINCIPAL, Role.CAMPUS_HEAD, Role.ACCOUNTS, Role.TEACHER)),
+                   "staff": await _count_role(db, (Role.ADMIN, Role.PRINCIPAL, Role.ACCOUNTS, Role.TEACHER)),
                    "users": (await db.execute(select(func.count()).select_from(User).where(User.is_active))).scalar_one(),
                    "signed_in_last_7_days": signed_in},
         **await _backups(db),

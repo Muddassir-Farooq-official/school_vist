@@ -1,4 +1,4 @@
-"""School setup for school admins (Phase 0c): the school, campuses, sessions, the class ladder, groups, subjects and
+"""School setup for school admins (Phase 0c): the school, sessions, the class ladder, groups, subjects and
 sections. Every change is in the audit log."""
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ from pathlib import Path
 
 from app.core.config import settings
 from app.web import brand
-from app.school.models import STAGES, SUGGESTED_GROUPS, Campus, ClassGroup, School, SchoolClass, Section, Session, Subject
+from app.school.models import STAGES, SUGGESTED_GROUPS, ClassGroup, School, SchoolClass, Section, Session, Subject
 
 router = APIRouter(prefix="/api/v1/setup", tags=["school setup"])
 admin = require(Role.ADMIN)
@@ -47,7 +47,6 @@ async def _current(db: AsyncSession) -> Session | None:
 @router.get("", summary="Everything on the setup page, with what is still missing")
 async def overview(session_id: uuid.UUID | None = None, db: AsyncSession = Depends(get_db), user: User = Depends(admin)) -> dict:
     school = await db.get(School, 1)
-    campuses = (await db.execute(select(Campus).order_by(Campus.position, Campus.name))).scalars().all()
     sessions = (await db.execute(select(Session).order_by(Session.starts_on.desc()))).scalars().all()
     classes = (await db.execute(select(SchoolClass).order_by(SchoolClass.position, SchoolClass.name))).scalars().all()
     groups = (await db.execute(select(ClassGroup).order_by(ClassGroup.position, ClassGroup.name))).scalars().all()
@@ -59,8 +58,6 @@ async def overview(session_id: uuid.UUID | None = None, db: AsyncSession = Depen
     gaps: list[tuple[str, str]] = []
     if school is None or not school.name:
         gaps.append(("school", "the school's name"))
-    if not campuses:
-        gaps.append(("campus", "at least one campus"))
     if cur is None:
         gaps.append(("session", "the current session"))
     if not classes:
@@ -77,12 +74,11 @@ async def overview(session_id: uuid.UUID | None = None, db: AsyncSession = Depen
                                                                               "phone", "email", "website", "principal_name", "students_sign_in", "logo", "brand_color")}
         | {"colour": brand.chosen_colour(school)[0], "colour_from": brand.chosen_colour(school)[1],
            "logo_colour": brand.logo_colour(Path(settings.storage_local_path) / "branding" / school.logo) if school.logo else None},
-        "campuses": [{"id": str(c.id), "name": c.name, "address": c.address, "phone": c.phone, "is_active": c.is_active} for c in campuses],
         "sessions": [{"id": str(s.id), "name": s.name, "starts_on": s.starts_on.isoformat(), "ends_on": s.ends_on.isoformat(), "is_current": s.is_current}
                      for s in sessions],
         "classes": out_classes,
         "sections_session_id": str(shown.id) if shown else None,
-        "sections": [{"id": str(x.id), "campus_id": str(x.campus_id), "class_id": str(x.class_id), "group_id": str(x.group_id) if x.group_id else None,
+        "sections": [{"id": str(x.id), "class_id": str(x.class_id), "group_id": str(x.group_id) if x.group_id else None,
                       "letter": x.letter, "capacity": x.capacity, "room": x.room} for x in sections],
         "stages": [{"code": k, "label": v} for k, v in STAGES.items()],
         "suggested_groups": SUGGESTED_GROUPS,
@@ -124,51 +120,13 @@ async def save_school(body: SchoolIn, request: Request, db: AsyncSession = Depen
     return {"ok": True}
 
 
-# ------------------------------------------------------------------ campuses
-class CampusIn(BaseModel):
-    name: str = Field(min_length=2, max_length=100)
-    address: str = Field(default="", max_length=250)
-    phone: str = Field(default="", max_length=40)
-    is_active: bool = True
-
-
+# ------------------------------------------------------------------ helpers
 async def _unique(db, model, name: str, *, exclude: uuid.UUID | None = None, what: str, **where) -> None:
     q = select(model).where(func.lower(model.name) == name.lower(), *[getattr(model, k) == v for k, v in where.items()])
     if exclude:
         q = q.where(model.id != exclude)
     if (await db.execute(q)).first():
         raise Conflict(f"There is already {what} called {name}.")
-
-
-@router.post("/campuses", status_code=201, summary="Add a campus")
-async def add_campus(body: CampusIn, request: Request, db: AsyncSession = Depends(get_db), user: User = Depends(admin)) -> dict:
-    name = clean(body.name)
-    await _unique(db, Campus, name, what="a campus")
-    n = (await db.execute(select(func.count()).select_from(Campus))).scalar_one()
-    c = Campus(name=name, address=clean(body.address), phone=clean(body.phone), is_active=body.is_active, position=n)
-    db.add(c)
-    await db.flush()
-    await record(db, "setup.campus", actor=user, entity_type="campus", entity_id=str(c.id), summary=f"Campus added: {name}", request=request)
-    return {"id": str(c.id)}
-
-
-@router.patch("/campuses/{campus_id}", summary="Change a campus")
-async def edit_campus(campus_id: uuid.UUID, body: CampusIn, request: Request, db: AsyncSession = Depends(get_db), user: User = Depends(admin)) -> dict:
-    c = await db.get(Campus, campus_id) or _missing("campus")
-    name = clean(body.name)
-    await _unique(db, Campus, name, exclude=c.id, what="a campus")
-    c.name, c.address, c.phone, c.is_active = name, clean(body.address), clean(body.phone), body.is_active
-    await record(db, "setup.campus", actor=user, entity_type="campus", entity_id=str(c.id), summary=f"Campus changed: {name}", request=request)
-    return {"ok": True}
-
-
-@router.delete("/campuses/{campus_id}", status_code=204, summary="Remove a campus that has no sections")
-async def remove_campus(campus_id: uuid.UUID, request: Request, db: AsyncSession = Depends(get_db), user: User = Depends(admin)) -> None:
-    c = await db.get(Campus, campus_id) or _missing("campus")
-    if (await db.execute(select(Section.id).where(Section.campus_id == c.id).limit(1))).first():
-        raise Conflict(f"{c.name} has sections. Remove its sections first, or mark the campus as closed.")
-    await record(db, "setup.campus", actor=user, entity_type="campus", entity_id=str(c.id), summary=f"Campus removed: {c.name}", request=request)
-    await db.delete(c)
 
 
 def _missing(what: str):
@@ -237,11 +195,11 @@ class CopyIn(BaseModel):
 async def copy_sections(session_id: uuid.UUID, body: CopyIn, request: Request, db: AsyncSession = Depends(get_db), user: User = Depends(admin)) -> dict:
     to = await db.get(Session, session_id) or _missing("session")
     src = await db.get(Session, body.from_session_id) or _missing("session")
-    have = {(x.campus_id, x.class_id, x.group_id, x.letter) for x in (await db.execute(select(Section).where(Section.session_id == to.id))).scalars()}
+    have = {(x.class_id, x.group_id, x.letter) for x in (await db.execute(select(Section).where(Section.session_id == to.id))).scalars()}
     made = 0
     for x in (await db.execute(select(Section).where(Section.session_id == src.id))).scalars().all():
-        if (x.campus_id, x.class_id, x.group_id, x.letter) not in have:
-            db.add(Section(session_id=to.id, campus_id=x.campus_id, class_id=x.class_id, group_id=x.group_id, letter=x.letter, capacity=x.capacity, room=x.room))
+        if (x.class_id, x.group_id, x.letter) not in have:
+            db.add(Section(session_id=to.id, class_id=x.class_id, group_id=x.group_id, letter=x.letter, capacity=x.capacity, room=x.room))
             made += 1
     await record(db, "setup.sections", actor=user, entity_type="session", entity_id=str(to.id), summary=f"{made} sections copied from {src.name} to {to.name}",
                  request=request)
@@ -429,30 +387,28 @@ async def remove_subject(subject_id: uuid.UUID, request: Request, db: AsyncSessi
 # ------------------------------------------------------------------ sections
 class SectionsIn(BaseModel):
     session_id: uuid.UUID
-    campus_id: uuid.UUID
     class_id: uuid.UUID
     group_id: uuid.UUID | None = None
     count: int = Field(ge=0, le=26)                  # A, B, C ...: this many sections
 
 
-@router.put("/sections", summary="How many sections a class (or group) has at a campus this session: A, B, C ...")
+@router.put("/sections", summary="How many sections a class (or group) has this session: A, B, C ...")
 async def set_sections(body: SectionsIn, request: Request, db: AsyncSession = Depends(get_db), user: User = Depends(admin)) -> dict:
     session = await db.get(Session, body.session_id) or _missing("session")
-    campus = await db.get(Campus, body.campus_id) or _missing("campus")
     cls = await db.get(SchoolClass, body.class_id) or _missing("class")
     await _check_group(db, cls.id, body.group_id)
-    where = (Section.session_id == session.id, Section.campus_id == campus.id, Section.class_id == cls.id,
+    where = (Section.session_id == session.id, Section.class_id == cls.id,
              Section.group_id.is_(None) if body.group_id is None else Section.group_id == body.group_id)
     have = {x.letter for x in (await db.execute(select(Section).where(*where))).scalars()}
     want = set(LETTERS[:body.count])
     for letter in sorted(want - have):
-        db.add(Section(session_id=session.id, campus_id=campus.id, class_id=cls.id, group_id=body.group_id, letter=letter))
+        db.add(Section(session_id=session.id, class_id=cls.id, group_id=body.group_id, letter=letter))
     gone = have - want
     if gone:
         # Phase 1 will refuse to remove a section that has students; in Phase 0c no section has any yet.
         await db.execute(delete(Section).where(*where, Section.letter.in_(gone)))
     await record(db, "setup.sections", actor=user, entity_type="class", entity_id=str(cls.id),
-                 summary=f"{cls.name} at {campus.name}, {session.name}: {body.count} section(s)" + (f" ({', '.join(sorted(want))})" if want else ""),
+                 summary=f"{cls.name}, {session.name}: {body.count} section(s)" + (f" ({', '.join(sorted(want))})" if want else ""),
                  request=request)
     return {"letters": sorted(want)}
 
@@ -477,6 +433,6 @@ info = APIRouter(prefix="/api/v1/school", tags=["setup"])
 
 
 @info.get("", summary="The school's name, address and contact details (printed on slips, letters and vouchers)")
-async def school_info(db: AsyncSession = Depends(get_db), user: User = Depends(require(Role.ADMIN, Role.PRINCIPAL, Role.CAMPUS_HEAD, Role.ACCOUNTS, Role.TEACHER))) -> dict:
+async def school_info(db: AsyncSession = Depends(get_db), user: User = Depends(require(Role.ADMIN, Role.PRINCIPAL, Role.ACCOUNTS, Role.TEACHER))) -> dict:
     s = await db.get(School, 1)
     return {k: getattr(s, k) if s else "" for k in ("name", "short_name", "address", "city", "phone", "email", "website", "board", "logo")}

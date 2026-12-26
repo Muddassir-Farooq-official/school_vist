@@ -5,7 +5,7 @@
   const $ = function (id) { return document.getElementById(id); };
   const esc = function (v) { const d = document.createElement("div"); d.textContent = v == null ? "" : String(v); return d.innerHTML; };
   const ROLES = $("tt").getAttribute("data-roles").split(",");
-  const OFFICE = ["ADMIN", "PRINCIPAL", "CAMPUS_HEAD"].some(function (r) { return ROLES.indexOf(r) >= 0; });
+  const OFFICE = ["ADMIN", "PRINCIPAL"].some(function (r) { return ROLES.indexOf(r) >= 0; });
   const TEACHER = ROLES.indexOf("TEACHER") >= 0;
   let week = null, periods = null;
 
@@ -78,7 +78,7 @@
     if (TEACHER) opts.push(["me", "My week"]);
     if (OFFICE || TEACHER) {
       const r = await S.api("/api/v1/attendance/day");
-      if (r.ok) r.body.sections.forEach(function (x) { opts.push([x.id, x.label + " · " + x.campus]); });
+      if (r.ok) r.body.sections.forEach(function (x) { opts.push([x.id, x.label]); });
       if (TEACHER && !OFFICE) {
         const d = await S.api("/api/v1/diary/sections");
         if (d.ok) d.body.sections.forEach(function (x) { if (!opts.some(function (o) { return o[0] === x.id; })) opts.push([x.id, x.label]); });

@@ -19,7 +19,7 @@
     const ro = !!day.closed;
     $("sa-people").innerHTML = day.people.map(function (p) {
       return '<li class="rc-kid m-' + marks[p.id] + '"><span class="sd-avatar">' + esc(ini(p.name)) + "</span>" +
-        '<span class="rc-who"><strong>' + esc(p.name) + "</strong><small>" + esc(p.code + (p.designation ? " · " + p.designation : "") + (p.campus ? " · " + p.campus : "")) + "</small></span>" +
+        '<span class="rc-who"><strong>' + esc(p.name) + "</strong><small>" + esc(p.code + (p.designation ? " · " + p.designation : "")) + "</small></span>" +
         '<span class="rc-marks" role="radiogroup" aria-label="' + esc(p.name) + '">' + MARKS.map(function (m) {
           return '<button type="button" role="radio" aria-checked="' + (marks[p.id] === m[0]) + '" class="rc-m rc-' + m[0] + '" data-p="' + p.id + '" data-m="' + m[0] + '"' + (ro ? " disabled" : "") + ">" +
             '<span class="rc-m-short">' + m[0].replace("V", "Lv") + '</span><span class="rc-m-long">' + m[1] + "</span></button>";

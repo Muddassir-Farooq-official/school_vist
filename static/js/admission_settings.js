@@ -27,7 +27,7 @@
     }).join("") || '<p class="hint">No classes yet (School setup).</p>';
     $("as-seats-card").hidden = !data.seats.length;
     $("as-seats").innerHTML = data.seats.map(function (s) {
-      return '<tr data-campus="' + s.campus_id + '" data-group="' + s.group_id + '"><td data-label="Campus">' + esc(s.campus) + '</td><td data-label="Group">' + esc(s.group) + "</td>" +
+      return '<tr data-group="' + s.group_id + '"><td data-label="Group">' + esc(s.group) + "</td>" +
         '<td data-label="Seats"><input type="number" min="0" class="marks-input" value="' + s.seats + '"></td><td><button type="button" class="btn small" data-seats>Save</button></td></tr>';
     }).join("");
   }
@@ -45,7 +45,7 @@
   $("as-seats").addEventListener("click", async function (e) {
     if (!e.target.closest("[data-seats]")) return;
     const tr = e.target.closest("tr");
-    const r = await S.api(API + "/seats", { method: "PUT", json: { session_id: $("as-session").value, campus_id: tr.getAttribute("data-campus"),
+    const r = await S.api(API + "/seats", { method: "PUT", json: { session_id: $("as-session").value,
       group_id: tr.getAttribute("data-group"), seats: Number(tr.querySelector("input").value || 0) } });
     S.toast(r.ok ? "Seats saved." : S.message(r.body, "Not saved."));
   });

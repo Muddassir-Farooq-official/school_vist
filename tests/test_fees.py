@@ -1,4 +1,4 @@
-"""Fee setup (Phase 2a): rules, kinds of fee, amounts per class and campus, students' terms and the one biggest discount."""
+"""Fee setup (Phase 2a): rules, kinds of fee, amounts per class, students' terms and the one biggest discount."""
 from __future__ import annotations
 
 from tests.conftest import sign_in
@@ -18,24 +18,23 @@ async def _setup(client, school):
     s = (await client.get("/api/v1/fees/setup")).json()
     heads = {h["name"]: h for h in s["heads"]}
     pg = school["classes"]["Playgroup"]["id"]
-    items = [{"class_id": pg, "campus_id": school["main"], "head_id": heads["Tuition fee"]["id"], "amount": 5000},
-             {"class_id": pg, "campus_id": school["girls"], "head_id": heads["Tuition fee"]["id"], "amount": 6000},
-             {"class_id": pg, "campus_id": school["main"], "head_id": heads["Admission fee"]["id"], "amount": 10000},
-             {"class_id": pg, "campus_id": school["main"], "head_id": heads["Annual charges"]["id"], "amount": 3000}]
+    items = [{"class_id": pg, "head_id": heads["Tuition fee"]["id"], "amount": 5000},
+             {"class_id": pg, "head_id": heads["Admission fee"]["id"], "amount": 10000},
+             {"class_id": pg, "head_id": heads["Annual charges"]["id"], "amount": 3000}]
     r = await client.put("/api/v1/fees/amounts", json={"session_id": s["session_id"], "items": items})
-    assert r.json() == {"changed": 4}
+    assert r.json() == {"changed": 3}
     return s, heads
 
 
-async def test_setup_starts_with_the_usual_kinds_and_saves_amounts_per_campus(client, school):
+async def test_setup_starts_with_the_usual_kinds_and_saves_amounts(client, school):
     s, heads = await _setup(client, school)
     assert [h["name"] for h in s["heads"]] == ["Tuition fee", "Admission fee", "Annual charges", "Exam charges"]
     assert heads["Annual charges"]["months"] == [4] and heads["Exam charges"]["months"] == [9, 3] and heads["Tuition fee"]["is_tuition"]
     again = (await client.get("/api/v1/fees/setup")).json()
-    assert len(again["amounts"]) == 4 and len(again["heads"]) == 4                      # the usual kinds are added once
+    assert len(again["amounts"]) == 3 and len(again["heads"]) == 4                      # the usual kinds are added once
     # nothing changed when the same amounts are sent; 0 takes a fee away
     pg = school["classes"]["Playgroup"]["id"]
-    one = {"class_id": pg, "campus_id": school["main"], "head_id": heads["Annual charges"]["id"]}
+    one = {"class_id": pg, "head_id": heads["Annual charges"]["id"]}
     assert (await client.put("/api/v1/fees/amounts", json={"session_id": s["session_id"], "items": [{**one, "amount": 3000}]})).json()["changed"] == 0
     assert (await client.put("/api/v1/fees/amounts", json={"session_id": s["session_id"], "items": [{**one, "amount": 0}]})).json()["changed"] == 1
     # kinds of fee: months are needed for "in chosen months"; only one tuition fee
@@ -57,7 +56,7 @@ async def test_rules_and_the_biggest_discount_off_tuition_only(client, school, m
     r = await client.put("/api/v1/fees/rules", json={"due_day": 10, "fine_per_day": 50, "fine_cap": 1000, "sibling_percent": 10,
                                                      "staff_child_percent": 50, "bank_name": "HBL", "account_no": "1234-5678"})
     assert r.status_code == 200 and set(r.json()["changed"]) >= {"fine_per_day", "sibling_percent", "bank_name"}
-    pg = school["places"][("Main", "Playgroup")]
+    pg = school["places"][("A", "Playgroup")]
     elder = await _admit(client, pg, dob="2019-01-01")
     younger = await _admit(client, pg, name="Sara Raza", b_form="17301-1234567-2", dob="2020-06-01")   # same CNIC: same family
     e = (await client.get(f"/api/v1/fees/students/{elder['id']}")).json()
@@ -89,7 +88,7 @@ async def test_rules_and_the_biggest_discount_off_tuition_only(client, school, m
 
 async def test_who_may_change_fees(client, school, make_user):
     s, heads = await _setup(client, school)
-    kid = await _admit(client, school["places"][("Main", "Playgroup")])
+    kid = await _admit(client, school["places"][("A", "Playgroup")])
     await client.post("/api/v1/auth/logout")
     await make_user(username="EMP-0002", roles=("ACCOUNTS",))
     await sign_in(client, "EMP-0002")
@@ -107,7 +106,7 @@ async def test_copy_last_years_fees_with_an_increase(client, school):
     s, heads = await _setup(client, school)
     nxt = (await client.post("/api/v1/setup/sessions", json={"starts_on": "2027-04-01", "ends_on": "2028-03-31", "is_current": False})).json()["id"]
     r = await client.post("/api/v1/fees/amounts/copy", json={"from_session_id": s["session_id"], "to_session_id": nxt, "increase_percent": 10})
-    assert r.json() == {"copied": 4}
+    assert r.json() == {"copied": 3}
     got = sorted(a["amount"] for a in (await client.get(f"/api/v1/fees/setup?session_id={nxt}")).json()["amounts"])
-    assert got == [3300, 5500, 6600, 11000]
+    assert got == [3300, 5500, 11000]
     assert (await client.post("/api/v1/fees/amounts/copy", json={"from_session_id": s["session_id"], "to_session_id": nxt})).status_code == 409

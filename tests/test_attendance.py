@@ -22,7 +22,7 @@ def on_day(monkeypatch):
 
 
 async def _class(client, school, make_user):
-    pg = school["places"][("Main", "Playgroup")]
+    pg = school["places"][("A", "Playgroup")]
     a = await _admit(client, pg, dob="2019-01-01")
     b = await _admit(client, pg, name="Sara Raza", b_form="17301-1234567-2", dob="2020-06-01")
     t = await make_user(username="EMP-0003", roles=("TEACHER",), name="Nadia Hussain")
@@ -44,7 +44,7 @@ async def test_roll_call_by_the_class_teacher(client, school, make_user, on_day)
     assert r.json()["counts"] == {"P": 1, "A": 1, "L": 0, "V": 0}
     assert (await client.get("/api/v1/attendance/day")).json()["sections"][0]["taken"] is True
     # another section is not hers
-    other = school["places"][("Main", "Class 1")]
+    other = school["places"][("A", "Class 1")]
     assert (await client.get(f"/api/v1/attendance/sections/{other}")).status_code == 404
     # Sunday, the future, and three school days back are refused for a teacher
     assert "Sunday" in (await client.put(f"/api/v1/attendance/sections/{pg}", json={"on": "2026-12-13", "marks": {}})).json()["error"]["message"]
@@ -87,7 +87,7 @@ async def test_parents_see_their_child_only(client, school, make_user, on_day):
     async with SessionLocal() as s:
         await s.execute(update(User).where(User.username == "03001112223").values(password_hash=hash_password("Start#2026x"), must_change_password=False))
         await s.commit()
-    other = await _admit(client, school["places"][("Main", "Class 1")], name="Other Kid", b_form="17301-1234567-7", cnic="17301-7654321-8",
+    other = await _admit(client, school["places"][("A", "Class 1")], name="Other Kid", b_form="17301-1234567-7", cnic="17301-7654321-8",
                          mobile="0300-7778889", previous_school="City School")
     await client.post("/api/v1/auth/logout")
     await sign_in(client, "03001112223")

@@ -24,7 +24,7 @@ from app.timetable.models import DAYS, DiaryEntry, Period, Slot
 
 router = APIRouter(prefix="/api/v1", tags=["timetable and diary"])
 admin = require(Role.ADMIN)
-OFFICE = (Role.ADMIN, Role.PRINCIPAL, Role.CAMPUS_HEAD)
+OFFICE = (Role.ADMIN, Role.PRINCIPAL)
 
 
 def _office(user: User) -> bool:
@@ -117,7 +117,7 @@ async def _teacher_names(db: AsyncSession, ids: set) -> dict:
 
 
 async def _can_see_section(db: AsyncSession, user: User, sec: Section) -> bool:
-    if _office(user) and (sv.in_scope(user, sec.campus_id) or Role.ADMIN in user.role_codes or Role.PRINCIPAL in user.role_codes):
+    if _office(user):
         return True
     if Role.TEACHER in user.role_codes:
         return True                      # teachers may look at any section's week (to find a colleague)
@@ -207,7 +207,7 @@ async def diary_sections(db: AsyncSession = Depends(get_db), user: User = Depend
     if not _office(user):
         q = q.where(or_(Section.class_teacher_id == user.id, Section.id.in_(select(Teaching.section_id).where(Teaching.teacher_id == user.id))))
     secs = (await db.execute(q.join(SchoolClass, SchoolClass.id == Section.class_id).order_by(SchoolClass.position, Section.letter))).scalars().all()
-    return {"sections": [{"id": str(s.id), "label": await _label(db, s)} for s in secs if not sv.campus_scope(user) or s.campus_id in (sv.campus_scope(user) or set())]}
+    return {"sections": [{"id": str(s.id), "label": await _label(db, s)} for s in secs]}
 
 
 async def _entries(db: AsyncSession, section_ids: list[uuid.UUID], on: date) -> list[dict]:

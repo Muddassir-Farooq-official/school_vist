@@ -64,7 +64,7 @@
   });
 
   function body() {
-    const b = { session_id: $("ap-session").value, class_id: $("ap-class").value, group_id: $("ap-group").value || null, campus_id: $("ap-campus").value, photo: photo };
+    const b = { session_id: $("ap-session").value, class_id: $("ap-class").value, group_id: $("ap-group").value || null, photo: photo };
     Object.keys(F).forEach(function (k) { b[k] = $(F[k]).value.trim(); });
     const m = $("ap-mobt").value, t = $("ap-mtot").value;
     b.matric_obtained = m === "" ? null : Number(m); b.matric_total = t === "" ? null : Number(t);
@@ -103,7 +103,7 @@
   }
   function review() {
     const groups = [
-      [1, "Applying for", [["Session", "ap-session"], ["Class", "ap-class"], ["Group", "ap-group"], ["Campus", "ap-campus"], ["Already a student here", "ap-own"], ["How they heard", "ap-heard"], ["Notes", "ap-notes"]]],
+      [1, "Applying for", [["Session", "ap-session"], ["Class", "ap-class"], ["Group", "ap-group"], ["Already a student here", "ap-own"], ["How they heard", "ap-heard"], ["Notes", "ap-notes"]]],
       [2, "Student", [["Full name", "ap-name"], ["Gender", "ap-gender"], ["Date of birth", "ap-dob"], ["B-Form number", "ap-bform"], ["Religion", "ap-religion"], ["Nationality", "ap-nationality"], ["Blood group", "ap-blood"], ["Medical notes", "ap-medical"]]],
       [3, "Family", [["Mobile number", "ap-mobile"], ["Father's / guardian's CNIC", "ap-cnic"], ["Father's name", "ap-father"], ["Guardian is the student's", "ap-relation"], ["Guardian's name", "ap-gname"],
         ["Second contact number", "ap-mobile2"], ["Mother's name", "ap-mother"], ["Mother's CNIC", "ap-mcnic"], ["Home address", "ap-address"]]],
@@ -211,7 +211,7 @@
     const r = await S.api(API + "/applicants/" + ID);
     if (!r.ok) { S.toast(S.message(r.body, "Could not load the applicant.")); return; }
     a = r.body;
-    $("ap-session").value = a.session_id; $("ap-class").value = a.class_id; onClass(); $("ap-group").value = a.group_id || ""; $("ap-campus").value = a.campus_id;
+    $("ap-session").value = a.session_id; $("ap-class").value = a.class_id; onClass(); $("ap-group").value = a.group_id || "";
     Object.keys(F).forEach(function (k) { $(F[k]).value = a[k] == null ? "" : a[k]; });
     $("ap-mobt").value = a.matric_obtained == null ? "" : a.matric_obtained; $("ap-mtot").value = a.matric_total == null ? "" : a.matric_total;
     document.querySelectorAll('[data-kind="mobile"]').forEach(function (el) { el.value = S.phone(el.value); });
@@ -224,7 +224,7 @@
     const p = (a.full_name || "").trim().split(/\s+/);
     $("ap-head-initials").textContent = src ? "" : (((p[0] || "")[0] || "") + (p.length > 1 ? p[p.length - 1][0] : "")).toUpperCase();
     $("ap-photo-label").textContent = src ? "Change photo" : "Choose photo";
-    $("ap-head-meta").textContent = a.application_no + " · " + a["class"] + (a.group ? " " + a.group : "") + " · " + a.session + (opts.campuses.length > 1 ? " · " + a.campus : "");
+    $("ap-head-meta").textContent = a.application_no + " · " + a["class"] + (a.group ? " " + a.group : "") + " · " + a.session;
     const tone = { INQUIRY: "pending", FORM: "pending", TESTED: "approved", ADMITTED: "active", CLOSED: "dropped" }[a.step] || "";
     $("ap-head-chips").innerHTML = '<span class="status-pill ' + tone + '">' + esc(opts.steps[a.step]) + "</span>" +
       (a.mobile ? '<span class="ss-chip">' + esc(S.phone(a.mobile)) + "</span>" : "") + (a.closed_reason ? '<span class="ss-chip">' + esc(a.closed_reason) + "</span>" : "");
@@ -251,7 +251,7 @@
     $("ap-test").value = a.test_marks == null ? "" : a.test_marks; $("ap-int").value = a.interview_marks == null ? "" : a.interview_marks;
     $("ap-admit-card").hidden = !res.can_admit;
     if (res.can_admit) {
-      options($("ap-section"), sectionsFor().map(function (s) { return { id: s.id, name: s.label + (opts.campuses.length > 1 ? " · " + s.campus : "") }; }), "Choose");
+      options($("ap-section"), sectionsFor().map(function (s) { return { id: s.id, name: s.label }; }), "Choose");
       onSection();
     }
     $("ap-save").textContent = "Save changes";
@@ -265,7 +265,6 @@
     opts = r.body;
     options($("ap-session"), opts.sessions.map(function (s) { return { id: s.id, name: s.name + (s.current ? " (current)" : " (next)") }; }));
     options($("ap-class"), opts.classes, "Choose");
-    options($("ap-campus"), opts.campuses);
     $("ap-blood").insertAdjacentHTML("beforeend", opts.blood_groups.map(function (g) { return "<option>" + g + "</option>"; }).join(""));
     options($("ap-relation"), opts.relations.map(function (x) { return { id: x, name: x }; }));
     if (!opts.sessions.length) { $("ap-error").hidden = false; $("ap-error").textContent = "There is no current session yet (School setup)."; }

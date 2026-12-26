@@ -8,7 +8,7 @@ from tests.school_fixtures import admit_body, jpeg, photo
 
 
 async def _admitted(client, school, **kw):
-    r = await client.post("/api/v1/students", json=admit_body(school["places"][("Main", "Class 1")], await photo(client), previous_school="City School", **kw))
+    r = await client.post("/api/v1/students", json=admit_body(school["places"][("A", "Class 1")], await photo(client), previous_school="City School", **kw))
     assert r.status_code == 201, r.text
     return r.json()
 
@@ -72,11 +72,11 @@ async def test_struck_off_and_back_with_the_same_number(client, school):
     r = await client.post(f"/api/v1/students/{a['id']}/leave", json={"status": "STRUCK_OFF", "on": date.today().isoformat(), "reason": "Long absence"})
     assert r.status_code == 200
     # the roll number is free again for the section; coming back gives the next one
-    back = await client.post(f"/api/v1/students/{a['id']}/readmit", json={"section_id": school["places"][("Main", "Class 1")]})
+    back = await client.post(f"/api/v1/students/{a['id']}/readmit", json={"section_id": school["places"][("A", "Class 1")]})
     assert back.status_code == 200 and back.json()["roll_no"] == 3
     s = (await client.get(f"/api/v1/students/{a['id']}")).json()
     assert s["admission_no"] == a["admission_no"] and s["status"] == "ACTIVE" and s["left_on"] is None
-    assert (await client.post(f"/api/v1/students/{a['id']}/readmit", json={"section_id": school["places"][("Main", "Class 1")]})).status_code == 422
+    assert (await client.post(f"/api/v1/students/{a['id']}/readmit", json={"section_id": school["places"][("A", "Class 1")]})).status_code == 422
     assert b["roll_no"] == 2
     audit = (await client.get("/api/v1/audit?action=students.readmit")).json()["items"][0]["summary"]
     assert "struck off before" in audit

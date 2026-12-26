@@ -1,7 +1,7 @@
 """Fee challans (Phase 2b): a challan each month for every studying student, and the admission challan (admission fee with
 the first month's fees). What is not paid on a student's last challan goes on their next one as arrears, and the old one is
 marked "moved to next challan". A challan prints in three copies (bank, school, parent). Accounts and school admins make,
-print and cancel challans; the principal and campus heads can see them."""
+print and cancel challans; the principal can see them."""
 from __future__ import annotations
 
 import uuid
@@ -19,7 +19,7 @@ from app.core.deps import require
 from app.core.errors import Conflict, NotFound, ValidationFailed
 from app.fees import service as fs
 from app.fees.models import Challan, ChallanKind, ChallanLine, ChallanStatus as CS, FeeSettings
-from app.school.models import Campus, ClassGroup, School, SchoolClass, Section, Session
+from app.school.models import ClassGroup, School, SchoolClass, Section, Session
 from app.students import service as sv
 from app.students.models import Family, Status, Student
 from app.students.router import today as school_today
@@ -72,7 +72,7 @@ async def make_one(db: AsyncSession, user: User, s: Student, month: date, *, kin
     assert sec is not None
     issued = school_today()
     number, serial = await next_number(db, issued.year)
-    c = Challan(number=number, year=issued.year, serial=serial, kind=kind, student_id=s.id, session_id=sec.session_id, campus_id=s.campus_id,
+    c = Challan(number=number, year=issued.year, serial=serial, kind=kind, student_id=s.id, session_id=sec.session_id,
                 section_id=sec.id, class_label=await class_label(db, sec), month=month, issued_on=issued, due_on=due_date(month, issued, rules),
                 fees=fee.total, arrears=arrears, fine_per_day=rules.fine_per_day, fine_cap=rules.fine_cap, created_by=user.id)
     db.add(c)
@@ -91,27 +91,22 @@ async def make_one(db: AsyncSession, user: User, s: Student, month: date, *, kin
 
 
 # ------------------------------------------------------------------ reading
-def _out(c: Challan, s: Student | None = None, campus: str = "") -> dict:
+def _out(c: Challan, s: Student | None = None) -> dict:
     return {"id": str(c.id), "number": c.number, "kind": c.kind, "month": c.month.isoformat(), "month_name": fs.month_name(c.month),
             "issued_on": c.issued_on.isoformat(), "due_on": c.due_on.isoformat(), "fees": c.fees, "arrears": c.arrears, "total": c.total,
             "paid": c.paid, "fine_paid": c.fine_paid, "balance": c.balance if c.status in LIVE else 0, "status": c.status,
-            "status_label": CS.LABELS[c.status], "class": c.class_label, "campus": campus, "prints": c.prints, "cancel_reason": c.cancel_reason,
+            "status_label": CS.LABELS[c.status], "class": c.class_label, "prints": c.prints, "cancel_reason": c.cancel_reason,
             "carried_to": str(c.carried_to) if c.carried_to else None,
             **({"student_id": str(s.id), "student": s.full_name, "admission_no": s.admission_no} if s else {})}
 
 
-@router.get("", summary="Challans of a month (or all months), by campus, class, section, status or a name / number")
-async def list_challans(month: str = "", campus_id: uuid.UUID | None = None, class_id: uuid.UUID | None = None, section_id: uuid.UUID | None = None,
+@router.get("", summary="Challans of a month (or all months), by class, section, status or a name / number")
+async def list_challans(month: str = "", class_id: uuid.UUID | None = None, section_id: uuid.UUID | None = None,
                         status: str = "", q: str = "", page: int = 1, size: int = 100, db: AsyncSession = Depends(get_db), user: User = Depends(viewer)) -> dict:
     size = max(1, min(size, 500))
-    query = select(Challan, Student, Campus).join(Student, Student.id == Challan.student_id).join(Campus, Campus.id == Challan.campus_id)
-    scope = sv.campus_scope(user)
-    if scope is not None:
-        query = query.where(Challan.campus_id.in_(scope or {uuid.UUID(int=0)}))
+    query = select(Challan, Student).join(Student, Student.id == Challan.student_id)
     if month:
         query = query.where(Challan.month == month_of(month))
-    if campus_id:
-        query = query.where(Challan.campus_id == campus_id)
     if section_id:
         query = query.where(Challan.section_id == section_id)
     if class_id:
@@ -128,10 +123,10 @@ async def list_challans(month: str = "", campus_id: uuid.UUID | None = None, cla
     sums = (await db.execute(select(func.coalesce(func.sum(sub.c.fees + sub.c.arrears), 0), func.coalesce(func.sum(sub.c.paid), 0)))).one()
     rows = (await db.execute(query.order_by(Challan.month.desc(), Challan.class_label, Student.full_name).offset((max(page, 1) - 1) * size).limit(size))).all()
     return {"total": total, "page": page, "size": size, "asked": int(sums[0]), "received": int(sums[1]),
-            "items": [_out(c, s, cp.name) for c, s, cp in rows], "statuses": CS.LABELS}
+            "items": [_out(c, s) for c, s in rows], "statuses": CS.LABELS}
 
 
-@router.get("/options", summary="The months of the current session, campuses and classes, for the challans page")
+@router.get("/options", summary="The months of the current session and classes, for the challans page")
 async def options(db: AsyncSession = Depends(get_db), user: User = Depends(viewer)) -> dict:
     cur = (await db.execute(select(Session).where(Session.is_current))).scalar_one_or_none()
     now = school_today()
@@ -141,19 +136,16 @@ async def options(db: AsyncSession = Depends(get_db), user: User = Depends(viewe
         while d <= cur.ends_on:
             months.append({"value": d.strftime("%Y-%m"), "name": fs.month_name(d), "can_make": d <= date(now.year, now.month, 1) + timedelta(days=62)})
             d = date(d.year + (d.month == 12), d.month % 12 + 1, 1)
-    scope = sv.campus_scope(user)
-    campuses = [c for c in (await db.execute(select(Campus).where(Campus.is_active).order_by(Campus.position, Campus.name))).scalars()
-                if scope is None or c.id in scope]
     classes = (await db.execute(select(SchoolClass).order_by(SchoolClass.position, SchoolClass.name))).scalars().all()
     return {"months": months, "this_month": now.strftime("%Y-%m"), "session": cur.name if cur else None,
-            "campuses": [{"id": str(c.id), "name": c.name} for c in campuses], "classes": [{"id": str(c.id), "name": c.name} for c in classes],
+            "classes": [{"id": str(c.id), "name": c.name} for c in classes],
             "can_make": bool({Role.ADMIN, Role.ACCOUNTS} & set(user.role_codes))}
 
 
 async def _challan(db: AsyncSession, user: User, challan_id: uuid.UUID) -> Challan:
     c = await db.get(Challan, challan_id)
-    if c is None or not sv.in_scope(user, c.campus_id):
-        raise NotFound("That challan is not there (or is on a campus you do not look after).")
+    if c is None:
+        raise NotFound("That challan is not there.")
     return c
 
 
@@ -162,12 +154,11 @@ async def printable(db: AsyncSession, c: Challan) -> dict:
     s = await db.get(Student, c.student_id)
     assert s is not None
     fam = await db.get(Family, s.family_id)
-    campus = await db.get(Campus, c.campus_id)
     school = await db.get(School, 1)
     rules = await fs.settings_row(db)
     lines = (await db.execute(select(ChallanLine).where(ChallanLine.challan_id == c.id).order_by(ChallanLine.position))).scalars().all()
     late = c.fine_per_day and c.status in LIVE
-    return {**_out(c, s, campus.name if campus else ""), "lines": [{"name": ln.name, "amount": ln.amount} for ln in lines],
+    return {**_out(c, s), "lines": [{"name": ln.name, "amount": ln.amount} for ln in lines],
             "father_name": fam.father_name if fam else "", "school": {"name": school.name if school else "", "address": school.address if school else "",
             "phone": school.phone if school else "", "has_logo": bool(school and school.logo)},
             "bank": {k: getattr(rules, k) for k in ("bank_name", "bank_branch", "account_title", "account_no")}, "note": rules.challan_note,
@@ -197,7 +188,6 @@ async def print_many(body: PrintIn, db: AsyncSession = Depends(get_db), user: Us
 # ------------------------------------------------------------------ making
 class MakeIn(BaseModel):
     month: str
-    campus_id: uuid.UUID | None = None
     class_id: uuid.UUID | None = None
     section_id: uuid.UUID | None = None
 
@@ -213,11 +203,6 @@ async def make(body: MakeIn, request: Request, db: AsyncSession = Depends(get_db
         raise ValidationFailed("Challans can be made at most one month ahead.")
     query = (select(Student).join(Section, Section.id == Student.section_id)
              .where(Student.status == Status.ACTIVE, Section.session_id == cur.id).order_by(Section.class_id, Section.letter, Student.roll_no))
-    scope = sv.campus_scope(user)
-    if scope is not None:
-        query = query.where(Student.campus_id.in_(scope or {uuid.UUID(int=0)}))
-    if body.campus_id:
-        query = query.where(Student.campus_id == body.campus_id)
     if body.class_id:
         query = query.where(Section.class_id == body.class_id)
     if body.section_id:
@@ -244,8 +229,8 @@ async def make(body: MakeIn, request: Request, db: AsyncSession = Depends(get_db
 @router.post("/admission/{student_id}", summary="The admission challan of a new student: the admission fee with this month's fees")
 async def admission_challan(student_id: uuid.UUID, request: Request, db: AsyncSession = Depends(get_db), user: User = Depends(office)) -> dict:
     s = await db.get(Student, student_id)
-    if s is None or not sv.in_scope(user, s.campus_id):
-        raise NotFound("That student is not there (or is on a campus you do not look after).")
+    if s is None:
+        raise NotFound("That student is not there.")
     if s.status != Status.ACTIVE:
         raise ValidationFailed("Only a student who is studying gets an admission challan.")
     if (await db.execute(select(Challan.id).where(Challan.student_id == s.id, Challan.kind == ChallanKind.ADMISSION, Challan.status != CS.CANCELLED))).first():
@@ -283,8 +268,8 @@ async def cancel(challan_id: uuid.UUID, body: CancelIn, request: Request, db: As
 @router.get("/student/{student_id}", summary="One student's challans, newest first")
 async def student_challans(student_id: uuid.UUID, db: AsyncSession = Depends(get_db), user: User = Depends(viewer)) -> dict:
     s = await db.get(Student, student_id)
-    if s is None or not sv.in_scope(user, s.campus_id):
-        raise NotFound("That student is not there (or is on a campus you do not look after).")
+    if s is None:
+        raise NotFound("That student is not there.")
     rows = (await db.execute(select(Challan).where(Challan.student_id == s.id).order_by(Challan.month.desc(), Challan.serial.desc()))).scalars().all()
     owed = sum(c.balance for c in rows if c.status in LIVE)
     has_adm = any(c.kind == ChallanKind.ADMISSION and c.status != CS.CANCELLED for c in rows)

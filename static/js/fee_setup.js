@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  // Fee setup over /api/v1/fees: the amounts grid (class x kind of fee, one campus at a time), the rules, the kinds of fee.
+  // Fee setup over /api/v1/fees: the amounts grid (class x kind of fee), the rules, the kinds of fee.
   const S = window.School;
   const $ = function (id) { return document.getElementById(id); };
   const esc = function (v) { const d = document.createElement("div"); d.textContent = v == null ? "" : String(v); return d.innerHTML; };
@@ -12,7 +12,7 @@
   const ORDER = [4, 5, 6, 7, 8, 9, 10, 11, 12, 1, 2, 3];
 
   function rs(n) { return "Rs " + Number(n || 0).toLocaleString("en-PK"); }
-  function key(c, k, h) { return c + "|" + k + "|" + h; }
+  function key(c, h) { return c + "|" + h; }
 
   // ---------------------------------------------------------------- tabs (#rules, #heads in the address)
   function showTab(t) {
@@ -28,9 +28,9 @@
   function heads() { return data.heads.filter(function (h) { return h.is_active; }); }
   function copyNeeded() { return data && data.can_change && !data.amounts.length && data.sessions.length > 1; }
   function drawGrid() {
-    const campus = $("fx-campus").value, hs = heads(), ro = !data.can_change;
-    if (!data.classes.length || !data.campuses.length) {
-      $("fx-grid").innerHTML = '<tbody><tr><td class="hint">Add campuses and classes in <a href="/admin/setup#classes">School setup</a> first.</td></tr></tbody>';
+    const hs = heads(), ro = !data.can_change;
+    if (!data.classes.length) {
+      $("fx-grid").innerHTML = '<tbody><tr><td class="hint">Add the classes in <a href="/admin/setup#classes">School setup</a> first.</td></tr></tbody>';
       return;
     }
     $("fx-grid").innerHTML = "<thead><tr><th>Class</th>" + hs.map(function (h) {
@@ -38,7 +38,7 @@
     }).join("") + '<th class="fx-sum">Each month</th></tr></thead><tbody>' + data.classes.map(function (c) {
       let monthly = 0;
       const cells = hs.map(function (h) {
-        const v = amounts[key(c.id, campus, h.id)] || "";
+        const v = amounts[key(c.id, h.id)] || "";
         if (h.kind === "MONTHLY" && v) monthly += Number(v);
         return '<td><input type="number" min="0" step="10" inputmode="numeric" aria-label="' + esc(h.name + ", " + c.name) + '" data-class="' + c.id + '" data-head="' + h.id + '" value="' + esc(v) + '"' + (ro ? " disabled" : "") + "></td>";
       }).join("");
@@ -48,7 +48,7 @@
   $("fx-grid").addEventListener("input", function (e) {
     const el = e.target.closest("input[data-head]"); if (!el) return;
     const v = el.value === "" ? 0 : Math.max(0, Math.round(Number(el.value) || 0));
-    amounts[key(el.getAttribute("data-class"), $("fx-campus").value, el.getAttribute("data-head"))] = v;
+    amounts[key(el.getAttribute("data-class"), el.getAttribute("data-head"))] = v;
     setDirty(true);
     const row = el.closest("tr"); let monthly = 0;
     row.querySelectorAll("input[data-head]").forEach(function (i) {
@@ -59,24 +59,15 @@
   });
   function setDirty(on) { dirty = on; $("fx-dirty").hidden = !on; }
   window.addEventListener("beforeunload", function (e) { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
-  $("fx-campus").addEventListener("change", drawGrid);
   $("fx-session").addEventListener("change", function () {
     if (dirty && !window.confirm("The amounts you changed are not saved. Leave them?")) { $("fx-session").value = data.session_id; return; }
     load($("fx-session").value);
   });
-  $("fx-same-campus").addEventListener("click", function () {
-    const from = $("fx-campus").value;
-    data.campuses.forEach(function (k) {
-      if (k.id === from) return;
-      data.classes.forEach(function (c) { heads().forEach(function (h) { amounts[key(c.id, k.id, h.id)] = amounts[key(c.id, from, h.id)] || 0; }); });
-    });
-    setDirty(true); S.toast("Copied to every campus. Press Save the amounts.");
-  });
   $("fx-save-amounts").addEventListener("click", async function () {
     const items = [];
-    data.campuses.forEach(function (k) { data.classes.forEach(function (c) { heads().forEach(function (h) {
-      items.push({ class_id: c.id, campus_id: k.id, head_id: h.id, amount: amounts[key(c.id, k.id, h.id)] || 0 });
-    }); }); });
+    data.classes.forEach(function (c) { heads().forEach(function (h) {
+      items.push({ class_id: c.id, head_id: h.id, amount: amounts[key(c.id, h.id)] || 0 });
+    }); });
     $("fx-save-amounts").disabled = true;
     const r = await S.api(API + "/amounts", { method: "PUT", json: { session_id: data.session_id, items: items } });
     $("fx-save-amounts").disabled = false;
@@ -148,15 +139,10 @@
     const r = await S.api(API + "/setup" + (sessionId ? "?session_id=" + sessionId : ""));
     if (!r.ok) { S.toast(S.message(r.body, "Could not load.")); return; }
     data = r.body; amounts = {};
-    data.amounts.forEach(function (a) { amounts[key(a.class_id, a.campus_id, a.head_id)] = a.amount; });
+    data.amounts.forEach(function (a) { amounts[key(a.class_id, a.head_id)] = a.amount; });
     setDirty(false);
     $("fx-session").innerHTML = data.sessions.map(function (s) { return '<option value="' + s.id + '">' + esc(s.name + (s.current ? " (current)" : "")) + "</option>"; }).join("");
     $("fx-session").value = data.session_id || "";
-    const keep = $("fx-campus").value;
-    $("fx-campus").innerHTML = data.campuses.map(function (k) { return '<option value="' + k.id + '">' + esc(k.name) + "</option>"; }).join("");
-    if (keep && data.campuses.some(function (k) { return k.id === keep; })) $("fx-campus").value = keep;
-    $("fx-campus-box").hidden = data.campuses.length < 2;
-    $("fx-same-campus").hidden = data.campuses.length < 2 || !data.can_change;
     $("fx-copy-from").innerHTML = data.sessions.filter(function (s) { return s.id !== data.session_id; }).map(function (s) { return '<option value="' + s.id + '">' + esc(s.name) + "</option>"; }).join("");
     Object.keys(RULES).forEach(function (k) { $(RULES[k]).value = data.rules[k]; });
     $("fh-kind").innerHTML = Object.keys(data.kinds).map(function (k) { return '<option value="' + k + '">' + esc(data.kinds[k]) + "</option>"; }).join("");

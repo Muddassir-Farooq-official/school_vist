@@ -5,8 +5,8 @@ from __future__ import annotations
 
 from app.auth.models import Role
 
-STAFF = (Role.ADMIN, Role.PRINCIPAL, Role.CAMPUS_HEAD, Role.ACCOUNTS)
-MARKERS = (Role.ADMIN, Role.PRINCIPAL, Role.CAMPUS_HEAD, Role.TEACHER)
+STAFF = (Role.ADMIN, Role.PRINCIPAL, Role.ACCOUNTS)
+MARKERS = (Role.ADMIN, Role.PRINCIPAL, Role.TEACHER)
 
 # slug, label, path, roles, group ("" = top), icon (templates/_icons.html), on the phone's bottom bar, short label, search words
 ITEMS: list[dict] = [
@@ -24,27 +24,27 @@ ITEMS: list[dict] = [
      "short": "Merit", "keywords": "first year seats ranking"},
     {"slug": "marking", "label": "Test marks", "href": "/admissions/marking", "roles": MARKERS, "group": "Admissions", "icon": "exams",
      "short": "Tests", "keywords": "entry test interview examiner"},
-    {"slug": "roll-call", "label": "Roll call", "href": "/attendance", "roles": (Role.ADMIN, Role.PRINCIPAL, Role.CAMPUS_HEAD, Role.TEACHER), "group": "Attendance",
+    {"slug": "roll-call", "label": "Roll call", "href": "/attendance", "roles": (Role.ADMIN, Role.PRINCIPAL, Role.TEACHER), "group": "Attendance",
      "icon": "attendance", "mobile_for": (Role.TEACHER,), "short": "Roll call", "keywords": "attendance absent present late leave daily"},
-    {"slug": "register", "label": "Registers", "href": "/attendance/register", "roles": (Role.ADMIN, Role.PRINCIPAL, Role.CAMPUS_HEAD, Role.TEACHER), "group": "Attendance",
+    {"slug": "register", "label": "Registers", "href": "/attendance/register", "roles": (Role.ADMIN, Role.PRINCIPAL, Role.TEACHER), "group": "Attendance",
      "icon": "file", "keywords": "monthly attendance register print"},
-    {"slug": "attendance-setup", "label": "Attendance setup", "href": "/attendance/setup", "roles": (Role.ADMIN, Role.PRINCIPAL, Role.CAMPUS_HEAD), "group": "Attendance",
+    {"slug": "attendance-setup", "label": "Attendance setup", "href": "/attendance/setup", "roles": (Role.ADMIN, Role.PRINCIPAL), "group": "Attendance",
      "icon": "settings", "keywords": "class teacher holidays calendar vacation"},
-    {"slug": "exams", "label": "Exams", "href": "/exams", "roles": (Role.ADMIN, Role.PRINCIPAL, Role.CAMPUS_HEAD), "group": "Exams", "icon": "exams",
+    {"slug": "exams", "label": "Exams", "href": "/exams", "roles": (Role.ADMIN, Role.PRINCIPAL), "group": "Exams", "icon": "exams",
      "keywords": "term results report cards publish papers grades"},
-    {"slug": "exam-marks", "label": "Exam marks", "href": "/exams/marks", "roles": (Role.ADMIN, Role.PRINCIPAL, Role.CAMPUS_HEAD, Role.TEACHER), "group": "Exams",
+    {"slug": "exam-marks", "label": "Exam marks", "href": "/exams/marks", "roles": (Role.ADMIN, Role.PRINCIPAL, Role.TEACHER), "group": "Exams",
      "icon": "file", "mobile_for": (Role.TEACHER,), "short": "Exam marks", "keywords": "enter marks subject paper"},
-    {"slug": "teaching", "label": "Subject teachers", "href": "/teaching", "roles": (Role.ADMIN, Role.PRINCIPAL, Role.CAMPUS_HEAD), "group": "Exams", "icon": "employees",
+    {"slug": "teaching", "label": "Subject teachers", "href": "/teaching", "roles": (Role.ADMIN, Role.PRINCIPAL), "group": "Exams", "icon": "employees",
      "keywords": "teacher subject section assign"},
     {"slug": "timetable", "label": "Timetable", "href": "/timetable", "roles": Role.ALL, "group": "Classes", "icon": "clock",
      "keywords": "periods week lessons schedule"},
     {"slug": "diary", "label": "Diary", "href": "/diary", "roles": Role.ALL, "group": "Classes", "icon": "programs",
      "mobile_for": (Role.PARENT, Role.STUDENT), "keywords": "homework daily notes"},
-    {"slug": "staff", "label": "Staff", "href": "/staff", "roles": (Role.ADMIN, Role.PRINCIPAL, Role.CAMPUS_HEAD, Role.ACCOUNTS), "group": "Staff", "icon": "employees",
+    {"slug": "staff", "label": "Staff", "href": "/staff", "roles": (Role.ADMIN, Role.PRINCIPAL, Role.ACCOUNTS), "group": "Staff", "icon": "employees",
      "keywords": "employees teachers sign-in roles password left"},
-    {"slug": "staff-attendance", "label": "Staff attendance", "href": "/staff/attendance", "roles": (Role.ADMIN, Role.PRINCIPAL, Role.CAMPUS_HEAD, Role.ACCOUNTS), "group": "Staff", "icon": "attendance",
+    {"slug": "staff-attendance", "label": "Staff attendance", "href": "/staff/attendance", "roles": (Role.ADMIN, Role.PRINCIPAL, Role.ACCOUNTS), "group": "Staff", "icon": "attendance",
      "keywords": "staff absent late leave daily"},
-    {"slug": "staff-register", "label": "Staff register", "href": "/staff/register", "roles": (Role.ADMIN, Role.PRINCIPAL, Role.CAMPUS_HEAD, Role.ACCOUNTS), "group": "Staff", "icon": "file",
+    {"slug": "staff-register", "label": "Staff register", "href": "/staff/register", "roles": (Role.ADMIN, Role.PRINCIPAL, Role.ACCOUNTS), "group": "Staff", "icon": "file",
      "keywords": "staff monthly attendance print"},
     {"slug": "payroll", "label": "Payroll", "href": "/payroll", "roles": (Role.ADMIN, Role.ACCOUNTS), "group": "Staff", "icon": "payroll",
      "keywords": "salary pay sheet slips month"},
@@ -52,7 +52,7 @@ ITEMS: list[dict] = [
      "keywords": "basic allowances tax eobi provident fund"},
     {"slug": "advances", "label": "Advances", "href": "/payroll/advances", "roles": (Role.ADMIN, Role.ACCOUNTS), "group": "Staff", "icon": "fees",
      "keywords": "loan advance instalment"},
-    {"slug": "my-pay", "label": "My pay slips", "href": "/my-pay", "roles": (Role.ADMIN, Role.PRINCIPAL, Role.CAMPUS_HEAD, Role.ACCOUNTS, Role.TEACHER),
+    {"slug": "my-pay", "label": "My pay slips", "href": "/my-pay", "roles": (Role.ADMIN, Role.PRINCIPAL, Role.ACCOUNTS, Role.TEACHER),
      "group": "Staff", "icon": "payroll", "keywords": "my salary slip"},
     {"slug": "pay", "label": "Take a payment", "href": "/fees/pay", "roles": (Role.ADMIN, Role.ACCOUNTS), "group": "Fees", "icon": "fees",
      "mobile_for": (Role.ACCOUNTS,), "short": "Pay", "keywords": "receive cash bank receipt counter"},
@@ -67,7 +67,7 @@ ITEMS: list[dict] = [
     {"slug": "admission-settings", "label": "Admission settings", "href": "/admissions/settings", "roles": (Role.ADMIN,), "group": "School",
      "icon": "settings", "keywords": "test totals examiners seats"},
     {"slug": "setup", "label": "School setup", "href": "/admin/setup", "roles": (Role.ADMIN,), "group": "School", "icon": "programs",
-     "keywords": "campuses sessions classes subjects sections logo colour color theme brand"},
+     "keywords": "sessions classes subjects sections logo colour color theme brand"},
     {"slug": "audit", "label": "Audit log", "href": "/admin/audit", "roles": (Role.ADMIN,), "group": "School", "icon": "shield",
      "keywords": "history who changed sign-ins"},
     {"slug": "two-step", "label": "Two-step sign-in", "href": "/account/two-step", "roles": (Role.ADMIN,), "group": "My account", "icon": "key",
@@ -99,7 +99,7 @@ def groups(items: list[dict]) -> list[tuple[str, list[dict]]]:
 
 def portal_label(roles: list[str]) -> str:
     """The word under the school's name in the menu: the person's main role."""
-    for r in (Role.ADMIN, Role.PRINCIPAL, Role.CAMPUS_HEAD, Role.ACCOUNTS, Role.TEACHER, Role.PARENT, Role.STUDENT):
+    for r in (Role.ADMIN, Role.PRINCIPAL, Role.ACCOUNTS, Role.TEACHER, Role.PARENT, Role.STUDENT):
         if r in roles:
             return Role.LABELS.get(r, r)
     return ""

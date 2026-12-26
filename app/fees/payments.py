@@ -19,7 +19,7 @@ from app.core.errors import NotAllowed, NotFound, ValidationFailed
 from app.fees import service as fs
 from app.fees.challans import LIVE, printable
 from app.fees.models import Challan, ChallanStatus as CS, Method, Payment
-from app.school.models import Campus, School
+from app.school.models import School
 from app.students import service as sv
 from app.students.models import Family, Student
 from app.students.router import today as school_today
@@ -50,10 +50,10 @@ async def next_receipt(db: AsyncSession, year: int) -> tuple[str, int]:
     return f"RC-{year}-{n:06d}", n
 
 
-async def _challan_in_scope(db: AsyncSession, user: User, challan_id: uuid.UUID) -> Challan:
+async def _challan_or_404(db: AsyncSession, user: User, challan_id: uuid.UUID) -> Challan:
     c = await db.get(Challan, challan_id)
-    if c is None or not sv.in_scope(user, c.campus_id):
-        raise NotFound("That challan is not there (or is on a campus you do not look after).")
+    if c is None:
+        raise NotFound("That challan is not there.")
     return c
 
 
@@ -66,9 +66,6 @@ async def find_due(q: str, on: date | None = None, db: AsyncSession = Depends(ge
     day = on or school_today()
     query = (select(Challan, Student).join(Student, Student.id == Challan.student_id).where(Challan.status.in_(LIVE))
              .where(or_(Student.full_name.ilike(f"%{term}%"), Student.admission_no.ilike(f"%{term}%"), Challan.number.ilike(f"%{term}%"))))
-    scope = sv.campus_scope(user)
-    if scope is not None:
-        query = query.where(Challan.campus_id.in_(scope or {uuid.UUID(int=0)}))
     rows = (await db.execute(query.order_by(Student.full_name).limit(20))).all()
     return {"items": [{"challan_id": str(c.id), "number": c.number, "student": s.full_name, "admission_no": s.admission_no, "class": c.class_label,
                        "month_name": fs.month_name(c.month), "balance": c.balance, "fine_due": fine_for(c, day)} for c, s in rows]}
@@ -76,7 +73,7 @@ async def find_due(q: str, on: date | None = None, db: AsyncSession = Depends(ge
 
 @router.get("/due/{challan_id}", summary="One open challan: what is left to pay and the late fine on a day")
 async def due(challan_id: uuid.UUID, on: date | None = None, db: AsyncSession = Depends(get_db), user: User = Depends(office)) -> dict:
-    c = await _challan_in_scope(db, user, challan_id)
+    c = await _challan_or_404(db, user, challan_id)
     day = on or school_today()
     out = await printable(db, c)
     pays = (await db.execute(select(Payment).where(Payment.challan_id == c.id).order_by(Payment.paid_on, Payment.serial))).scalars().all()
@@ -102,7 +99,7 @@ def _pay_out(p: Payment) -> dict:
 
 @router.post("/payments", status_code=201, summary="Take a payment (full or part) against an open challan; gives the receipt")
 async def pay(body: PayIn, request: Request, db: AsyncSession = Depends(get_db), user: User = Depends(office)) -> dict:
-    c = await _challan_in_scope(db, user, body.challan_id)
+    c = await _challan_or_404(db, user, body.challan_id)
     (await db.execute(select(Challan.id).where(Challan.id == c.id).with_for_update())).first()
     await db.refresh(c)
     if c.status not in LIVE:
@@ -131,7 +128,7 @@ async def pay(body: PayIn, request: Request, db: AsyncSession = Depends(get_db),
     number, serial = await next_receipt(db, now.year)
     s = await db.get(Student, c.student_id)
     assert s is not None
-    p = Payment(receipt_no=number, year=now.year, serial=serial, challan_id=c.id, student_id=c.student_id, campus_id=c.campus_id, paid_on=day,
+    p = Payment(receipt_no=number, year=now.year, serial=serial, challan_id=c.id, student_id=c.student_id, paid_on=day,
                 amount=body.amount, fine=body.fine, fine_due=fine_due, waive_reason=reason if body.fine < fine_due else "", method=body.method,
                 reference=ref, received_by=user.id)
     db.add(p)
@@ -175,7 +172,7 @@ async def receipt(payment_id: uuid.UUID, db: AsyncSession = Depends(get_db), use
     p = await db.get(Payment, payment_id)
     if p is None:
         raise NotFound("That receipt is not there.")
-    if not (bool(set(sv.STAFF) & set(user.role_codes)) and sv.in_scope(user, p.campus_id)) and p.student_id not in await my_children(db, user):
+    if not bool(set(sv.STAFF) & set(user.role_codes)) and p.student_id not in await my_children(db, user):
         raise NotFound("That receipt is not there.")
     c = await db.get(Challan, p.challan_id)
     assert c is not None
@@ -188,20 +185,15 @@ async def receipt(payment_id: uuid.UUID, db: AsyncSession = Depends(get_db), use
                                                                    "phone": school.phone if school else "", "has_logo": bool(school and school.logo)}}
 
 
-@router.get("/payments", summary="Payments received between two days (the cash book), by campus or way paid")
-async def payments(start: date | None = None, end: date | None = None, method: str = "", campus_id: uuid.UUID | None = None,
+@router.get("/payments", summary="Payments received between two days (the cash book), by way paid")
+async def payments(start: date | None = None, end: date | None = None, method: str = "",
                    db: AsyncSession = Depends(get_db), user: User = Depends(viewer)) -> dict:
     day = school_today()
     start, end = start or day, end or start or day
     query = (select(Payment, Student, Challan).join(Student, Student.id == Payment.student_id).join(Challan, Challan.id == Payment.challan_id)
              .where(Payment.paid_on >= start, Payment.paid_on <= end))
-    scope = sv.campus_scope(user)
-    if scope is not None:
-        query = query.where(Payment.campus_id.in_(scope or {uuid.UUID(int=0)}))
     if method in Method.ALL:
         query = query.where(Payment.method == method)
-    if campus_id:
-        query = query.where(Payment.campus_id == campus_id)
     rows = (await db.execute(query.order_by(Payment.paid_on, Payment.serial).limit(2000))).all()
     live = [p for p, _, _ in rows if not p.cancelled]
     by = {m: sum(p.amount + p.fine for p in live if p.method == m) for m in Method.ALL}
@@ -212,20 +204,15 @@ async def payments(start: date | None = None, end: date | None = None, method: s
 
 # ------------------------------------------------------------------ who has not paid
 @router.get("/defaulters", summary="Students with an open challan past its due date, with what they owe")
-async def defaulters(campus_id: uuid.UUID | None = None, class_label: str = "", db: AsyncSession = Depends(get_db), user: User = Depends(viewer)) -> dict:
+async def defaulters(class_label: str = "", db: AsyncSession = Depends(get_db), user: User = Depends(viewer)) -> dict:
     day = school_today()
-    query = (select(Challan, Student, Family, Campus).join(Student, Student.id == Challan.student_id).join(Family, Family.id == Student.family_id)
-             .join(Campus, Campus.id == Challan.campus_id).where(Challan.status.in_(LIVE), Challan.due_on < day))
-    scope = sv.campus_scope(user)
-    if scope is not None:
-        query = query.where(Challan.campus_id.in_(scope or {uuid.UUID(int=0)}))
-    if campus_id:
-        query = query.where(Challan.campus_id == campus_id)
+    query = (select(Challan, Student, Family).join(Student, Student.id == Challan.student_id).join(Family, Family.id == Student.family_id)
+             .where(Challan.status.in_(LIVE), Challan.due_on < day))
     rows = (await db.execute(query.order_by(Challan.class_label, Student.full_name))).all()
     items: list[dict] = [{"student_id": str(s.id), "student": s.full_name, "admission_no": s.admission_no, "father": f.father_name, "mobile": f.mobile,
-              "class": c.class_label, "campus": cp.name, "challan_id": str(c.id), "challan": c.number, "month_name": fs.month_name(c.month),
+              "class": c.class_label, "challan_id": str(c.id), "challan": c.number, "month_name": fs.month_name(c.month),
               "due_on": c.due_on.isoformat(), "days_late": (day - c.due_on).days, "owed": c.balance, "fine_due": fine_for(c, day),
-              "months": 1 + c.arrears // max(c.fees, 1) if c.arrears and c.fees else 1} for c, s, f, cp in rows]
+              "months": 1 + c.arrears // max(c.fees, 1) if c.arrears and c.fees else 1} for c, s, f in rows]
     if class_label:
         items = [i for i in items if str(i["class"]).startswith(class_label)]
     return {"as_of": day.isoformat(), "count": len(items), "owed": sum(i["owed"] for i in items), "fines": sum(i["fine_due"] for i in items),
@@ -282,16 +269,12 @@ async def my_print(body: MyPrintIn, db: AsyncSession = Depends(get_db), user: Us
 # ------------------------------------------------------------------ for the home page
 async def home_numbers(db: AsyncSession, user: User) -> dict:
     day = school_today()
-    scope = sv.campus_scope(user)
-
-    def scoped(q, col):
-        return q.where(col.in_(scope or {uuid.UUID(int=0)})) if scope is not None else q
     paid = Payment.amount + Payment.fine
-    today_total: int = (await db.execute(scoped(select(func.coalesce(func.sum(paid), 0)).where(Payment.paid_on == day, Payment.cancelled.is_(False)), Payment.campus_id))).scalar_one()
-    month_total: int = (await db.execute(scoped(select(func.coalesce(func.sum(paid), 0)).where(
-        Payment.paid_on >= day.replace(day=1), Payment.paid_on <= day, Payment.cancelled.is_(False)), Payment.campus_id))).scalar_one()
-    owed: int = (await db.execute(scoped(select(func.coalesce(func.sum(Challan.fees + Challan.arrears - Challan.paid), 0)).where(Challan.status.in_(LIVE)), Challan.campus_id))).scalar_one()
-    late: int = (await db.execute(scoped(select(func.count()).select_from(Challan).where(Challan.status.in_(LIVE), Challan.due_on < day), Challan.campus_id))).scalar_one()
+    today_total: int = (await db.execute(select(func.coalesce(func.sum(paid), 0)).where(Payment.paid_on == day, Payment.cancelled.is_(False)))).scalar_one()
+    month_total: int = (await db.execute(select(func.coalesce(func.sum(paid), 0)).where(
+        Payment.paid_on >= day.replace(day=1), Payment.paid_on <= day, Payment.cancelled.is_(False)))).scalar_one()
+    owed: int = (await db.execute(select(func.coalesce(func.sum(Challan.fees + Challan.arrears - Challan.paid), 0)).where(Challan.status.in_(LIVE)))).scalar_one()
+    late: int = (await db.execute(select(func.count()).select_from(Challan).where(Challan.status.in_(LIVE), Challan.due_on < day))).scalar_one()
     return {"today": int(today_total), "month": int(month_total), "owed": int(owed), "defaulters": int(late), "month_name": fs.month_name(day)}
 
 

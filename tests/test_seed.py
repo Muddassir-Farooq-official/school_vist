@@ -20,9 +20,9 @@ async def test_sample_school_fills_every_module(monkeypatch, tmp_path, capsys):
     monkeypatch.setattr(sr, "today", lambda: date(2026, 12, 26))      # the sample runs up to "today"; fix it for the test
     assert await seed.main() == 0
     out = capsys.readouterr().out
-    assert "Sample fees: 15 classes x 2 campuses of fees, 944 monthly challans over 9 months" in out
+    assert "Sample fees: 15 classes of fees, 944 monthly challans over 9 months" in out
     async with SessionLocal() as s:
-        assert (await s.execute(select(func.count()).select_from(FeeAmount))).scalar_one() > 100
+        assert (await s.execute(select(func.count()).select_from(FeeAmount))).scalar_one() > 60
         statuses = dict((await s.execute(select(Challan.status, func.count()).group_by(Challan.status))).all())
         assert statuses.get("PAID", 0) > 700 and statuses.get("CARRIED", 0) > 50 and statuses.get("OPEN", 0) > 10 and statuses.get("PART", 0) > 0
         late = (await s.execute(select(func.count()).select_from(Challan).where(Challan.status.in_(("OPEN", "PART")), Challan.due_on < date(2026, 12, 26)))).scalar_one()
@@ -37,7 +37,7 @@ async def test_sample_school_fills_every_module(monkeypatch, tmp_path, capsys):
 
 
 async def test_sample_fills_a_demo_that_has_only_the_school_name(client, make_user, monkeypatch, tmp_path, capsys):
-    """The AMS demo had a school name saved but no campuses or session: the sample used to stop there and add nothing."""
+    """The AMS demo had a school name saved but no session: the sample used to stop there and add nothing."""
     import scripts.seed_demo as seed
     from app.core.config import settings
     from app.core.db import SessionLocal
@@ -53,7 +53,7 @@ async def test_sample_fills_a_demo_that_has_only_the_school_name(client, make_us
         await s.commit()
     assert await seed.main() == 0
     out = capsys.readouterr().out
-    assert "Sample school: added 2 campuses, session 2026-27, 15 classes with their subjects, sections for 2026-27." in out
+    assert "Sample school: added session 2026-27, 15 classes with their subjects, sections for 2026-27." in out
     assert "Sample students: 106 students in 40 families." in out and "944 monthly challans" in out
     async with SessionLocal() as s:
         assert (await s.execute(select(func.count()).select_from(Student))).scalar_one() == 106

@@ -17,7 +17,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.auth.models import Role
 from app.core.db import Base, TimeMixin
 
-STAFF_ROLES = (Role.ADMIN, Role.PRINCIPAL, Role.CAMPUS_HEAD, Role.ACCOUNTS, Role.TEACHER)
+STAFF_ROLES = (Role.ADMIN, Role.PRINCIPAL, Role.ACCOUNTS, Role.TEACHER)
 LATES_PER_DAY = 3
 
 
@@ -35,7 +35,6 @@ class StaffProfile(TimeMixin, Base):
     joined_on: Mapped[date | None] = mapped_column(Date, nullable=True)
     left_on: Mapped[date | None] = mapped_column(Date, nullable=True)
     left_reason: Mapped[str] = mapped_column(String(200), nullable=False, default="")
-    campus_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("campuses.id", ondelete="SET NULL"), nullable=True)
     leave_quota: Mapped[int] = mapped_column(Integer, nullable=False, default=10)       # paid leave days a session
     signs_in: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)       # False: support staff (peon, guard, driver)
 

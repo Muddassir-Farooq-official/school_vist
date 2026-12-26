@@ -1,4 +1,4 @@
-"""Working out a student's fee for a month: the fees of their class on their campus, their transport, and the one biggest
+"""Working out a student's fee for a month: the fees of their class, their transport, and the one biggest
 discount off the tuition fee."""
 from __future__ import annotations
 
@@ -91,7 +91,7 @@ async def fee_for_month(db: AsyncSession, s: Student, month: date, *, with_admis
     rules = await settings_row(db)
     heads = (await db.execute(select(FeeHead).where(FeeHead.is_active).order_by(FeeHead.position, FeeHead.name))).scalars().all()
     amounts = {a.head_id: a.amount for a in (await db.execute(select(FeeAmount).where(
-        FeeAmount.session_id == sess.id, FeeAmount.class_id == sec.class_id, FeeAmount.campus_id == sec.campus_id))).scalars()}
+        FeeAmount.session_id == sess.id, FeeAmount.class_id == sec.class_id))).scalars()}
     for h in heads:
         due = h.kind == Kind.MONTHLY or (h.kind == Kind.MONTHS and month.month in month_numbers(h.months)) or (h.kind == Kind.ONCE and with_admission)
         if due and amounts.get(h.id):

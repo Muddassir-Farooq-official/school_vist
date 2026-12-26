@@ -18,7 +18,7 @@ from app.auth.models import Role, User, UserRole
 from app.core.db import get_db
 from app.core.deps import ready_user, require
 from app.core.errors import Conflict, NotAllowed, NotFound, ValidationFailed
-from app.school.models import Campus, Section
+from app.school.models import Section
 from app.staff.models import LATES_PER_DAY, STAFF_ROLES, StaffDay, StaffProfile, StaffRegister
 from app.students import service as sv
 from app.auth.usernames import is_mobile, normalize
@@ -27,12 +27,8 @@ from app.students.router import today as school_today
 
 router = APIRouter(prefix="/api/v1/staff", tags=["staff"])
 
-OFFICE = (Role.ADMIN, Role.PRINCIPAL, Role.CAMPUS_HEAD, Role.ACCOUNTS)       # see the staff list, mark staff attendance
+OFFICE = (Role.ADMIN, Role.PRINCIPAL, Role.ACCOUNTS)       # see the staff list, mark staff attendance
 CODE = re.compile(r"^EMP-(\d+)$")
-
-
-def _scope(user: User) -> set[uuid.UUID] | None:
-    return sv.campus_scope(user)
 
 
 async def _staff(db: AsyncSession, *, active_on: date | None = None, include_left: bool = True) -> list[tuple[User, StaffProfile | None]]:
@@ -47,22 +43,10 @@ async def _staff(db: AsyncSession, *, active_on: date | None = None, include_lef
     return rows
 
 
-def _in_scope(user: User, u: User, p: StaffProfile | None) -> bool:
-    scope = _scope(user)
-    if scope is None:
-        return True
-    campuses = {r.campus_id for r in u.roles if r.campus_id} | ({p.campus_id} if p and p.campus_id else set())
-    return bool(campuses & scope)
-
-
-async def _campus_names(db: AsyncSession) -> dict:
-    return {c.id: c.name for c in (await db.execute(select(Campus))).scalars()}
-
-
-def _row(u: User, p: StaffProfile | None, campuses: dict) -> dict:
+def _row(u: User, p: StaffProfile | None) -> dict:
     return {"id": str(u.id), "code": u.username, "name": u.full_name, "roles": [r for r in u.role_codes if r in STAFF_ROLES],
             "parent_too": Role.PARENT in u.role_codes, "designation": p.designation if p else "", "mobile": p.mobile if p else "",
-            "campus": campuses.get(p.campus_id, "") if p and p.campus_id else "", "joined_on": p.joined_on.isoformat() if p and p.joined_on else None,
+            "joined_on": p.joined_on.isoformat() if p and p.joined_on else None,
             "left_on": p.left_on.isoformat() if p and p.left_on else None, "active": u.is_active,
             "signed_in": u.last_login_at.isoformat() if u.last_login_at else None, "signs_in": p.signs_in if p else True}
 
@@ -73,23 +57,21 @@ async def next_code(db: AsyncSession) -> str:
 
 
 # ------------------------------------------------------------------ the list and each person's record
-@router.get("", summary="The staff (school admins, principal, campus heads, accounts)")
+@router.get("", summary="The staff (school admins, principal, accounts)")
 async def staff_list(q: str = "", show: str = "active", db: AsyncSession = Depends(get_db), user: User = Depends(require(*OFFICE))) -> dict:
-    campuses = await _campus_names(db)
-    rows = [(u, p) for u, p in await _staff(db) if _in_scope(user, u, p)]
+    rows = await _staff(db)
     counts = {"active": sum(1 for u, _ in rows if u.is_active), "left": sum(1 for u, _ in rows if not u.is_active)}
     rows = [(u, p) for u, p in rows if (u.is_active if show == "active" else not u.is_active if show == "left" else True)]
     t = sv.clean(q).lower()
     if t:
         rows = [(u, p) for u, p in rows if t in u.full_name.lower() or t in u.username.lower() or (p and (t in p.designation.lower() or t in p.mobile))]
-    return {"items": [_row(u, p, campuses) for u, p in rows], "counts": counts, "can_add": Role.ADMIN in user.role_codes,
+    return {"items": [_row(u, p) for u, p in rows], "counts": counts, "can_add": Role.ADMIN in user.role_codes,
             "roles": {r: Role.LABELS[r] for r in STAFF_ROLES}}
 
 
 @router.get("/options", summary="What the staff form needs")
 async def options(db: AsyncSession = Depends(get_db), user: User = Depends(require(*OFFICE))) -> dict:
-    cs = (await db.execute(select(Campus).where(Campus.is_active).order_by(Campus.position, Campus.name))).scalars().all()
-    return {"next_code": await next_code(db), "campuses": [{"id": str(c.id), "name": c.name} for c in cs],
+    return {"next_code": await next_code(db),
             "roles": [{"code": r, "name": Role.LABELS[r]} for r in STAFF_ROLES], "can_change": Role.ADMIN in user.role_codes}
 
 
@@ -103,9 +85,7 @@ class StaffIn(BaseModel):
     address: str = Field(default="", max_length=300)
     qualification: str = Field(default="", max_length=120)
     joined_on: date | None = None
-    campus_id: uuid.UUID | None = None
     roles: list[str] = Field(default_factory=list, max_length=5)
-    head_of_campus: uuid.UUID | None = None          # the campus a campus head runs
     leave_quota: int = Field(default=10, ge=0, le=60)
     signs_in: bool = True
 
@@ -116,7 +96,7 @@ def _apply(p: StaffProfile, body: StaffIn) -> None:
     p.mobile = sv.mobile_number(body.mobile, required=False)
     if body.gender not in ("", "M", "F"):
         raise ValidationFailed("Choose male or female.")
-    p.gender, p.joined_on, p.campus_id, p.leave_quota = body.gender, body.joined_on, body.campus_id, body.leave_quota
+    p.gender, p.joined_on, p.leave_quota = body.gender, body.joined_on, body.leave_quota
 
 
 def _roles(body: StaffIn) -> list[UserRole]:
@@ -129,9 +109,7 @@ def _roles(body: StaffIn) -> list[UserRole]:
         raise ValidationFailed("Choose at least one role.")
     if any(r not in STAFF_ROLES for r in roles):
         raise ValidationFailed("That is not a staff role.")
-    if Role.CAMPUS_HEAD in roles and not body.head_of_campus:
-        raise ValidationFailed("Choose the campus this campus head runs.")
-    return [UserRole(role=r, campus_id=body.head_of_campus if r == Role.CAMPUS_HEAD else None) for r in roles]
+    return [UserRole(role=r) for r in roles]
 
 
 @router.post("", summary="Add a member of staff, with their sign-in (school admins)")
@@ -160,21 +138,17 @@ async def _person(db: AsyncSession, uid: uuid.UUID, user: User) -> tuple[User, S
     p = await db.get(StaffProfile, uid) if u is not None else None
     if u is None or (p is None and not set(u.role_codes) & set(STAFF_ROLES)):
         raise NotFound("No such member of staff.")
-    if not _in_scope(user, u, p):
-        raise NotAllowed("That person works on another campus.")
     return u, p
 
 
 @router.get("/{uid}", summary="One member of staff")
 async def staff_one(uid: uuid.UUID, db: AsyncSession = Depends(get_db), user: User = Depends(require(*OFFICE))) -> dict:
     u, p = await _person(db, uid, user)
-    out = _row(u, p, await _campus_names(db))
-    head = next((r.campus_id for r in u.roles if r.role == Role.CAMPUS_HEAD), None)
+    out = _row(u, p)
     secs = (await db.execute(select(Section).where(Section.class_teacher_id == u.id))).scalars().all()
     cur = await current_session(db)
     out.update({"cnic": p.cnic if p else "", "gender": p.gender if p else "", "address": p.address if p else "",
-                "qualification": p.qualification if p else "", "campus_id": str(p.campus_id) if p and p.campus_id else None,
-                "head_of_campus": str(head) if head else None, "leave_quota": p.leave_quota if p else 10,
+                "qualification": p.qualification if p else "", "leave_quota": p.leave_quota if p else 10,
                 "left_reason": p.left_reason if p else "", "must_change_password": u.must_change_password,
                 "class_teacher_of": len([s for s in secs if cur and s.session_id == cur.id]),
                 "attendance": await person_summary(db, u, p), "is_me": u.id == user.id, "can_change": Role.ADMIN in user.role_codes})
@@ -196,15 +170,15 @@ async def staff_change(uid: uuid.UUID, body: StaffIn, request: Request, db: Asyn
         if not await _admins_left(db, u.id):
             raise ValidationFailed("The school must keep at least one school admin.")
     before = u.role_codes
-    want = {r.role: r.campus_id for r in new}                            # a teacher who is also a parent stays a parent
+    want = {r.role for r in new}                                         # a teacher who is also a parent stays a parent
     for r in list(u.roles):
         if r.role in STAFF_ROLES and r.role not in want:
             u.roles.remove(r)
         elif r.role in want:
-            r.campus_id = want.pop(r.role)
+            want.discard(r.role)
     await db.flush()
-    for role, campus in want.items():
-        u.roles.append(UserRole(role=role, campus_id=campus))
+    for role in sorted(want):
+        u.roles.append(UserRole(role=role))
     u.full_name = sv.clean(body.full_name)
     if p is None:
         p = StaffProfile(user_id=u.id, signs_in=True, leave_quota=10)
@@ -299,15 +273,13 @@ def _check_day(on: date, hols: list) -> None:
 async def staff_day(on: date | None = None, db: AsyncSession = Depends(get_db), user: User = Depends(require(*OFFICE))) -> dict:
     on = on or school_today()
     hols = await holidays_between(db, on, on)
-    campuses = await _campus_names(db)
-    people = [(u, p) for u, p in await _staff(db, active_on=on) if _in_scope(user, u, p)]
+    people = await _staff(db, active_on=on)
     marks = {d.user_id: d for d in (await db.execute(select(StaffDay).where(StaffDay.on == on, StaffDay.user_id.in_([u.id for u, _ in people] or [uuid.UUID(int=0)])))).scalars()}
     reg = await db.get(StaffRegister, on)
     taker = await db.get(User, reg.taken_by) if reg and reg.taken_by else None
     return {"on": on.isoformat(), "today": school_today().isoformat(), "closed": off_reason(on, hols), "future": on > school_today(),
             "taken": reg is not None, "taken_by": taker.full_name if taker else "", "marks": Mark.LABELS,
             "people": [{"id": str(u.id), "code": u.username, "name": u.full_name, "designation": p.designation if p else "",
-                        "campus": campuses.get(p.campus_id, "") if p and p.campus_id else "",
                         "mark": marks[u.id].mark if u.id in marks else Mark.PRESENT, "note": marks[u.id].note if u.id in marks else ""} for u, p in people]}
 
 
@@ -325,7 +297,7 @@ class StaffDayIn(BaseModel):
 @att.put("/day", summary="Save the staff attendance of a day")
 async def staff_day_save(body: StaffDayIn, request: Request, db: AsyncSession = Depends(get_db), user: User = Depends(require(*OFFICE))) -> dict:
     _check_day(body.on, await holidays_between(db, body.on, body.on))
-    allowed = {u.id for u, p in await _staff(db, active_on=body.on) if _in_scope(user, u, p)}
+    allowed = {u.id for u, p in await _staff(db, active_on=body.on)}
     old = {d.user_id: d for d in (await db.execute(select(StaffDay).where(StaffDay.on == body.on))).scalars()}
     away = 0
     for m in body.marks:
@@ -395,7 +367,7 @@ async def staff_register(month: str, db: AsyncSession = Depends(get_db), user: U
     start, end = _month(month)
     hols = await holidays_between(db, start, end)
     days = [start + timedelta(days=i) for i in range((end - start).days + 1)]
-    people = [(u, p) for u, p in await _staff(db) if _in_scope(user, u, p) and
+    people = [(u, p) for u, p in await _staff(db) if
               (p is None or ((p.joined_on is None or p.joined_on <= end) and (p.left_on is None or p.left_on >= start)))]
     people = [(u, p) for u, p in people if u.is_active or (p and p.left_on)]
     marks: dict = {}
@@ -430,7 +402,7 @@ async def home_numbers(db: AsyncSession, user: User) -> dict:
     """Today's staff attendance for the office home."""
     on = school_today()
     hols = await holidays_between(db, on, on)
-    people = [(u, p) for u, p in await _staff(db, active_on=on) if _in_scope(user, u, p)]
+    people = await _staff(db, active_on=on)
     if off_reason(on, hols):
         return {"closed": off_reason(on, hols), "staff": len(people)}
     reg = await db.get(StaffRegister, on)

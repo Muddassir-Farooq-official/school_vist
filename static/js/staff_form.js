@@ -11,7 +11,6 @@
   function headBox() {
     const on = $("f-signs").checked;
     $("f-roles").hidden = !on; $("f-signs-hint").hidden = on;
-    $("f-head-box").hidden = !on || roles().indexOf("CAMPUS_HEAD") < 0;
   }
   function cred(who, code, pw) {
     $("pw-who").textContent = who; $("pw-code").textContent = code; $("pw-pass").textContent = pw;
@@ -27,10 +26,9 @@
     $("sp-title").textContent = "Record";
     $("f-name").value = r.name; $("f-code").value = r.code; $("f-code").disabled = true; $("f-code-hint").textContent = "Their username; it does not change.";
     $("f-designation").value = r.designation; $("f-qualification").value = r.qualification; $("f-cnic").value = r.cnic; $("f-mobile").value = r.mobile ? S.phone(r.mobile) : "";
-    $("f-gender").value = r.gender; $("f-joined").value = r.joined_on || ""; $("f-campus").value = r.campus_id || ""; $("f-quota").value = r.leave_quota; $("f-address").value = r.address;
+    $("f-gender").value = r.gender; $("f-joined").value = r.joined_on || ""; $("f-quota").value = r.leave_quota; $("f-address").value = r.address;
     $("f-roles").querySelectorAll("input").forEach(function (i) { i.checked = r.roles.indexOf(i.value) >= 0; });
     $("f-signs").checked = r.signs_in;
-    if (r.head_of_campus) $("f-head").value = r.head_of_campus;
     headBox();
     $("f-save").textContent = "Save the changes";
     $("sp-left").hidden = !r.left_on;
@@ -54,9 +52,8 @@
     const signs = $("f-signs").checked;
     if (signs && !roles().length) { S.form.error($("f-roles").querySelector("input"), "Choose at least one role."); return; }
     const body = { full_name: $("f-name").value.trim(), code: $("f-code").value.trim(), designation: $("f-designation").value.trim(), qualification: $("f-qualification").value.trim(),
-      cnic: $("f-cnic").value, mobile: $("f-mobile").value, gender: $("f-gender").value, joined_on: $("f-joined").value || null, campus_id: $("f-campus").value || null,
-      leave_quota: Number($("f-quota").value || 0), address: $("f-address").value.trim(), signs_in: signs, roles: signs ? roles() : [],
-      head_of_campus: signs && roles().indexOf("CAMPUS_HEAD") >= 0 ? $("f-head").value || null : null };
+      cnic: $("f-cnic").value, mobile: $("f-mobile").value, gender: $("f-gender").value, joined_on: $("f-joined").value || null,
+      leave_quota: Number($("f-quota").value || 0), address: $("f-address").value.trim(), signs_in: signs, roles: signs ? roles() : [] };
     $("f-save").disabled = true;
     const r = await S.api(ID ? "/api/v1/staff/" + ID : "/api/v1/staff", { method: ID ? "PUT" : "POST", json: body });
     $("f-save").disabled = false;
@@ -95,8 +92,6 @@
       const o = await S.api("/api/v1/staff/options");
       if (!o.ok) { S.toast(S.message(o.body, "Could not load.")); return; }
       opts = o.body;
-      $("f-campus").innerHTML = '<option value="">Every campus</option>' + opts.campuses.map(function (c) { return '<option value="' + c.id + '">' + esc(c.name) + "</option>"; }).join("");
-      $("f-head").innerHTML = opts.campuses.map(function (c) { return '<option value="' + c.id + '">' + esc(c.name) + "</option>"; }).join("");
       $("f-roles").innerHTML = opts.roles.map(function (r) { return '<label class="sp-role"><input type="checkbox" value="' + r.code + '"' + (r.code === "TEACHER" && !ID ? " checked" : "") + "> " + esc(r.name) + "</label>"; }).join("");
       S.form.marks($("sp-form"));
     }

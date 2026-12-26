@@ -17,22 +17,8 @@ from app.core.errors import ValidationFailed
 from app.core.security import hash_password
 from app.students.models import Status, Student
 
-# Who works with student records (owner's decision): admins, the principal and accounts on every campus; a campus head
-# on their own campus only.
-STAFF = (Role.ADMIN, Role.PRINCIPAL, Role.CAMPUS_HEAD, Role.ACCOUNTS)
-ALL_CAMPUSES = (Role.ADMIN, Role.PRINCIPAL, Role.ACCOUNTS)
-
-
-def campus_scope(user: User) -> set[uuid.UUID] | None:
-    """None = every campus; otherwise the campuses this person's campus-head role covers (maybe none)."""
-    if any(r in user.role_codes for r in ALL_CAMPUSES):
-        return None
-    return {r.campus_id for r in user.roles if r.role == Role.CAMPUS_HEAD and r.campus_id is not None}
-
-
-def in_scope(user: User, campus_id: uuid.UUID) -> bool:
-    scope = campus_scope(user)
-    return scope is None or campus_id in scope
+# Who works with student records (owner's decision): admins, the principal and accounts.
+STAFF = (Role.ADMIN, Role.PRINCIPAL, Role.ACCOUNTS)
 
 
 # ------------------------------------------------------------------ CNIC and B-Form: 13 digits, written 12345-1234567-1

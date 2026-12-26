@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Fee setup{% endblock %}
 {% block heading %}Fee setup{% endblock %}
-{% block subtitle %}<div class="content-subtitle">The fee rules, the kinds of fee, and how much each class pays on each campus. Challans are made from these.</div>{% endblock %}
+{% block subtitle %}<div class="content-subtitle">The fee rules, the kinds of fee, and how much each class pays. Challans are made from these.</div>{% endblock %}
 {% block content %}
 <div id="fx">
 <div class="notice" id="fx-readonly" hidden>Only a school admin can change the fee setup. You can see it here.</div>
@@ -17,13 +17,11 @@
 <section class="card" data-panel="amounts">
   <div class="fx-head">
     <div><label for="fx-session">Session</label><select id="fx-session"></select></div>
-    <div id="fx-campus-box"><label for="fx-campus">Campus</label><select id="fx-campus"></select></div>
   </div>
   <p class="hint">Rupees for each class. Leave a box empty if that class does not pay it. Discounts come off the tuition fee only.</p>
   <div class="table-wrap"><table class="dash-table fx-grid" id="fx-grid"></table></div>
   <div class="row wrap fx-actions" id="fx-amount-actions">
     <button type="button" class="role-btn" id="fx-save-amounts">Save the amounts</button>
-    <button type="button" class="btn small" id="fx-same-campus" hidden>Same amounts on every campus</button>
     <span class="hint" id="fx-dirty" hidden>Not saved yet.</span>
   </div>
 </section>

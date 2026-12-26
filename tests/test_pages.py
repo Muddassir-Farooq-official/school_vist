@@ -65,7 +65,7 @@ async def test_installable_app_and_the_schools_own_name(client, make_user, monke
 async def test_student_and_admission_pages_steps_and_tabs(client, school):
     """Audit step 3: the list, the five admission steps, a student's four tabs and the inquiry steps render; no subtitle shows a stray backslash."""
     from tests.school_fixtures import admit_body, photo
-    a = (await client.post("/api/v1/students", json=admit_body(school["places"][("Main", "Playgroup")], await photo(client)))).json()
+    a = (await client.post("/api/v1/students", json=admit_body(school["places"][("A", "Playgroup")], await photo(client)))).json()
     pages = {"/students": ['id="st-filters"', 'class="sd-table"'],
              "/students/new": ['id="sf-steps"', 'data-step="5"', "Check and admit"],
              f"/students/{a['id']}": ['data-tab="family"', 'data-tab="logins"', 'data-tab="leaving"'],

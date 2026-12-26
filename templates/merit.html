@@ -1,12 +1,11 @@
 {% extends "base.html" %}
 {% block title %}Class 11 merit list{% endblock %}
 {% block heading %}Class 11 merit list{% endblock %}
-{% block subtitle %}<div class="content-subtitle">Class 11 candidates ranked by merit for one group at one campus: Matric 50%, entry test 30%, interview 20%.</div>{% endblock %}
+{% block subtitle %}<div class="content-subtitle">Class 11 candidates ranked by merit for one group: Matric 50%, entry test 30%, interview 20%.</div>{% endblock %}
 {% block content %}
 <section class="card no-print">
   <div class="filters">
     <div><label for="mr-session">Session</label><select id="mr-session"></select></div>
-    <div><label for="mr-campus">Campus</label><select id="mr-campus"></select></div>
     <div><label for="mr-group">Group</label><select id="mr-group"></select></div>
   </div>
   <p class="hint">Merit = Matric 50% + entry test 30% + interview 20%. Needs 33% in the test and a Matric pass. A tie goes to the higher Matric marks, then the older candidate. Close the application of anyone who does not come: the next candidate moves into the seats.</p>

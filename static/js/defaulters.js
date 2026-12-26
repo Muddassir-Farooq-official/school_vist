@@ -18,7 +18,7 @@
     $("df-kpis").innerHTML = kpi("red", "Students", items.length, "past the due date") + kpi("orange", "They owe", rs(owed), "fees and arrears") + kpi("purple", "Late fines today", rs(fines), "if they pay today");
     $("df-rows").innerHTML = items.map(function (x) {
       return '<tr data-href="/students/' + x.student_id + '#fees"><td class="sd-who"><div><span class="sd-name"><strong><a href="/students/' + x.student_id + '#fees">' + esc(x.student) + "</a></strong><small>" + esc(x.admission_no) + "</small></span></div></td>" +
-        '<td class="sd-prog"><div><strong>' + esc(x["class"]) + "</strong><small>" + esc(x.campus) + "</small></div></td>" +
+        '<td class="sd-prog"><div><strong>' + esc(x["class"]) + "</strong><small>" + esc(x.challan) + "</small></div></td>" +
         '<td class="sd-contact">' + esc(x.father) + '<br><a href="tel:' + esc(x.mobile) + '">' + esc(S.phone(x.mobile)) + "</a></td>" +
         '<td class="sd-session">' + esc(x.challan) + "<small class=\"ch-arr\">" + esc(x.month_name) + " · due " + esc(S.dates.dmy(x.due_on)) + "</small></td>" +
         '<td class="num">' + x.days_late + (x.days_late === 1 ? " day" : " days") + "</td>" +

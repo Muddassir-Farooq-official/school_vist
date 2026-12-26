@@ -1,4 +1,4 @@
-"""Fee setup (Phase 2a): the school's fee rules, the kinds of fee, the amounts per session, class and campus, and each
+"""Fee setup (Phase 2a): the school's fee rules, the kinds of fee, the amounts per session and class, and each
 student's own terms (transport and discounts). School admins change the setup; Accounts see it and set students' terms."""
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ from app.core.deps import require
 from app.core.errors import Conflict, NotFound, ValidationFailed
 from app.fees import service as fs
 from app.fees.models import FeeAmount, FeeHead, Kind, StudentFee
-from app.school.models import Campus, SchoolClass, Section, Session
+from app.school.models import SchoolClass, Section, Session
 from app.students import service as sv
 from app.students.models import Student
 from app.students.router import today as school_today
@@ -50,13 +50,12 @@ async def setup(session_id: uuid.UUID | None = None, db: AsyncSession = Depends(
     sessions = (await db.execute(select(Session).order_by(Session.starts_on.desc()))).scalars().all()
     shown = next((s for s in sessions if s.id == session_id), None) or next((s for s in sessions if s.is_current), None)
     classes = (await db.execute(select(SchoolClass).order_by(SchoolClass.position, SchoolClass.name))).scalars().all()
-    campuses = (await db.execute(select(Campus).where(Campus.is_active).order_by(Campus.position, Campus.name))).scalars().all()
     amounts = (await db.execute(select(FeeAmount).where(FeeAmount.session_id == shown.id))).scalars().all() if shown else []
     return {"rules": _rules_out(rules), "heads": [_head_out(h) for h in heads], "kinds": Kind.LABELS, "months": fs.MONTHS,
             "sessions": [{"id": str(s.id), "name": s.name, "current": s.is_current} for s in sessions],
             "session_id": str(shown.id) if shown else None,
-            "classes": [{"id": str(c.id), "name": c.name} for c in classes], "campuses": [{"id": str(c.id), "name": c.name} for c in campuses],
-            "amounts": [{"class_id": str(a.class_id), "campus_id": str(a.campus_id), "head_id": str(a.head_id), "amount": a.amount} for a in amounts],
+            "classes": [{"id": str(c.id), "name": c.name} for c in classes],
+            "amounts": [{"class_id": str(a.class_id), "head_id": str(a.head_id), "amount": a.amount} for a in amounts],
             "can_change": Role.ADMIN in user.role_codes}
 
 
@@ -148,7 +147,6 @@ async def change_head(head_id: uuid.UUID, body: HeadIn, request: Request, db: As
 # ------------------------------------------------------------------ amounts
 class AmountIn(BaseModel):
     class_id: uuid.UUID
-    campus_id: uuid.UUID
     head_id: uuid.UUID
     amount: int | None = Field(default=None, ge=0, le=10000000)     # None or 0 = not charged
 
@@ -162,13 +160,13 @@ class AmountsIn(BaseModel):
 async def save_amounts(body: AmountsIn, request: Request, db: AsyncSession = Depends(get_db), user: User = Depends(admin)) -> dict:
     if await db.get(Session, body.session_id) is None:
         raise NotFound("That session is not there.")
-    have = {(a.class_id, a.campus_id, a.head_id): a for a in (await db.execute(select(FeeAmount).where(FeeAmount.session_id == body.session_id))).scalars()}
+    have = {(a.class_id, a.head_id): a for a in (await db.execute(select(FeeAmount).where(FeeAmount.session_id == body.session_id))).scalars()}
     changed = 0
     for it in body.items:
-        key, amount = (it.class_id, it.campus_id, it.head_id), it.amount or 0
+        key, amount = (it.class_id, it.head_id), it.amount or 0
         row = have.get(key)
         if row is None and amount:
-            db.add(FeeAmount(session_id=body.session_id, class_id=it.class_id, campus_id=it.campus_id, head_id=it.head_id, amount=amount))
+            db.add(FeeAmount(session_id=body.session_id, class_id=it.class_id, head_id=it.head_id, amount=amount))
             changed += 1
         elif row is not None and row.amount != amount:
             if amount:
@@ -199,7 +197,7 @@ async def copy_amounts(body: CopyIn, request: Request, db: AsyncSession = Depend
     n = 0
     for a in (await db.execute(select(FeeAmount).where(FeeAmount.session_id == src.id))).scalars():
         amount = a.amount if not body.increase_percent else int(round(a.amount * (100 + body.increase_percent) / 100 / 10.0)) * 10
-        db.add(FeeAmount(session_id=dst.id, class_id=a.class_id, campus_id=a.campus_id, head_id=a.head_id, amount=amount))
+        db.add(FeeAmount(session_id=dst.id, class_id=a.class_id, head_id=a.head_id, amount=amount))
         n += 1
     await record(db, "fees.amounts", actor=user, entity_type="session", entity_id=str(dst.id), request=request,
                  summary=f"Fee amounts copied from {src.name} to {dst.name}" + (f", {body.increase_percent}% more" if body.increase_percent else ""))
@@ -209,8 +207,8 @@ async def copy_amounts(body: CopyIn, request: Request, db: AsyncSession = Depend
 # ------------------------------------------------------------------ one student's terms
 async def _student(db: AsyncSession, user: User, student_id: uuid.UUID) -> Student:
     s = await db.get(Student, student_id)
-    if s is None or not sv.in_scope(user, s.campus_id):
-        raise NotFound("That student is not there (or is on a campus you do not look after).")
+    if s is None:
+        raise NotFound("That student is not there.")
     return s
 
 

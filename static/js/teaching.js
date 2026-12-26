@@ -25,7 +25,7 @@
   (async function () {
     const r = await S.api("/api/v1/attendance/setup");
     if (!r.ok) return;
-    $("tg-section").innerHTML = r.body.sections.map(function (s) { return '<option value="' + s.id + '">' + esc(s.label + " · " + s.campus) + "</option>"; }).join("");
+    $("tg-section").innerHTML = r.body.sections.map(function (s) { return '<option value="' + s.id + '">' + esc(s.label) + "</option>"; }).join("");
     if (r.body.sections.length) load();
   })();
 })();

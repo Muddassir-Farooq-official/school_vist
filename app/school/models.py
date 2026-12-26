@@ -1,7 +1,7 @@
-"""The school's shape (Phase 0c): the school, its campuses, sessions, the class ladder, groups, subjects and sections.
+"""The school's shape (Phase 0c): the school, sessions, the class ladder, groups, subjects and sections.
 Owner's decisions (December 2026): each school types its own class names; groups come from a ready-made list the school
 edits; subjects carry total and pass marks and an optional practical part; sections are letters A, B, C; only school
-admins change setup; sections and students belong to a campus."""
+admins change setup. One system is one campus (owner's decision, December 2026: each campus gets its own system)."""
 from __future__ import annotations
 
 import uuid
@@ -53,16 +53,6 @@ class School(TimeMixin, Base):
     __table_args__ = (CheckConstraint("id = 1", name="one_row"),)
 
 
-class Campus(IdMixin, TimeMixin, Base):
-    __tablename__ = "campuses"
-
-    name: Mapped[str] = mapped_column(String(100), nullable=False, unique=True)
-    address: Mapped[str] = mapped_column(String(250), nullable=False, default="")
-    phone: Mapped[str] = mapped_column(String(40), nullable=False, default="")
-    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
-    position: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
-
-
 class Session(IdMixin, TimeMixin, Base):
     """A school year, with the dates the school chose. Exactly one is current."""
     __tablename__ = "sessions"
@@ -111,14 +101,13 @@ class Subject(IdMixin, Base):
 
 
 class Section(IdMixin, TimeMixin, Base):
-    """Class 5-A at a campus in a session. Students belong to a section (Phase 1)."""
+    """Class 5-A in a session. Students belong to a section (Phase 1)."""
     __tablename__ = "sections"
-    __table_args__ = (UniqueConstraint("session_id", "campus_id", "class_id", "group_id", "letter", name="uq_sections_place",
+    __table_args__ = (UniqueConstraint("session_id", "class_id", "group_id", "letter", name="uq_sections_place",
                                        postgresql_nulls_not_distinct=True),
                       CheckConstraint("letter ~ '^[A-Z]$'", name="letter"))
 
     session_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("sessions.id", ondelete="CASCADE"), nullable=False, index=True)
-    campus_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("campuses.id", ondelete="RESTRICT"), nullable=False, index=True)
     class_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("classes.id", ondelete="RESTRICT"), nullable=False, index=True)
     group_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("class_groups.id", ondelete="RESTRICT"), nullable=True)
     letter: Mapped[str] = mapped_column(String(1), nullable=False)

@@ -22,7 +22,7 @@ from app.audit.service import record
 from app.auth.models import Role, User
 from app.core.db import get_db
 from app.core.errors import ValidationFailed
-from app.school.models import Campus, ClassGroup, School, SchoolClass, Section, Session
+from app.school.models import ClassGroup, School, SchoolClass, Section, Session
 from app.students import service as sv
 from app.students.models import BLOOD_GROUPS, RELATIONS, Family, Status, Student
 from app.students.router import _label, staff, today
@@ -35,14 +35,14 @@ MAX_BYTES = 5 * 1024 * 1024
 COLUMNS = [
     ("Admission no.", "admission_no", True), ("Full name", "full_name", True), ("Gender (M/F)", "gender", True),
     ("Date of birth", "date_of_birth", True), ("B-Form", "b_form", True), ("Father's name", "father_name", True),
-    ("Father's / guardian's CNIC", "guardian_cnic", True), ("Mobile", "mobile", True), ("Campus", "campus", False),
+    ("Father's / guardian's CNIC", "guardian_cnic", True), ("Mobile", "mobile", True),
     ("Class", "class", True), ("Group", "group", False), ("Section", "section", True), ("Roll no.", "roll_no", False),
     ("Date of admission", "admitted_on", False), ("Guardian is the student's", "guardian_relation", False), ("Guardian's name", "guardian_name", False),
     ("Mother's name", "mother_name", False), ("Mother's CNIC", "mother_cnic", False), ("Second contact number", "mobile2", False),
     ("Home address", "address", False), ("Religion", "religion", False), ("Nationality", "nationality", False), ("Blood group", "blood_group", False),
     ("Medical notes", "medical_notes", False), ("Previous school", "previous_school", False),
 ]
-EXAMPLE = ["1456", "Ali Raza", "M", "04/05/2017", "17301-1234567-1", "Raza Khan", "17301-7654321-3", "0300-1234567", "Main Campus", "Class 3", "", "A", "7",
+EXAMPLE = ["1456", "Ali Raza", "M", "04/05/2017", "17301-1234567-1", "Raza Khan", "17301-7654321-3", "0300-1234567", "Class 3", "", "A", "7",
            "01/04/2023", "Father", "", "Amina Bibi", "", "", "House 4, Jinnahabad", "Islam", "Pakistani", "B+", "", ""]
 
 
@@ -81,7 +81,6 @@ async def template(format: str = "xlsx", user: User = Depends(staff)) -> Respons
     notes = wb.create_sheet("How to fill")
     for line in ("Dark blue columns are required; grey ones are optional. Delete the example row (row 2) first.",
                  "Dates: day/month/year, e.g. 04/05/2017. Gender: M or F.",
-                 "Campus: as named in School setup (may be left empty when the school has one campus).",
                  "Class, group and section: as in School setup for the current session, e.g. Class 9, Science, A.",
                  "Roll no.: leave empty to give them in the order of the rows.",
                  "Brothers and sisters: give them the same father's / guardian's CNIC; they become one family.",
@@ -164,11 +163,9 @@ async def _check(db: AsyncSession, user: User, rows: list[dict]) -> tuple[list[d
     cur = (await db.execute(select(Session).where(Session.is_current))).scalar_one_or_none()
     if cur is None:
         raise ValidationFailed("There is no current session yet (School setup).")
-    campuses = (await db.execute(select(Campus))).scalars().all()
-    scope = sv.campus_scope(user)
     sections = (await db.execute(select(Section, SchoolClass, ClassGroup).join(SchoolClass, SchoolClass.id == Section.class_id)
                                  .outerjoin(ClassGroup, ClassGroup.id == Section.group_id).where(Section.session_id == cur.id))).all()
-    place = {(sec.campus_id, c.name.lower(), (g.name.lower() if g else ""), sec.letter): (sec, c, g) for sec, c, g in sections}
+    place = {(c.name.lower(), (g.name.lower() if g else ""), sec.letter): (sec, c, g) for sec, c, g in sections}
     taken_adm = set((await db.execute(select(Student.admission_no))).scalars())
     taken_bform = dict((await db.execute(select(Student.b_form, Student.admission_no))).all())
     roll_taken = {(sid, r) for sid, r in (await db.execute(select(Student.section_id, Student.roll_no).where(Student.status == Status.ACTIVE))).all() if r}
@@ -227,19 +224,13 @@ async def _check(db: AsyncSession, user: User, rows: list[dict]) -> tuple[list[d
             except ValueError as e:
                 errs.append(str(e))
         father = need("father_name", "Father's name")
-        # where: campus (may be empty with one campus), class, group, section letter
-        cname = sv.clean(r.get("campus", "")).lower()
-        campus = next((c for c in campuses if c.name.lower() == cname), None) if cname else (campuses[0] if len(campuses) == 1 else None)
-        if campus is None:
-            errs.append(f"Campus '{r.get('campus', '')}' is not one of the school's" if cname else "Campus is empty (the school has more than one)")
-        elif scope is not None and campus.id not in scope:
-            errs.append(f"{campus.name} is not a campus you look after")
+        # where: class, group, section letter
         letter = sv.clean(r.get("section", "")).upper()
         cls_name = need("class", "Class")
         grp = sv.clean(r.get("group", "")).lower()
-        hit = place.get((campus.id, cls_name.lower(), grp, letter)) if campus else None
-        if campus and cls_name and hit is None:
-            errs.append(f"There is no section {cls_name}{' ' + r.get('group', '') if grp else ''} {letter or '?'} at {campus.name} this session")
+        hit = place.get((cls_name.lower(), grp, letter))
+        if cls_name and hit is None:
+            errs.append(f"There is no section {cls_name}{' ' + r.get('group', '') if grp else ''} {letter or '?'} this session")
         roll = None
         if sv.clean(r.get("roll_no", "")):
             if not re.fullmatch(r"\d{1,4}", sv.clean(r["roll_no"])) or int(r["roll_no"]) < 1:
@@ -319,7 +310,7 @@ async def upload(request: Request, file: UploadFile = File(...), check: bool = F
                      admitted_class="",                    # not known for an uploaded student: the SLC asks for it
                      **{k: g[k] for k in ("full_name", "gender", "date_of_birth", "b_form", "religion", "nationality", "blood_group", "medical_notes",
                                           "previous_school")},
-                     photo="", family_id=f.id, campus_id=sec.campus_id, section_id=sec.id, roll_no=roll, status=Status.ACTIVE)
+                     photo="", family_id=f.id, section_id=sec.id, roll_no=roll, status=Status.ACTIVE)
         db.add(st)
         await db.flush()
         label = _label(g["class"], g["group"], sec)

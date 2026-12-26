@@ -1,6 +1,6 @@
 """Leaving the school, being struck off, coming back, and certificates (Phase 1d). Owner's decisions (December 2026):
 - staff mark a student as left or struck off by hand, with the date and reason (automatic rules may come with attendance
-  and fees); admins, the principal, accounts and campus heads (own campus) may do it
+  and fees); admins, the principal and accounts may do it
 - a student who comes back keeps the same admission number: the record is opened again in a section of the current session
 - School Leaving Certificate (SLC-<year>-<n>) and Character Certificate (CC-<year>-<n>), year = the session's start year
 - the SLC shows the date of birth in figures and words, the class at admission and at leaving, conduct, the reason for
@@ -113,7 +113,7 @@ async def readmit(student_id: uuid.UUID, body: ReadmitIn, request: Request, db: 
 
         raise Conflict(full + " Admit anyway?", details={"section_full": True})
     was = Status.LABELS[s.status].lower()
-    s.status, s.section_id, s.campus_id, s.roll_no = Status.ACTIVE, sec.id, sec.campus_id, None
+    s.status, s.section_id, s.roll_no = Status.ACTIVE, sec.id, None
     s.left_on, s.leaving_reason = None, ""
     await db.flush()
     s.roll_no = await sv.next_roll(db, sec.id)
@@ -192,7 +192,7 @@ async def issue(student_id: uuid.UUID, body: CertIn, request: Request, db: Async
 async def _cert(db: AsyncSession, user: User, cert_id: uuid.UUID) -> tuple[Certificate, Student]:
     c = await db.get(Certificate, cert_id)
     s = await db.get(Student, c.student_id) if c else None
-    if c is None or s is None or not sv.in_scope(user, s.campus_id):
+    if c is None or s is None:
         raise NotFound("That certificate is not there.")
     return c, s
 

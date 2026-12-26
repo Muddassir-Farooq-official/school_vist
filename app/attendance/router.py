@@ -16,14 +16,14 @@ from app.auth.models import Role, User, UserRole
 from app.core.db import get_db
 from app.core.deps import ready_user, require
 from app.core.errors import NotAllowed, NotFound, ValidationFailed
-from app.school.models import Campus, ClassGroup, SchoolClass, Section, Session
+from app.school.models import ClassGroup, SchoolClass, Section, Session
 from app.students import service as sv
 from app.students.models import Family, Status, Student
 from app.students.router import today as school_today
 
 router = APIRouter(prefix="/api/v1/attendance", tags=["attendance"])
 admin = require(Role.ADMIN)
-OFFICE = (Role.ADMIN, Role.PRINCIPAL, Role.CAMPUS_HEAD)          # take or correct any roll call (campus heads on their campus)
+OFFICE = (Role.ADMIN, Role.PRINCIPAL)          # take or correct any roll call
 TEACHER_DAYS_BACK = 2                                             # a class teacher can still change the last two school days
 
 
@@ -59,10 +59,10 @@ def _label(cls: SchoolClass, g: ClassGroup | None, sec: Section) -> str:
     return f"{cls.name}{' ' + g.name if g else ''} - {sec.letter}"
 
 
-async def _section_rows(db: AsyncSession, where) -> list[tuple[Section, SchoolClass, ClassGroup | None, Campus]]:
-    q = (select(Section, SchoolClass, ClassGroup, Campus).join(SchoolClass, SchoolClass.id == Section.class_id)
-         .outerjoin(ClassGroup, ClassGroup.id == Section.group_id).join(Campus, Campus.id == Section.campus_id)
-         .where(*where).order_by(Campus.position, SchoolClass.position, ClassGroup.position, Section.letter))
+async def _section_rows(db: AsyncSession, where) -> list[tuple[Section, SchoolClass, ClassGroup | None]]:
+    q = (select(Section, SchoolClass, ClassGroup).join(SchoolClass, SchoolClass.id == Section.class_id)
+         .outerjoin(ClassGroup, ClassGroup.id == Section.group_id)
+         .where(*where).order_by(SchoolClass.position, ClassGroup.position, Section.letter))
     return list((await db.execute(q)).all())
 
 
@@ -72,7 +72,7 @@ def _office(user: User) -> bool:
 
 def can_take(user: User, sec: Section) -> bool:
     if _office(user):
-        return sv.in_scope(user, sec.campus_id) or Role.ADMIN in user.role_codes or Role.PRINCIPAL in user.role_codes
+        return True
     return sec.class_teacher_id == user.id
 
 
@@ -85,8 +85,8 @@ async def setup(db: AsyncSession = Depends(get_db), user: User = Depends(require
                                  .order_by(User.full_name))).scalars().unique().all()
     hols = (await db.execute(select(Holiday).where(Holiday.ends_on >= (cur.starts_on if cur else date.min)).order_by(Holiday.starts_on))).scalars().all()
     return {"session": cur.name if cur else None,
-            "sections": [{"id": str(sec.id), "label": _label(c, g, sec), "campus": cp.name, "class_teacher_id": str(sec.class_teacher_id) if sec.class_teacher_id else None}
-                         for sec, c, g, cp in rows],
+            "sections": [{"id": str(sec.id), "label": _label(c, g, sec), "class_teacher_id": str(sec.class_teacher_id) if sec.class_teacher_id else None}
+                         for sec, c, g in rows],
             "teachers": [{"id": str(t.id), "name": t.full_name, "username": t.username} for t in teachers],
             "holidays": [{"id": str(h.id), "name": h.name, "starts_on": h.starts_on.isoformat(), "ends_on": h.ends_on.isoformat()} for h in hols],
             "can_change": Role.ADMIN in user.role_codes}
@@ -168,10 +168,6 @@ async def day(on: date | None = None, db: AsyncSession = Depends(get_db), user: 
     where = [Section.session_id == (cur.id if cur else uuid.UUID(int=0))]
     if not _office(user):
         where.append(Section.class_teacher_id == user.id)
-    else:
-        scope = sv.campus_scope(user)
-        if scope is not None:
-            where.append(Section.campus_id.in_(scope or {uuid.UUID(int=0)}))
     rows = await _section_rows(db, where)
     ids = [sec.id for sec, *_ in rows]
     taken = {r.section_id: r for r in (await db.execute(select(RollCall).where(RollCall.on == on, RollCall.section_id.in_(ids or [uuid.UUID(int=0)])))).scalars()}
@@ -184,9 +180,9 @@ async def day(on: date | None = None, db: AsyncSession = Depends(get_db), user: 
     teachers = {u.id: u.full_name for u in (await db.execute(select(User).where(User.id.in_([s.class_teacher_id for s, *_ in rows if s.class_teacher_id] or [uuid.UUID(int=0)])))).scalars()}
     why = await _day_check(db, on)
     return {"on": on.isoformat(), "today": school_today().isoformat(), "closed": why, "labels": Mark.LABELS,
-            "sections": [{"id": str(sec.id), "label": _label(c, g, sec), "campus": cp.name, "students": counts.get(sec.id, 0),
+            "sections": [{"id": str(sec.id), "label": _label(c, g, sec), "students": counts.get(sec.id, 0),
                           "taken": sec.id in taken, "marks": marks.get(sec.id, {}), "class_teacher": teachers.get(sec.class_teacher_id) if sec.class_teacher_id else None}
-                         for sec, c, g, cp in rows]}
+                         for sec, c, g in rows]}
 
 
 async def _section_for(db: AsyncSession, user: User, section_id: uuid.UUID) -> Section:
@@ -340,7 +336,7 @@ async def student(student_id: uuid.UUID, month: str = "", db: AsyncSession = Dep
     if s is None:
         raise NotFound("That student is not there.")
     roles = set(user.role_codes)
-    ok = bool(roles & set(sv.STAFF)) and sv.in_scope(user, s.campus_id)
+    ok = bool(roles & set(sv.STAFF))
     if not ok and s.section_id:
         sec = await db.get(Section, s.section_id)
         ok = bool(sec and sec.class_teacher_id == user.id)

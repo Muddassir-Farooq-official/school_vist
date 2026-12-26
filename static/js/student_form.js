@@ -28,7 +28,7 @@
   function place() { return opts.sections.find(function (s) { return s.id === $("sf-section").value; }); }
   function onPlace() {
     const p = place();
-    $("sf-section-hint").textContent = p ? (p.capacity ? p.students + " of " + p.capacity + " places taken" : p.students + " students") + (opts.campuses.length > 1 ? " · " + p.campus : "") : "";
+    $("sf-section-hint").textContent = p ? (p.capacity ? p.students + " of " + p.capacity + " places taken" : p.students + " students") : "";
     const first = !!(p && p.class_id === opts.first_class_id);
     $("sf-prev-hint").textContent = ID ? "" : !p ? "Needed for every class except the school's first." : first ? "Not needed for the school's first class: leave it empty if they did not go to school before." : "Needed: the student is joining " + p.label + ".";
     $("sf-pschool").required = !ID && !!p && !first;
@@ -234,7 +234,7 @@
     if (!$("lv-on").value) $("lv-on").value = opts.today;
     if (!active) {
       $("lv-gone-text").textContent = (student.status === "LEFT" ? "Left the school" : "Struck off") + " on " + day(student.left_on) + (student.leaving_reason ? ": " + student.leaving_reason : "") + ".";
-      $("rd-section").innerHTML = '<option value="">Choose</option>' + opts.sections.map(function (s) { return '<option value="' + s.id + '">' + esc(s.label + (opts.campuses.length > 1 ? " · " + s.campus : "")) + "</option>"; }).join("");
+      $("rd-section").innerHTML = '<option value="">Choose</option>' + opts.sections.map(function (s) { return '<option value="' + s.id + '">' + esc(s.label) + "</option>"; }).join("");
     }
     const r = await S.api("/api/v1/students/" + ID + "/certificates");
     if (!r.ok) return;
@@ -317,7 +317,7 @@
     if (!r.ok) { $("fe-explain").textContent = S.message(r.body, "Could not load the fees."); return; }
     const f = r.body, t = f.terms;
     const first = f.months[0];
-    $("fe-explain").textContent = first.problem ? first.problem : !first.lines.length ? "No fees are set for this class on this campus yet (Fee setup)." :
+    $("fe-explain").textContent = first.problem ? first.problem : !first.lines.length ? "No fees are set for this class yet (Fee setup)." :
       "The rest of " + f.session + ". Due by the " + nth(f.rules.due_day) + " of each month." + (f.sibling_place > 0 && f.rules.sibling_percent ? " A younger brother or sister: the sibling discount applies." : "");
     $("fe-rows").innerHTML = f.months.map(function (m) {
       return "<tr><td>" + esc(m.name) + "</td><td>" + (m.lines.map(function (l) { return esc(l.name) + " " + rs(l.amount); }).join("<br>") || "-") + "</td><td>" +
@@ -418,7 +418,6 @@
     const chip = { ACTIVE: "active", LEFT: "dropped", STRUCK_OFF: "suspended" }[student.status] || "";
     $("sf-head-chips").innerHTML = '<span class="status-pill ' + chip + '">' + esc(opts.statuses[student.status]) + "</span>" +
       '<span class="ss-chip">Admitted ' + esc(S.dates.dmy(student.admitted_on)) + "</span>" +
-      (student.campus && opts.campuses.length > 1 ? '<span class="ss-chip">' + esc(student.campus) + "</span>" : "") +
       (student.family.mobile ? '<span class="ss-chip">' + esc(S.phone(student.family.mobile)) + "</span>" : "");
     drawSiblings();
     drawLogins();
@@ -433,9 +432,8 @@
     const r = await S.api("/api/v1/students/options");
     if (!r.ok) { S.toast(S.message(r.body, "Could not load.")); return; }
     opts = r.body;
-    const multi = opts.campuses.length > 1;
     $("sf-section").innerHTML = '<option value="">Choose</option>' + opts.sections.map(function (s) {
-      return '<option value="' + s.id + '">' + esc(s.label + (multi ? " · " + s.campus : "")) + "</option>";
+      return '<option value="' + s.id + '">' + esc(s.label) + "</option>";
     }).join("");
     $("sf-blood").insertAdjacentHTML("beforeend", opts.blood_groups.map(function (g) { return "<option>" + g + "</option>"; }).join(""));
     $("sf-relation").innerHTML = opts.relations.map(function (g) { return "<option>" + g + "</option>"; }).join("");
