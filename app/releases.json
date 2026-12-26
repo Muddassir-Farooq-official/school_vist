@@ -1,5 +1,38 @@
 [
   {
+    "version": "6.0.0",
+    "date": "2026-12-26",
+    "title": "A new, cleaner look in your school's colour",
+    "summary": "Every page has a new, modern look: white pages, a light menu, clear numbers, and your school's own colour for buttons and links. Lists and tables read well on phones.",
+    "changes": [
+      {
+        "kind": "new",
+        "for": "School admins",
+        "text": "The school's colour (School setup → The school): the logo's colour is used to start with; choose another from the ready colours or any colour. It is made dark enough to read on, and every page uses it."
+      },
+      {
+        "kind": "improved",
+        "for": "Everyone",
+        "text": "A new design for every page: a light side menu, a cleaner top bar, white cards with thin borders, plain number tiles, and one clear main button on each page."
+      },
+      {
+        "kind": "improved",
+        "for": "Everyone",
+        "text": "On phones every list and table becomes a list of small cards: the name on top, each detail with its label, and the buttons at the foot. People lists (students, challans, not paid) show the status at the top right; tap the card to open."
+      },
+      {
+        "kind": "improved",
+        "for": "Everyone",
+        "text": "Forms line up: every box has the same height, labels sit above, hints and mistakes below. Tablets get the full-width page with the menu behind the menu button."
+      },
+      {
+        "kind": "improved",
+        "for": "Everyone",
+        "text": "A clearer font (Inter) that reads well at small sizes."
+      }
+    ]
+  },
+  {
     "version": "5.2.0",
     "date": "2026-12-26",
     "title": "Fees, part 3: payments and receipts",

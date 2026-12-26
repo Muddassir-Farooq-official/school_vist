@@ -16,6 +16,10 @@ from app.auth.models import Role, User
 from app.core.db import get_db
 from app.core.deps import require
 from app.core.errors import Conflict, NotFound, ValidationFailed
+from pathlib import Path
+
+from app.core.config import settings
+from app.web import brand
 from app.school.models import STAGES, SUGGESTED_GROUPS, Campus, ClassGroup, School, SchoolClass, Section, Session, Subject
 
 router = APIRouter(prefix="/api/v1/setup", tags=["school setup"])
@@ -70,7 +74,9 @@ async def overview(session_id: uuid.UUID | None = None, db: AsyncSession = Depen
     missing = [text for _, text in gaps]
     return {
         "school": None if school is None else {k: getattr(school, k) for k in ("name", "short_name", "registration_no", "board", "address", "city",
-                                                                              "phone", "email", "website", "principal_name", "students_sign_in", "logo")},
+                                                                              "phone", "email", "website", "principal_name", "students_sign_in", "logo", "brand_color")}
+        | {"colour": brand.chosen_colour(school)[0], "colour_from": brand.chosen_colour(school)[1],
+           "logo_colour": brand.logo_colour(Path(settings.storage_local_path) / "branding" / school.logo) if school.logo else None},
         "campuses": [{"id": str(c.id), "name": c.name, "address": c.address, "phone": c.phone, "is_active": c.is_active} for c in campuses],
         "sessions": [{"id": str(s.id), "name": s.name, "starts_on": s.starts_on.isoformat(), "ends_on": s.ends_on.isoformat(), "is_current": s.is_current}
                      for s in sessions],
@@ -98,6 +104,7 @@ class SchoolIn(BaseModel):
     website: str = Field(default="", max_length=120)
     principal_name: str = Field(default="", max_length=120)
     students_sign_in: bool = False
+    brand_color: str = Field(default="", pattern=r"^(#[0-9a-fA-F]{6})?$")      # empty = use the logo's colour
 
 
 @router.put("/school", summary="The school's name and details (printed on letters, vouchers and report cards later)")

@@ -48,7 +48,34 @@
     const logo = data.school && data.school.logo;
     $("sc-logo").hidden = !logo; $("sc-logo-remove").hidden = !logo;
     if (logo) $("sc-logo").src = "/school-logo?v=" + encodeURIComponent(logo);
+    drawColour();
   }
+  // the school's colour: the logo's own colour, a few ready ones, or any colour
+  const READY = ["#1d4ed8", "#0f766e", "#15803d", "#7c3aed", "#be123c", "#c2410c", "#0e7490", "#111827"];
+  let colour = "";
+  function drawColour() {
+    const sc = data.school || {};
+    colour = sc.brand_color || "";
+    const opts = (sc.logo_colour ? [["", sc.logo_colour, "The logo's colour"]] : [["", "#2563eb", "Blue (no logo yet)"]])
+      .concat(READY.filter(function (c) { return c !== sc.logo_colour; }).map(function (c) { return [c, c, c]; }));
+    $("sc-swatches").innerHTML = opts.map(function (o) {
+      return '<button type="button" class="swatch" data-colour="' + o[0] + '" style="background:' + o[1] + '" title="' + esc(o[2]) + '" aria-label="' + esc(o[2]) + '" aria-pressed="' + (colour === o[0] ? "true" : "false") + '"></button>';
+    }).join("") + '<label class="colour-pick"><input type="color" id="sc-colour-any" value="' + (colour || sc.colour || "#2563eb") + '" aria-label="Any colour"> Any colour</label>';
+    $("sc-colour-hint").textContent = (colour ? "Chosen: " + colour + "." : sc.logo_colour ? "The logo's colour is used." : "Blue is used until you choose.") +
+      " Buttons, links and the menu use it, for everyone who signs in. Press Save to keep a change.";
+  }
+  $("sc-swatches").addEventListener("click", function (e) {
+    const b = e.target.closest("[data-colour]"); if (!b) return;
+    colour = b.getAttribute("data-colour");
+    $("sc-swatches").querySelectorAll(".swatch").forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+    document.documentElement.style.setProperty("--accent", b.style.background);
+  });
+  $("sc-swatches").addEventListener("input", function (e) {
+    if (e.target.id !== "sc-colour-any") return;
+    colour = e.target.value;
+    $("sc-swatches").querySelectorAll(".swatch").forEach(function (x) { x.setAttribute("aria-pressed", "false"); });
+    document.documentElement.style.setProperty("--accent", colour);
+  });
   $("sc-logo-file").addEventListener("change", async function () {
     const f = $("sc-logo-file").files[0]; if (!f) return;
     const fd = new FormData(); fd.append("file", f);
@@ -62,7 +89,10 @@
   $("sc-save").addEventListener("click", async function () {
     const body = {}; Object.keys(SC).forEach(function (k) { body[k] = $(SC[k]).value.trim(); });
     body.students_sign_in = $("sc-students-sign-in").checked;
-    after(await call("/school", "PUT", body), "School details saved.");
+    body.brand_color = colour;
+    const ok = await call("/school", "PUT", body);
+    after(ok, "School details saved.");
+    if (ok) setTimeout(function () { location.reload(); }, 700);       // every shade of the new colour comes from the server
   });
 
   // ------------------------------------------------------------ 2. campuses
