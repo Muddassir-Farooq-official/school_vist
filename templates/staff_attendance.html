@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "_icons.html" import nav_icon %}
+{% block title %}Staff attendance{% endblock %}
+{% block heading %}Staff attendance{% endblock %}
+{% block subtitle %}<div class="content-subtitle">Once a day. Everyone starts as present: tap who is absent, late or on leave, then save. Leave comes from each person's paid leave; an absence is cut from the salary.</div>{% endblock %}
+{% block content %}
+<div id="sa">
+  <section class="card rc-day">
+    <button type="button" class="secondary-btn rc-step" id="sa-prev" aria-label="The day before">{{ nav_icon("chevron-left") }}</button>
+    <div class="rc-date"><label for="sa-on" class="sr-only">Day</label><input id="sa-on" type="date" /><span class="hint" id="sa-dayname"></span></div>
+    <button type="button" class="secondary-btn rc-step rc-next" id="sa-next" aria-label="The day after">{{ nav_icon("chevron-left") }}</button>
+    <button type="button" class="btn small" id="sa-today">Today</button>
+    <a class="btn small" href="/staff/register">{{ nav_icon("file") }} Month register</a>
+  </section>
+  <div class="notice" id="sa-closed" hidden></div>
+  <div class="card rc-head"><div><h2>Staff</h2><p class="hint" id="sa-sub"></p></div><div class="row wrap"><button type="button" class="btn small" id="sa-all">Everyone present</button></div></div>
+  <div class="panel"><ul class="rc-kids" id="sa-people"></ul></div>
+  <div class="stx-bar"><div class="stx-bar-row"><p class="rc-counts" id="sa-counts"></p><span class="stx-bar-gap"></span><button type="button" class="role-btn" id="sa-save">Save</button></div></div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/js/staff_attendance.js?v={{ version }}"></script>{% endblock %}

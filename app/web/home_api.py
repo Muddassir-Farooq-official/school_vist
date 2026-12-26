@@ -21,6 +21,7 @@ from app.attendance.router import home_numbers as attendance_numbers, student_su
 from app.fees.payments import child_fees, home_numbers
 from app.exams.router import child_results
 from app.timetable.router import child_diary_count, lessons_today
+from app.staff.router import home_numbers as staff_numbers
 from app.auth.models import Role, User
 from app.core.db import get_db
 from app.core.deps import ready_user
@@ -154,6 +155,7 @@ async def home(db: AsyncSession = Depends(get_db), user: User = Depends(ready_us
         out["fees"] = await home_numbers(db, user)
         if roles & {Role.ADMIN, Role.PRINCIPAL, Role.CAMPUS_HEAD}:
             out["attendance"] = await attendance_numbers(db, user)
+            out["staff_today"] = await staff_numbers(db, user)
     if Role.TEACHER in roles:
         out["teacher"] = await _teacher(db, user)
         out["roll_calls"] = await teacher_today(db, user)

@@ -127,6 +127,11 @@
         kpi("red", "attendance", "Absent today", t.absent, "students", "/attendance") +
         kpi("orange", "clock", "Roll calls not taken", t.not_taken_count, t.not_taken.length ? t.not_taken.slice(0, 3).join(", ") + (t.not_taken_count > 3 ? " …" : "") : "all taken", "/attendance") +
         kpi("green", "attendance", "Roll calls taken", t.taken + " of " + t.sections, "sections", "/attendance");
+      const st = d.staff_today;
+      if (st && !st.closed) {
+        $("hm-att").innerHTML += st.taken ? kpi("blue", "students", "Staff here", (st.staff - st.absent - st.leave) + " of " + st.staff, st.absent + " absent · " + st.leave + " leave · " + st.late + " late", "/staff/attendance")
+          : kpi("orange", "students", "Staff attendance", "Not taken", st.staff + " staff today", "/staff/attendance");
+      }
       $("hm-att").hidden = false;
     }
     if (d.roll_calls) {

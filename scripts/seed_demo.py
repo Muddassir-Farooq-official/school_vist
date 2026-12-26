@@ -567,6 +567,73 @@ async def seed_timetable(s) -> str:
     return f"{len(lessons)} periods and a break, {n} lessons a week, {entries} diary entries"
 
 
+async def seed_staff(s) -> str:
+    """Each sample staff member's record, two more teachers, three support staff without a sign-in, and the staff
+    attendance of the session so far (a few absences, lates and leave)."""
+    import random
+
+    from sqlalchemy import func
+
+    from app.attendance.router import school_days
+    from app.staff.models import StaffDay, StaffProfile, StaffRegister
+    from app.students.router import today as real_today
+
+    if (await s.execute(select(func.count()).select_from(StaffProfile))).scalar_one():
+        return "the staff were already there"
+    cur = (await s.execute(select(Session).where(Session.is_current))).scalar_one_or_none()
+    campuses = {c.name: c.id for c in (await s.execute(select(Campus))).scalars()}
+    main_c, girls = next(iter(campuses.values()), None), next((v for k, v in campuses.items() if "Girls" in k), None)
+    pw = hash_password(PW)
+    more = [("EMP-0005", "Asma Riaz", [Role.TEACHER]), ("EMP-0006", "Kamran Ali", [Role.TEACHER]),
+            ("EMP-0007", "Muhammad Akram", []), ("EMP-0008", "Shazia Bibi", []), ("EMP-0009", "Rashid Mehmood", [])]
+    for code, name, roles in more:
+        if (await s.execute(select(User).where(User.username == code))).scalar_one_or_none() is None:
+            u = User(username=code, full_name=name, password_hash=pw if roles else hash_password(code + "-no-sign-in-" + str(random.random())),
+                     must_change_password=False, is_active=True, token_version=1)
+            u.roles = [UserRole(role=r) for r in roles]
+            s.add(u)
+    await s.flush()
+    info = {
+        "EMP-0001": ("Principal", "M.A. Education", "F", date(2018, 4, 1), main_c, 15),
+        "EMP-0002": ("Accountant", "B.Com.", "M", date(2020, 6, 15), main_c, 10),
+        "EMP-0003": ("Teacher", "M.Sc. Mathematics, B.Ed.", "F", date(2021, 3, 1), girls, 10),
+        "EMP-0004": ("Teacher", "M.A. English", "M", date(2022, 8, 1), main_c, 10),
+        "EMP-0005": ("Teacher", "B.S. Computer Science", "F", date(2023, 4, 1), girls, 10),
+        "EMP-0006": ("Teacher", "M.Sc. Physics", "M", date(2026, 5, 2), main_c, 10),
+        "EMP-0007": ("Guard", "", "M", date(2019, 1, 1), main_c, 8),
+        "EMP-0008": ("Aya", "", "F", date(2020, 4, 1), girls, 8),
+        "EMP-0009": ("Driver", "", "M", date(2021, 9, 1), main_c, 8),
+    }
+    users = {u.username: u for u in (await s.execute(select(User).where(User.username.in_(list(info))))).scalars()}
+    for i, (code, (des, qual, g, joined, campus, quota)) in enumerate(info.items()):
+        u = users.get(code)
+        if u is None:
+            continue
+        s.add(StaffProfile(user_id=u.id, designation=des, qualification=qual, gender=g, joined_on=joined, campus_id=campus, leave_quota=quota,
+                           mobile=f"0321{5550001 + i:07d}", cnic=f"1310{i + 1}-{2345670 + i:07d}-{(i * 3) % 10}", address="Abbottabad",
+                           signs_in=bool(next((r for c, n, r in PEOPLE + more if c == code), []))))
+    if cur is None:
+        return f"{len(users)} staff records"
+    today = real_today()
+    days = [d for d in await school_days(s, cur.starts_on, today)]
+    rnd = random.Random(7)
+    marked = 0
+    for d in days:
+        if d == today:
+            continue                                      # today's staff attendance is left for the visitor to take
+        s.add(StaffRegister(on=d))
+        for code, u in users.items():
+            joined = info[code][3]
+            if d < joined:
+                continue
+            x = rnd.random()
+            m = "A" if x < 0.015 else "L" if x < 0.05 else "V" if x < 0.075 else None
+            if m:
+                s.add(StaffDay(user_id=u.id, on=d, mark=m, note="Sick" if m == "V" and rnd.random() < 0.5 else ""))
+                marked += 1
+    return f"{len(users)} staff ({sum(1 for c in info if not next((r for cc, n, r in PEOPLE + more if cc == c), []))} without a sign-in), {len(days) - 1} days of staff attendance, {marked} absences, lates or leave"
+
+
 async def seed_messages(s) -> str:
     """A few notices from the school, today's absences told to the families, and fee reminders to the late ones."""
     from sqlalchemy import func
@@ -659,6 +726,8 @@ async def main() -> int:
         await s.flush()
         tt = await seed_timetable(s)
         await s.flush()
+        staff = await seed_staff(s)
+        await s.flush()
         msgs = await seed_messages(s)
         await s.flush()
         left = await seed_leaving(s)
@@ -672,6 +741,7 @@ async def main() -> int:
     print(f"Sample attendance: {att}.")
     print(f"Sample exams: {exams}.")
     print(f"Sample timetable: {tt}.")
+    print(f"Sample staff: {staff}.")
     print(f"Sample messages: {msgs}.")
     print(f"Sample logins (password {PW} for all; the administrator keeps their own password):")
     for username, name, roles in PEOPLE:

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "_icons.html" import nav_icon %}
+{% block title %}Staff register{% endblock %}
+{% block heading %}Staff register{% endblock %}
+{% block subtitle %}<div class="content-subtitle">A month of staff attendance: P present, A absent, L late, Lv leave; ? = not taken that day.</div>{% endblock %}
+{% block content %}
+<section class="card no-print">
+  <div class="grid3">
+    <div><label for="sr-month">Month</label><select id="sr-month"></select></div>
+    <div></div>
+    <div class="stx-end"><button type="button" class="secondary-btn" id="sr-print">{{ nav_icon("printer") }} Print</button></div>
+  </div>
+</section>
+<section class="card ar-card">
+  <div class="item-head"><h2 id="sr-title"></h2><span class="hint" id="sr-sub"></span></div>
+  <div class="table-wrap"><table class="dash-table no-stack ar-table" id="sr-table"></table></div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="/static/js/staff_register.js?v={{ version }}"></script>{% endblock %}

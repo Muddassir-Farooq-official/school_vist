@@ -273,6 +273,34 @@ async def diary_page(request: Request, user: User | None = Depends(optional_user
     return await _roles_page(request, user, Role.ALL, "diary.html", "diary")
 
 
+STAFF_OFFICE = (Role.ADMIN, Role.PRINCIPAL, Role.CAMPUS_HEAD, Role.ACCOUNTS)
+
+
+@router.get("/staff")
+async def staff_page(request: Request, user: User | None = Depends(optional_user)):
+    return await _roles_page(request, user, STAFF_OFFICE, "staff.html", "staff")
+
+
+@router.get("/staff/new")
+async def staff_new_page(request: Request, user: User | None = Depends(optional_user)):
+    return await _roles_page(request, user, (Role.ADMIN,), "staff_form.html", "staff", staff_id=None)
+
+
+@router.get("/staff/attendance")
+async def staff_attendance_page(request: Request, user: User | None = Depends(optional_user)):
+    return await _roles_page(request, user, STAFF_OFFICE, "staff_attendance.html", "staff-attendance")
+
+
+@router.get("/staff/register")
+async def staff_register_page(request: Request, user: User | None = Depends(optional_user)):
+    return await _roles_page(request, user, STAFF_OFFICE, "staff_register.html", "staff-register")
+
+
+@router.get("/staff/{staff_id}")
+async def staff_one_page(staff_id: uuid.UUID, request: Request, user: User | None = Depends(optional_user)):
+    return await _roles_page(request, user, STAFF_OFFICE, "staff_form.html", "staff", staff_id=str(staff_id))
+
+
 @router.get("/fees/pay")
 async def pay_page(request: Request, user: User | None = Depends(optional_user)):
     return await _roles_page(request, user, (Role.ADMIN, Role.ACCOUNTS), "pay.html", "pay")
