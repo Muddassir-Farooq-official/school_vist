@@ -21,7 +21,105 @@
   }
   function showError(el, text) { el.textContent = text; el.hidden = !text; }
 
-  window.School = { api: api, toast: toast, message: message, showError: showError };
+  function phone(v) { const d = (v || "").replace(/\D/g, ""); return d.length === 11 && d[0] === "0" ? d.slice(0, 4) + "-" + d.slice(4) : v || ""; }
+
+  // ---------------------------------------------------------------- dates are written dd/mm/yyyy (Pakistan), and pages still read and set ISO
+  // Every <input type="date"> becomes a text box that shows 26/12/2026; its .value still gives and takes 2026-12-26, so page code is unchanged.
+  const NATIVE = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function isoOf(text) {
+    const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec((text || "").trim());
+    if (!m) return null;
+    const d = +m[1], mo = +m[2], y = +m[3], dt = new Date(Date.UTC(y, mo - 1, d));
+    if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
+    return y + "-" + pad(mo) + "-" + pad(d);
+  }
+  function dmy(iso) { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ""); return m ? m[3] + "/" + m[2] + "/" + m[1] : iso || ""; }
+  function dateField(el) {
+    if (el.getAttribute("data-dmy")) return;
+    const start = NATIVE.get.call(el);
+    el.setAttribute("data-dmy", "1");
+    el.type = "text"; el.inputMode = "numeric"; el.autocomplete = "off"; el.maxLength = 10;
+    if (!el.placeholder) el.placeholder = "dd/mm/yyyy";
+    Object.defineProperty(el, "value", {
+      configurable: true,
+      get: function () { const t = NATIVE.get.call(el).trim(); return t ? isoOf(t) || t : ""; },
+      set: function (v) { NATIVE.set.call(el, dmy(v)); },
+    });
+    NATIVE.set.call(el, dmy(start));
+    el.addEventListener("input", function (e) {
+      if (e.inputType && e.inputType.indexOf("delete") === 0) return;
+      const t = NATIVE.get.call(el);
+      if (/[\/.\-]/.test(t)) { NATIVE.set.call(el, t.replace(/[.\-]/g, "/").replace(/[^\d/]/g, "")); return; }   // they type the slashes themselves
+      const d = t.replace(/\D/g, "").slice(0, 8);
+      NATIVE.set.call(el, d.slice(0, 2) + (d.length > 2 ? "/" + d.slice(2, 4) : "") + (d.length > 4 ? "/" + d.slice(4) : ""));
+    });
+    el.addEventListener("blur", function () { const iso = isoOf(NATIVE.get.call(el)); if (iso) NATIVE.set.call(el, dmy(iso)); });   // 5/3/2015 → 05/03/2015
+  }
+  function dateOk(el) { const t = NATIVE.get.call(el).trim(); return !t || !!isoOf(t); }
+  function enhance(root) { (root.querySelectorAll ? root : document).querySelectorAll('input[type="date"]').forEach(dateField); }
+  enhance(document);
+  new MutationObserver(function (list) {
+    list.forEach(function (m) { m.addedNodes.forEach(function (n) { if (n.nodeType !== 1) return; if (n.matches('input[type="date"]')) dateField(n); else enhance(n); }); });
+  }).observe(document.body, { childList: true, subtree: true });
+
+  // ---------------------------------------------------------------- forms: a * on what is needed, and the mistake written under its box
+  const NEEDED = "input, select, textarea";
+  function hiddenEl(el) { return !!el.closest("[hidden]") || el.disabled; }
+  function labelOf(el) { return el.id ? document.querySelector('label[for="' + el.id + '"]') : null; }
+  function marks(root) {
+    root.querySelectorAll(NEEDED).forEach(function (el) { const l = labelOf(el); if (l) l.classList.toggle("req", el.required); });
+  }
+  function fieldError(el, text) {
+    let p = el.id ? document.getElementById(el.id + "-err") : null;
+    if (!text) { if (p) p.remove(); el.removeAttribute("aria-invalid"); el.removeAttribute("aria-describedby"); return; }
+    if (!p) {
+      p = document.createElement("p"); p.className = "fx-err"; p.id = el.id + "-err";
+      const after = el.closest(".photo-box") || el.closest(".pw-wrap") || el;
+      after.insertAdjacentElement("afterend", p);
+    }
+    p.textContent = text;
+    el.setAttribute("aria-invalid", "true"); el.setAttribute("aria-describedby", p.id);
+  }
+  function clearErrors(root) { root.querySelectorAll("[aria-invalid]").forEach(function (el) { fieldError(el, ""); }); }
+  function digitsOf(v) { return (v || "").replace(/\D/g, ""); }
+  function problem(el) {
+    const raw = (el.tagName === "INPUT" ? NATIVE.get.call(el) : el.value || "").trim();
+    const kind = el.getAttribute("data-kind");
+    if (!raw) return el.required ? (el.tagName === "SELECT" ? "Choose one." : "This is needed.") : "";
+    if (kind === "id13" && digitsOf(raw).length !== 13) return "It must have 13 digits, like 12345-1234567-1.";
+    if (kind === "mobile") { let d = digitsOf(raw); if (d.indexOf("92") === 0 && d.length === 12) d = "0" + d.slice(2); if (!/^03\d{9}$/.test(d)) return "Write a mobile number like 0300-1234567."; }
+    if (el.getAttribute("data-dmy")) {
+      if (!isoOf(raw)) return "Write the date as dd/mm/yyyy, like 05/03/2015.";
+      const iso = isoOf(raw), today = new Date().toISOString().slice(0, 10);
+      if (el.hasAttribute("data-past") && (iso > today || iso < (el.getAttribute("data-past") || "1980-01-01"))) return "This date does not look right.";
+    }
+    return "";
+  }
+  // checks the boxes that can be seen inside root; writes each mistake under its box; gives back the first wrong box (or null)
+  function check(root) {
+    let first = null;
+    root.querySelectorAll(NEEDED).forEach(function (el) {
+      if (hiddenEl(el) || el.type === "file" || el.type === "checkbox") return;
+      const p = problem(el);
+      fieldError(el, p);
+      if (p && !first) first = el;
+    });
+    if (first) { first.focus({ preventScroll: true }); first.scrollIntoView({ block: "center", behavior: "smooth" }); }
+    return first;
+  }
+  document.addEventListener("focusout", function (e) {          // mobile numbers are kept as 0300-1234567
+    const el = e.target;
+    if (!el.getAttribute || el.getAttribute("data-kind") !== "mobile") return;
+    let d = digitsOf(el.value); if (d.indexOf("92") === 0 && d.length === 12) d = "0" + d.slice(2);
+    if (/^03\d{9}$/.test(d)) el.value = phone(d);
+  });
+  document.addEventListener("input", function (e) { if (e.target.getAttribute && e.target.getAttribute("aria-invalid")) fieldError(e.target, ""); });
+  document.addEventListener("change", function (e) { if (e.target.getAttribute && e.target.getAttribute("aria-invalid")) fieldError(e.target, ""); });
+
+  window.School = { api: api, toast: toast, message: message, showError: showError, phone: phone,
+    dates: { iso: isoOf, dmy: dmy, ok: dateOk, field: dateField },
+    form: { marks: marks, error: fieldError, clear: clearErrors, check: check } };
 
   // ---------------------------------------------------------------- the menu (as vist_lms): a drawer on phones, groups that fold, search
   const drawer = document.getElementById("drawer"), backdrop = document.getElementById("drawer-backdrop");

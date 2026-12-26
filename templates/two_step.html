@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Two-step sign-in{% endblock %}
 {% block heading %}Two-step sign-in{% endblock %}
-{% block subtitle %}<div class=\"content-subtitle\">A code from an authenticator app on your phone, asked after your password. Required for school admins.</div>{% endblock %}
+{% block subtitle %}<div class="content-subtitle">A code from an authenticator app on your phone, asked after your password. Required for school admins.</div>{% endblock %}
 {% block content %}
 {% if user.two_factor_on %}
 <section class="card narrow">

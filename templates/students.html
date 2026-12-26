@@ -1,29 +1,49 @@
 {% extends "base.html" %}
+{% from "_icons.html" import nav_icon %}
 {% block title %}Students{% endblock %}
 {% block heading %}Students{% endblock %}
-{% block subtitle %}<div class=\"content-subtitle\">Every student on record. Open one to change their details, family or section, give a sign-in, or print a certificate.</div>{% endblock %}
+{% block subtitle %}<div class="content-subtitle">Every student on record. Open one to change their details, family or section, give a sign-in, or print a certificate.</div>{% endblock %}
 {% block content %}
-<section class="card">
-  <div class="filters">
-    <div class="wide"><label for="st-q">Search</label><input id="st-q" type="search" placeholder="Name, admission no., B-Form, father's CNIC or mobile" autocomplete="off" /></div>
+<section class="panel sd-panel">
+  <div class="sd-toolbar">
+    <label class="sd-search" for="st-q">{{ nav_icon("search") }}<span class="sr-only">Search</span>
+      <input id="st-q" type="search" placeholder="Name, admission no., B-Form, CNIC or mobile" autocomplete="off" /></label>
+    <div class="sd-tools">
+      <button type="button" class="secondary-btn" id="st-filter-btn" aria-expanded="false" aria-controls="st-filters">{{ nav_icon("filter") }} Filter <span class="st-count-pill" id="st-filter-count" hidden></span></button>
+      <details class="sd-menu">
+        <summary class="secondary-btn" aria-label="More">{{ nav_icon("more") }}</summary>
+        <div class="sd-menu-list">
+          <a href="/students/upload">{{ nav_icon("cloud-upload") }} Upload from Excel</a>
+        </div>
+      </details>
+      <a class="role-btn" href="/students/new">{{ nav_icon("plus") }} Admit a student</a>
+    </div>
+  </div>
+  <div class="st-filters" id="st-filters" hidden>
     <div><label for="st-campus">Campus</label><select id="st-campus"><option value="">Every campus</option></select></div>
     <div><label for="st-class">Class</label><select id="st-class"><option value="">Every class</option></select></div>
     <div><label for="st-section">Section</label><select id="st-section"><option value="">Every section</option></select></div>
     <div><label for="st-status">Status</label><select id="st-status"></select></div>
+    <label class="check st-check"><input type="checkbox" id="st-nophoto" /> Photo missing</label>
+    <button type="button" class="link-btn" id="st-clear">Clear the filters</button>
   </div>
-  <div class="row wrap" id="st-section-tools" hidden>
-    <span class="hint">Roll numbers of this section:</span>
+  <div class="st-sectionbar" id="st-section-tools" hidden>
+    <span>Roll numbers of this section:</span>
     <button type="button" class="btn small" data-renumber="name">Give again by name</button>
     <button type="button" class="btn small" data-renumber="admission">Give again by admission</button>
   </div>
-</section>
-<section class="card">
-  <div class="item-head"><p class="hint" id="st-count" aria-live="polite"></p><div class="row wrap"><label class="check" style="margin:0"><input type="checkbox" id="st-nophoto" /> Photo missing</label><a class="btn small" href="/students/upload">Upload from Excel</a><a class="btn small primary-small" href="/students/new">Admit a student</a></div></div>
-  <div class="table-wrap"><table class="table stack">
-    <thead><tr><th></th><th>Adm. no.</th><th>Name</th><th>Father</th><th>Class</th><th>Roll</th><th>Campus</th><th>Mobile</th></tr></thead>
-    <tbody id="st-rows"></tbody>
-  </table></div>
-  <div class="pager"><button type="button" class="btn" id="st-prev">Previous</button><button type="button" class="btn" id="st-next">Next</button></div>
+  <p class="st-total" id="st-count" aria-live="polite"></p>
+  <div class="sd-table-wrap">
+    <table class="sd-table">
+      <thead><tr><th>Student</th><th>Class</th><th>Father</th><th class="sd-session">Campus</th><th>Mobile</th><th>Status</th><th class="sd-act"><span class="sr-only">Open</span></th></tr></thead>
+      <tbody id="st-rows"></tbody>
+    </table>
+  </div>
+  <div class="empty-state" id="st-empty" hidden>
+    <strong id="st-empty-title">No students found</strong>
+    <p id="st-empty-text">Try another name or number, or clear the filters.</p>
+  </div>
+  <div class="pager"><button type="button" class="btn" id="st-prev">Previous</button><span class="hint" id="st-page"></span><button type="button" class="btn" id="st-next">Next</button></div>
 </section>
 {% endblock %}
-{% block scripts %}<script src="/static/js/students.js"></script>{% endblock %}
+{% block scripts %}<script src="/static/js/students.js?v={{ version }}"></script>{% endblock %}

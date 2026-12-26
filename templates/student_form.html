@@ -1,52 +1,44 @@
 {% extends "base.html" %}
+{% from "_icons.html" import nav_icon %}
 {% block title %}{% if student_id %}Student{% else %}Admit a student{% endif %}{% endblock %}
 {% block heading %}{% if student_id %}Student{% else %}Admit a student{% endif %}{% endblock %}
+{% block subtitle %}{% if not student_id %}<div class="content-subtitle">Five short steps. Boxes marked * are needed.</div>{% endif %}{% endblock %}
 {% block content %}
 <div id="sf" data-student="{{ student_id }}">
-<section class="card" id="sf-head" hidden>
-  <div class="profile-head">
-    <img id="sf-head-photo" class="photo" alt="" hidden />
-    <div><h2 id="sf-head-name"></h2><p class="hint" id="sf-head-meta"></p></div>
-  </div>
-  <div class="logins" id="sf-logins"></div>
+<p class="stx-back"><a href="/students">{{ nav_icon("chevron-left") }} Students</a></p>
+
+{# ---------------------------------------------------------------- one student: the header and its tabs #}
+<section class="panel stx" id="sf-head" hidden>
+  <header class="ss-head">
+    <div class="ss-avatar-wrap"><span class="ss-avatar" id="sf-head-av"><img id="sf-head-photo" alt="" hidden /><span id="sf-head-initials" aria-hidden="true"></span></span></div>
+    <div class="ss-title">
+      <h2 id="sf-head-name"></h2>
+      <p class="ss-sub" id="sf-head-sub"></p>
+      <div class="ss-chips" id="sf-head-chips"></div>
+    </div>
+  </header>
+  <nav class="ss-tabs" role="tablist" aria-label="Student record" id="sf-tabs">
+    <button type="button" class="ss-tab active" role="tab" aria-selected="true" data-tab="profile">Profile</button>
+    <button type="button" class="ss-tab" role="tab" aria-selected="false" data-tab="family">Family and siblings <span class="ss-count" id="sf-sib-count"></span></button>
+    <button type="button" class="ss-tab" role="tab" aria-selected="false" data-tab="logins">Sign-ins</button>
+    <button type="button" class="ss-tab" role="tab" aria-selected="false" data-tab="leaving">Leaving and certificates</button>
+  </nav>
 </section>
 
-<section class="card" id="sf-leave-card" hidden>
-  <h2>Leaving and certificates</h2>
-  <div id="sf-leave-active">
-    <p class="hint">When the student leaves or is struck off, their record stays here: they can be admitted again later with the same admission number.</p>
-    <div class="grid3">
-      <div><label for="lv-status">What happened</label><select id="lv-status"><option value="LEFT">Left the school</option><option value="STRUCK_OFF">Struck off</option></select></div>
-      <div><label for="lv-on">On</label><input id="lv-on" type="date" /></div>
-      <div><label for="lv-reason">Reason</label><input id="lv-reason" maxlength="200" list="lv-reasons" /><datalist id="lv-reasons"></datalist></div>
-      <div><label for="lv-conduct">Conduct</label><select id="lv-conduct"><option value="">Not now</option></select></div>
-      <div><label for="lv-exam">Last exam passed</label><input id="lv-exam" maxlength="150" placeholder="e.g. Annual 2026, Class 5, 78%" /></div>
-      <div><button type="button" class="btn" id="lv-save">Save</button></div>
-    </div>
-  </div>
-  <div id="sf-leave-gone" hidden>
-    <p id="lv-gone-text"></p>
-    <div class="grid3">
-      <div><label for="rd-section">Admit again to</label><select id="rd-section"></select></div>
-      <div><button type="button" class="btn" id="rd-save">Admit again</button> <button type="button" class="btn" id="rd-anyway" hidden>Admit anyway</button></div>
-    </div>
-  </div>
-  <h3>Certificates</h3>
-  <div id="ct-list"></div>
-  <p class="hint">Unpaid dues are not checked yet: that comes with Fees.</p>
-  <div class="grid3" id="ct-form">
-    <div><label for="ct-kind">Certificate</label><select id="ct-kind"><option value="CC">Character Certificate</option><option value="SLC">School Leaving Certificate</option></select></div>
-    <div><label for="ct-conduct">Conduct</label><select id="ct-conduct"></select></div>
-    <div id="ct-exam-box"><label for="ct-exam">Last exam passed</label><input id="ct-exam" maxlength="150" /></div>
-    <div id="ct-adm-box" hidden><label for="ct-adm">Class at admission</label><input id="ct-adm" maxlength="80" placeholder="e.g. Class 3" /></div>
-    <div><button type="button" class="btn" id="ct-issue">Give the certificate</button></div>
-  </div>
-</section>
+{# ---------------------------------------------------------------- a new student: the steps #}
+<ol class="po-steps stx-steps" id="sf-steps" hidden>
+  <li data-go="1"><span>1</span>Class</li>
+  <li data-go="2"><span>2</span>Student</li>
+  <li data-go="3"><span>3</span>Family</li>
+  <li data-go="4"><span>4</span>Previous school</li>
+  <li data-go="5"><span>5</span>Check and admit</li>
+</ol>
 
-<div class="notice" id="sf-none" hidden>There is no current session with sections yet. A school admin sets these up in School setup.</div>
+<div class="notice" id="sf-none" hidden>There is no current session with sections yet. A school admin sets these up in <a href="/admin/setup#sections">School setup</a>.</div>
+<div class="notice" id="sf-gone-note" hidden>This student is not studying now, so their details cannot be changed. To bring them back, use <b>Leaving and certificates</b>.</div>
 
 <form id="sf-form" novalidate>
-<section class="card">
+<section class="card" data-step="1" data-tab="profile">
   <h2>Class</h2>
   <div class="grid2">
     <div><label for="sf-section">Class and section</label><select id="sf-section" required></select><p class="hint" id="sf-section-hint"></p></div>
@@ -54,20 +46,20 @@
   </div>
 </section>
 
-<section class="card">
+<section class="card" data-step="2" data-tab="profile">
   <h2>Student</h2>
   <div class="with-photo">
     <div class="photo-box">
       <img id="sf-photo-img" class="photo" alt="Student's photo" hidden />
-      <span class="photo none" id="sf-photo-none" aria-hidden="true">Photo</span>
-      <label class="btn small" for="sf-photo">Choose photo</label>
+      <span class="photo none" id="sf-photo-none" aria-hidden="true">{{ nav_icon("camera") }}</span>
+      <label class="btn small" for="sf-photo" id="sf-photo-label">Choose photo</label>
       <input id="sf-photo" type="file" accept="image/jpeg,image/png,image/webp" capture="user" class="sr-only" />
     </div>
     <div class="grid2">
       <div><label for="sf-name">Full name</label><input id="sf-name" maxlength="120" required autocomplete="off" /></div>
       <div><label for="sf-gender">Gender</label><select id="sf-gender" required><option value="">Choose</option><option value="M">Male</option><option value="F">Female</option></select></div>
-      <div><label for="sf-dob">Date of birth</label><input id="sf-dob" type="date" required /></div>
-      <div><label for="sf-bform">B-Form number</label><input id="sf-bform" inputmode="numeric" maxlength="15" placeholder="12345-1234567-1" required /></div>
+      <div><label for="sf-dob">Date of birth</label><input id="sf-dob" type="date" required data-past="1980-01-01" /></div>
+      <div><label for="sf-bform">B-Form number</label><input id="sf-bform" data-kind="id13" inputmode="numeric" maxlength="15" placeholder="12345-1234567-1" required /></div>
       <div><label for="sf-religion">Religion</label><input id="sf-religion" maxlength="30" value="Islam" /></div>
       <div><label for="sf-nationality">Nationality</label><input id="sf-nationality" maxlength="40" value="Pakistani" /></div>
       <div><label for="sf-blood">Blood group</label><select id="sf-blood"><option value="">Not known</option></select></div>
@@ -76,26 +68,26 @@
   </div>
 </section>
 
-<section class="card">
+<section class="card" data-step="3" data-tab="family">
   <h2>Family</h2>
-  <p class="hint">Brothers and sisters are kept together by the father's or guardian's CNIC.</p>
+  <p class="hint">Brothers and sisters are kept together by the father's or guardian's CNIC. Write it first: if the family is already here, the rest fills in.</p>
   <div class="grid2">
-    <div><label for="sf-cnic">Father's / guardian's CNIC</label><input id="sf-cnic" inputmode="numeric" maxlength="15" placeholder="12345-1234567-1" required /></div>
+    <div><label for="sf-cnic">Father's / guardian's CNIC</label><input id="sf-cnic" data-kind="id13" inputmode="numeric" maxlength="15" placeholder="12345-1234567-1" required /></div>
     <div><label for="sf-father">Father's name</label><input id="sf-father" maxlength="120" required /></div>
   </div>
   <div class="notice ok" id="sf-family-found" hidden></div>
   <div class="grid2">
-    <div><label for="sf-relation">Guardian is the student's</label><select id="sf-relation"></select></div>
+    <div><label for="sf-relation">Guardian is the student's</label><select id="sf-relation" required></select></div>
     <div id="sf-gname-box" hidden><label for="sf-gname">Guardian's name</label><input id="sf-gname" maxlength="120" /></div>
-    <div><label for="sf-mobile">Mobile number (the parent signs in with it)</label><input id="sf-mobile" inputmode="tel" maxlength="15" placeholder="0300-1234567" required /></div>
-    <div><label for="sf-mobile2">Second contact number</label><input id="sf-mobile2" inputmode="tel" maxlength="15" /></div>
+    <div><label for="sf-mobile">Mobile number</label><input id="sf-mobile" data-kind="mobile" inputmode="tel" maxlength="15" placeholder="0300-1234567" required /><p class="hint">The parent signs in with this number.</p></div>
+    <div><label for="sf-mobile2">Second contact number</label><input id="sf-mobile2" data-kind="mobile" inputmode="tel" maxlength="15" /></div>
     <div><label for="sf-mother">Mother's name</label><input id="sf-mother" maxlength="120" /></div>
-    <div><label for="sf-mcnic">Mother's CNIC</label><input id="sf-mcnic" inputmode="numeric" maxlength="15" /></div>
+    <div><label for="sf-mcnic">Mother's CNIC</label><input id="sf-mcnic" data-kind="id13" inputmode="numeric" maxlength="15" /></div>
   </div>
   <label for="sf-address">Home address</label><input id="sf-address" maxlength="250" />
 </section>
 
-<section class="card" id="sf-prev-card">
+<section class="card" data-step="4" data-tab="profile" id="sf-prev-card">
   <h2>Previous school</h2>
   <p class="hint" id="sf-prev-hint"></p>
   <div class="grid3">
@@ -105,14 +97,71 @@
   </div>
 </section>
 
-<section class="card">
+<section class="card" data-tab="family" id="sf-sibs-card" hidden>
+  <h2>Brothers and sisters</h2>
+  <div id="sf-sibs"></div>
+</section>
+
+<section class="card" data-step="5" id="sf-check">
+  <h2>Check and admit</h2>
+  <p class="hint">Look over the details. To change one, press <b>Change</b> beside it.</p>
+  <div class="stx-review" id="sf-review"></div>
+</section>
+
+<div class="stx-bar" id="sf-bar">
   <p class="error" id="sf-error" role="alert" hidden></p>
-  <div class="row wrap">
-    <button type="submit" class="btn primary" id="sf-save">Admit</button>
-    <button type="button" class="btn primary" id="sf-anyway" hidden>Admit anyway</button>
+  <div class="stx-bar-row">
+    <button type="button" class="secondary-btn" id="sf-back" hidden>{{ nav_icon("chevron-left") }} Back</button>
+    <span class="stx-bar-gap"></span>
+    <button type="button" class="role-btn" id="sf-next">Next {{ nav_icon("arrow-right") }}</button>
+    <button type="submit" class="role-btn" id="sf-save" hidden>Admit</button>
+    <button type="button" class="role-btn" id="sf-anyway" hidden>Admit anyway</button>
+  </div>
+</div>
+</form>
+
+{# ---------------------------------------------------------------- tabs of one student #}
+
+<section class="card" data-tab="logins" id="sf-logins-card" hidden>
+  <h2>Sign-ins</h2>
+  <p class="hint">The parent signs in with their mobile number; a student with their admission number. A new first password works once: they then choose their own.</p>
+  <div class="logins" id="sf-logins"></div>
+</section>
+
+<section class="card" data-tab="leaving" id="sf-leave-card" hidden>
+  <h2>Leaving</h2>
+  <div id="sf-leave-active">
+    <p class="hint">When the student leaves or is struck off, their record stays here: they can be admitted again later with the same admission number.</p>
+    <div class="grid3">
+      <div><label for="lv-status">What happened</label><select id="lv-status"><option value="LEFT">Left the school</option><option value="STRUCK_OFF">Struck off</option></select></div>
+      <div><label for="lv-on">On</label><input id="lv-on" type="date" /></div>
+      <div><label for="lv-reason">Reason</label><input id="lv-reason" maxlength="200" list="lv-reasons" /><datalist id="lv-reasons"></datalist></div>
+      <div><label for="lv-conduct">Conduct</label><select id="lv-conduct"><option value="">Not now</option></select></div>
+      <div><label for="lv-exam">Last exam passed</label><input id="lv-exam" maxlength="150" placeholder="e.g. Annual 2026, Class 5, 78%" /></div>
+      <div class="stx-end"><button type="button" class="btn" id="lv-save">Save</button></div>
+    </div>
+  </div>
+  <div id="sf-leave-gone" hidden>
+    <p id="lv-gone-text"></p>
+    <div class="grid3">
+      <div><label for="rd-section">Admit again to</label><select id="rd-section"></select></div>
+      <div class="stx-end"><button type="button" class="btn" id="rd-save">Admit again</button> <button type="button" class="btn" id="rd-anyway" hidden>Admit anyway</button></div>
+    </div>
   </div>
 </section>
-</form>
+
+<section class="card" data-tab="leaving" id="sf-cert-card" hidden>
+  <h2>Certificates</h2>
+  <div id="ct-list"></div>
+  <p class="hint">Unpaid dues are not checked yet: that comes with Fees.</p>
+  <div class="grid3" id="ct-form">
+    <div><label for="ct-kind">Certificate</label><select id="ct-kind"><option value="CC">Character Certificate</option><option value="SLC">School Leaving Certificate</option></select></div>
+    <div><label for="ct-conduct">Conduct</label><select id="ct-conduct"></select></div>
+    <div id="ct-exam-box"><label for="ct-exam">Last exam passed</label><input id="ct-exam" maxlength="150" /></div>
+    <div id="ct-adm-box" hidden><label for="ct-adm">Class at admission</label><input id="ct-adm" maxlength="80" placeholder="e.g. Class 3" /></div>
+    <div class="stx-end"><button type="button" class="btn" id="ct-issue">Give the certificate</button></div>
+  </div>
+</section>
 
 <section class="card slip" id="sf-done" hidden>
   <h2 id="sf-done-title"></h2>
@@ -126,4 +175,4 @@
 </section>
 </div>
 {% endblock %}
-{% block scripts %}<script src="/static/js/student_form.js"></script>{% endblock %}
+{% block scripts %}<script src="/static/js/student_form.js?v={{ version }}"></script>{% endblock %}
