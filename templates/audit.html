@@ -1,24 +1,24 @@
 {% extends "base.html" %}
+{% from "_icons.html" import nav_icon %}
 {% block title %}Audit log{% endblock %}
 {% block heading %}Audit log{% endblock %}
 {% block subtitle %}<div class="content-subtitle">Every sign-in and every change in the portal: who, what and when. Kept for good.</div>{% endblock %}
 {% block content %}
-<section class="card">
-  <p class="hint">Everything important that happens in the school's portal, newest first: who did it, when and from which device. Records are kept forever.</p>
-  <div class="filters">
-    <div><label for="au-action">What</label><select id="au-action"><option value="">Everything</option></select></div>
-    <div><label for="au-who">Who</label><input id="au-who" placeholder="Name or username" /></div>
-    <div><label for="au-from">From</label><input id="au-from" type="date" /></div>
-    <div><label for="au-to">To</label><input id="au-to" type="date" /></div>
+<section class="panel sd-panel">
+  <div class="sd-toolbar au-tools">
+    <label class="sd-search" for="au-who">{{ nav_icon("search") }}<span class="sr-only">Who</span><input id="au-who" type="search" placeholder="Who: a name or username" autocomplete="off" /></label>
+    <div class="sd-tools">
+      <select id="au-action" aria-label="What"><option value="">Everything</option></select>
+      <input id="au-from" type="date" aria-label="From" placeholder="From dd/mm/yyyy" />
+      <input id="au-to" type="date" aria-label="To" placeholder="To dd/mm/yyyy" />
+    </div>
   </div>
-</section>
-<section class="card">
-  <p class="hint" id="au-count" aria-live="polite"></p>
-  <div class="table-wrap"><table class="table">
-    <thead><tr><th>When</th><th>Who</th><th>What</th><th>Device</th></tr></thead>
+  <p class="st-total" id="au-count" aria-live="polite"></p>
+  <div class="sd-table-wrap"><table class="sd-table au-table">
+    <thead><tr><th>What</th><th>Who</th><th>When</th><th class="sd-session">Device</th></tr></thead>
     <tbody id="au-rows"></tbody>
   </table></div>
   <div class="pager"><button type="button" class="btn" id="au-prev">Newer</button><button type="button" class="btn" id="au-next">Older</button></div>
 </section>
 {% endblock %}
-{% block scripts %}<script src="/static/js/audit.js"></script>{% endblock %}
+{% block scripts %}<script src="/static/js/audit.js?v={{ version }}"></script>{% endblock %}

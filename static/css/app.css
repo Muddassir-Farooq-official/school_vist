@@ -150,3 +150,19 @@ tr.cut td { border-bottom: 2px solid var(--text) !important; }
 @media print { .rc-paper { page: receipt; border: 0; max-width: none; } .rc-copy { height: 135mm; } }
 .pm-void td { text-decoration: line-through; color: var(--text-muted); }
 .sc-colour { margin-top: 18px; } .colour-pick { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 0 6px; font-weight: 400; }
+
+/* admissions list and audit log (6.1) */
+.ad-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.ad-filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.ad-filters select { width: auto !important; min-width: 150px; height: 34px !important; font-size: 13px !important; }
+.au-tools .sd-tools input { width: 150px !important; }
+.au-tools .sd-tools select { min-width: 170px; }
+.au-what { font-weight: 500; }
+.au-who, .au-when { color: var(--text-2); }
+@media (max-width: 680px) {
+  .ad-filters { width: 100%; } .ad-filters select { flex: 1 1 30%; min-width: 0; }
+  .au-tools .sd-tools input, .au-tools .sd-tools select { flex: 1 1 45%; width: auto !important; min-width: 0; }
+  table.au-table td.au-who, table.au-table td.au-when { display: inline; font-size: 12.5px; }
+  table.au-table td.au-who::before, table.au-table td.au-when::before { content: none; }
+  table.au-table td.au-when::before { content: " · "; }
+}

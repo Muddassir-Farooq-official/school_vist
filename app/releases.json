@@ -1,5 +1,28 @@
 [
   {
+    "version": "6.1.0",
+    "date": "2026-12-26",
+    "title": "The new look on every page",
+    "summary": "The admissions list and the audit log now work like the student list; the merit list reads well on phones.",
+    "changes": [
+      {
+        "kind": "improved",
+        "for": "Office staff",
+        "text": "Admissions: the search, the merit list, settings and New inquiry in one bar; the steps and filters below; each applicant with initials, class and session, mobile and a coloured step. Tap a row to open it."
+      },
+      {
+        "kind": "improved",
+        "for": "School admins",
+        "text": "Audit log: search by who, filter by what and the days, one line for each event; on a phone each event is a short card."
+      },
+      {
+        "kind": "improved",
+        "for": "Office staff",
+        "text": "Class 11 merit list on a phone: each candidate's card starts with their name."
+      }
+    ]
+  },
+  {
     "version": "6.0.1",
     "date": "2026-12-26",
     "title": "The phone menu opens again; a fuller demo",
