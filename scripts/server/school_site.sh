@@ -89,7 +89,9 @@ need_root() { [ "$(id -u)" = 0 ] || die "Run this as root (sudo -i first)."; }
 site_ok()   { grep -Eq '^[a-z][a-z0-9]{1,19}$' <<<"$1" && [ -f "$SITES_DIR/$1/.ready" ]; }
 is_demo()   { [ "$(val DEMO "$SITES_DIR/$1/compose.env")" = 1 ]; }
 all_sites() { local d; for d in "$SITES_DIR"/*/; do d="${d%/}"; [ -f "$d/.ready" ] && basename "$d"; done; }
-rclone_c()  { docker run --rm -i -v "$RCLONE_DIR:/config/rclone" ${SV_RCLONE_MOUNT:+-v "$SV_RCLONE_MOUNT:$SV_RCLONE_MOUNT"} rclone/rclone:1.68 "$@"; }
+# rclone_c never reads what is typed (that is for the WROTE answer); obscure_c reads only the password piped to it
+rclone_c()  { docker run --rm -v "$RCLONE_DIR:/config/rclone" ${SV_RCLONE_MOUNT:+-v "$SV_RCLONE_MOUNT:$SV_RCLONE_MOUNT"} rclone/rclone:1.68 "$@" < /dev/null; }
+obscure_c() { docker run --rm -i rclone/rclone:1.68 obscure -; }
 site_psql() { docker compose -p "school-$1" -f "$CODE_DIR/deploy/school-compose.yml" --env-file "$SITES_DIR/$1/compose.env" exec -T db psql -U school -d school -v ON_ERROR_STOP=1 -qtA; }
 set_env()   { local f="$SITES_DIR/$1/.env"; sed -i "/^$2=/d" "$f" && echo "$2=$3" >> "$f" && chmod 600 "$f"; }
 
@@ -104,7 +106,7 @@ if [ "${1:-}" = backups-setup ]; then
   else
     say "An encrypted backup folder for $NAME: $BASE/school-$NAME"
     p1="$(rnd 32)"; p2="$(rnd 32)"
-    o1="$(printf '%s' "$p1" | rclone_c obscure -)"; o2="$(printf '%s' "$p2" | rclone_c obscure -)"
+    o1="$(printf '%s' "$p1" | obscure_c)"; o2="$(printf '%s' "$p2" | obscure_c)"
     [ -n "$o1" ] && [ -n "$o2" ] || die "Could not prepare the encryption. Nothing was changed."
     touch "$RCLONE_DIR/rclone.conf"; chmod 600 "$RCLONE_DIR/rclone.conf"
     cp -p "$RCLONE_DIR/rclone.conf" "$RCLONE_DIR/rclone.conf.before-school-$NAME-$(date +%Y%m%d-%H%M%S)"

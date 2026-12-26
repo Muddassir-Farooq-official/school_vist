@@ -282,11 +282,13 @@ jobs:
 
           sudo sed -i 's/^DEMO=0$/DEMO=1/' /tmp/school-sites/rehearsal/compose.env
           if run backups-setup rehearsal > /tmp/out 2>&1; then echo "it backed up a demo"; exit 1; fi
-          grep -q "demo sites are not backed up" /tmp/out && echo "demo refused, as it must"
+          grep -q "demo sites are not backed up" /tmp/out; echo "demo refused, as it must"
           sudo sed -i 's/^DEMO=1$/DEMO=0/' /tmp/school-sites/rehearsal/compose.env
 
           printf 'WROTE\n' | run backups-setup rehearsal | tee /tmp/setup | grep -v "backup password"
-          grep -q "Backup OK (rehearsal)" /tmp/setup && grep -q "Restore test OK (rehearsal)" /tmp/setup
+          grep -q "Backup OK (rehearsal)" /tmp/setup
+          grep -q "Restore test OK (rehearsal)" /tmp/setup
+          test -n "$(sudo find /tmp/bkstore/school-rehearsal -type f)"
           test "$(grep -c 'backup password [12]:' /tmp/setup)" = 2
           echo "encrypted on the account (no readable names):"; sudo find /tmp/bkstore/school-rehearsal -type f | head -5
           if sudo find /tmp/bkstore -name '*.dump' | grep -q .; then echo "names are not encrypted"; exit 1; fi

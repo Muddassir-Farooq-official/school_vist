@@ -44,7 +44,7 @@ psql_run() { compose exec -T db psql -U school -d school -v ON_ERROR_STOP=1 -qtA
 # stand-in for Backblaze, a plain folder).
 rclone() {
   local extra=(); [ -n "${SV_RCLONE_MOUNT:-}" ] && extra=(-v "$SV_RCLONE_MOUNT:$SV_RCLONE_MOUNT")
-  docker run --rm -v "$RCLONE_DIR:/config/rclone" -v "$DIR/backups:/backups" -v "$DIR/var/storage:/storage:ro" "${extra[@]}" "$RCLONE_IMAGE" "$@"
+  docker run --rm -v "$RCLONE_DIR:/config/rclone" -v "$DIR/backups:/backups" -v "$DIR/var/storage:/storage:ro" "${extra[@]}" "$RCLONE_IMAGE" "$@" < /dev/null
 }
 
 REMOTE="$(val BACKUP_REMOTE "$DIR/.env")"
@@ -99,7 +99,7 @@ run_backup() {
   check_remote
   rm -f "$LOCAL_DIR"/*.part
   # Written as .part and renamed only once complete and readable, so a half-written copy never counts as the newest.
-  compose exec -T db pg_dump -U school -d school --format=custom --no-owner > "$LOCAL_DIR/$db.part" 2>/dev/null \
+  compose exec -T db pg_dump -U school -d school --format=custom --no-owner < /dev/null > "$LOCAL_DIR/$db.part" 2>/dev/null \
     || { rm -f "$LOCAL_DIR/$db.part"; fail "the database copy could not be made (pg_dump)"; }
   docker run --rm -i "$PG_IMAGE" pg_restore --list < "$LOCAL_DIR/$db.part" >/dev/null 2>&1 \
     || { rm -f "$LOCAL_DIR/$db.part"; fail "the database copy is damaged (pg_restore cannot read it)"; }
