@@ -50,6 +50,8 @@
     fill($("ad-campus"), opts.campuses, opts.campuses.length > 1 ? "Every campus" : null);
     $("ad-settings-link").hidden = !opts.admin;
     $("ad-merit-link").hidden = !opts.classes.some(function (c) { return c.merit; });
+    const want = new URLSearchParams(location.search).get("step");
+    if (want && opts.steps[want]) step = want;
     load();
   })();
 })();

@@ -1,5 +1,48 @@
 [
   {
+    "version": "4.10.0",
+    "date": "2026-12-26",
+    "title": "A home page for everyone",
+    "summary": "Each person now opens on a home page made for their work: school admins get the setup checklist, everyone in the office sees the school's numbers and the admissions waiting, teachers see the tests they mark, and parents see a card for each child.",
+    "changes": [
+      {
+        "kind": "new",
+        "for": "School admins",
+        "text": "Set up your school: the seven steps in order, each ticked when it is done, with Do it (opens the right page) and Show me how. Hide it for 7 days if you like; it goes away once everything is done."
+      },
+      {
+        "kind": "new",
+        "for": "School admins, principal, accounts, campus heads",
+        "text": "The school's numbers in coloured tiles: students, families, sections, admitted this month, applicants waiting and photos missing; each opens the list behind it. Campus heads see their own campus."
+      },
+      {
+        "kind": "new",
+        "for": "School admins, principal, accounts, campus heads",
+        "text": "Admissions waiting: new inquiries, waiting for test marks, ready to admit, offered a Class 11 seat; and students by campus (girls and boys)."
+      },
+      {
+        "kind": "new",
+        "for": "School admins",
+        "text": "Recent activity: the latest changes from the audit log."
+      },
+      {
+        "kind": "new",
+        "for": "Teachers",
+        "text": "The admission tests you mark, with the day, the place and how many are still to mark."
+      },
+      {
+        "kind": "new",
+        "for": "Parents",
+        "text": "A card for each child with the photo, class, section, roll number and admission number. Fees, attendance and results come on the same cards as the school switches them on."
+      },
+      {
+        "kind": "new",
+        "for": "Students",
+        "text": "Your own card (when the school gives students a sign-in)."
+      }
+    ]
+  },
+  {
     "version": "4.9.0",
     "date": "2026-12-26",
     "title": "A new look, the same as vist_lms",
