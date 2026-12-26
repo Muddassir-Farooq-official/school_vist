@@ -261,6 +261,7 @@ async def app_icon(size: int, request: Request):
     else:
         img = Image.new("RGBA", (size, size), (11, 31, 77, 255))
         d = ImageDraw.Draw(img)
+        font: ImageFont.FreeTypeFont | ImageFont.ImageFont
         try:
             font = ImageFont.truetype("DejaVuSans-Bold.ttf", int(size * 0.38))
         except OSError:

@@ -26,8 +26,12 @@
     b.addEventListener("click", function () {
       document.querySelectorAll("[data-tab]").forEach(function (x) { x.setAttribute("aria-selected", x === b ? "true" : "false"); });
       document.querySelectorAll("[data-panel]").forEach(function (p) { p.hidden = p.getAttribute("data-panel") !== b.getAttribute("data-tab"); });
+      if (history.replaceState) history.replaceState(null, "", "#" + b.getAttribute("data-tab"));
     });
   });
+  // /admin/setup#sections (from the home page's checklist) opens that tab
+  const wanted = document.querySelector('[data-tab="' + (location.hash || "").slice(1) + '"]');
+  if (wanted) wanted.click();
 
   function draw() {
     $("su-missing").hidden = !data.missing.length;

@@ -64,6 +64,7 @@
     $("st-status").innerHTML = Object.keys(opts.statuses).map(function (k) { return '<option value="' + k + '">' + esc(opts.statuses[k]) + "</option>"; }).join("");
     const p = new URLSearchParams(location.search);
     if (p.get("q")) $("st-q").value = p.get("q");
+    if (p.get("no_photo")) $("st-nophoto").checked = true;
     sections(); load();
   })();
 })();

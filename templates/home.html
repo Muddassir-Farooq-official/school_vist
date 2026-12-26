@@ -1,10 +1,54 @@
 {% extends "base.html" %}
 {% block title %}Home{% endblock %}
 {% block heading %}Home{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="/static/css/home.css?v={{ version }}" />{% endblock %}
 {% block content %}
-<section class="card">
-  <h2>Assalam-o-Alaikum, {{ user.full_name.split(" ")[0] }}</h2>
-  <p>You are signed in as <strong>{{ role_labels | join(", ") }}</strong>.</p>
-  <p class="hint">More of your school's work will appear here as each part of the system is switched on.</p>
-</section>
+<div class="dash" id="hm" data-roles="{{ user.role_codes|join(',') }}">
+  <section class="dash-hero" aria-labelledby="hm-greet">
+    <div class="dash-hero-text">
+      <h2 id="hm-greet">Welcome</h2>
+      <p><span id="hm-date"></span><span class="dash-chip">{{ role_labels|join(" · ") }}</span><span class="dash-chip" id="hm-session" hidden></span></p>
+    </div>
+    <nav class="dash-actions" aria-label="Quick actions">
+      {% set r = user.role_codes %}
+      {% if "ADMIN" in r or "PRINCIPAL" in r or "CAMPUS_HEAD" in r or "ACCOUNTS" in r %}
+      <a href="/students/new" class="dash-action">{{ nav_icon("plus") }}<span>Admit a student</span></a>
+      <a href="/admissions/new" class="dash-action">{{ nav_icon("file") }}<span>New inquiry</span></a>
+      <a href="/students" class="dash-action">{{ nav_icon("search") }}<span>Find a student</span></a>
+      {% endif %}
+      {% if "TEACHER" in r %}<a href="/admissions/marking" class="dash-action">{{ nav_icon("exams") }}<span>Test marks</span></a>{% endif %}
+      {% if "ADMIN" in r %}<a href="/admin/setup" class="dash-action">{{ nav_icon("programs") }}<span>School setup</span></a>{% endif %}
+    </nav>
+  </section>
+
+  <section class="sh-card og-setup panel" id="hm-setup" hidden></section>
+
+  <section class="kpi-row" id="hm-kpis" aria-label="Key numbers" hidden></section>
+
+  <div class="hm-grid">
+    <section class="panel dash-panel" id="hm-adm" hidden>
+      <div class="dash-panel-head"><h2>{{ nav_icon("file") }} Admissions waiting</h2><a href="/admissions" class="view-all-link">Open admissions {{ nav_icon("arrow-right") }}</a></div>
+      <ul class="hm-list" id="hm-adm-list"></ul>
+    </section>
+    <section class="panel dash-panel" id="hm-campus" hidden>
+      <div class="dash-panel-head"><h2>{{ nav_icon("students") }} Students by campus</h2><a href="/students" class="view-all-link">All students {{ nav_icon("arrow-right") }}</a></div>
+      <div class="table-wrap"><table class="dash-table"><thead><tr><th>Campus</th><th class="num">Students</th><th class="num">Girls</th><th class="num">Boys</th></tr></thead><tbody id="hm-campus-rows"></tbody></table></div>
+    </section>
+    <section class="panel dash-panel" id="hm-teach" hidden>
+      <div class="dash-panel-head"><h2>{{ nav_icon("exams") }} Admission tests you mark</h2><a href="/admissions/marking" class="view-all-link">Enter marks {{ nav_icon("arrow-right") }}</a></div>
+      <ul class="hm-list" id="hm-teach-list"></ul>
+    </section>
+    <section class="panel dash-panel hm-wide" id="hm-kids" hidden>
+      <div class="dash-panel-head"><h2 id="hm-kids-h">{{ nav_icon("students") }} Your children</h2></div>
+      <div class="hm-kids" id="hm-kids-list"></div>
+      <p class="panel-hint">Fees, attendance and results will appear on each card as the school switches them on.</p>
+    </section>
+    <section class="panel dash-panel hm-wide" id="hm-act" hidden>
+      <div class="dash-panel-head"><h2>{{ nav_icon("shield") }} Recent activity</h2><a href="/admin/audit" class="view-all-link">Audit log {{ nav_icon("arrow-right") }}</a></div>
+      <ul class="hm-list" id="hm-act-list"></ul>
+    </section>
+  </div>
+  <p class="dash-empty" id="hm-none" hidden>More of your school's work will appear here as each part of the system is switched on.</p>
+</div>
 {% endblock %}
+{% block scripts %}<script src="/static/js/home.js?v={{ version }}"></script>{% endblock %}
