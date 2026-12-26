@@ -1,5 +1,18 @@
 [
   {
+    "version": "4.8.1",
+    "date": "2026-12-26",
+    "title": "The owner console can set a school admin's password",
+    "summary": "Setting a new password for a school administrator from the owner console was refused ('405: Not allowed here'). It works now.",
+    "changes": [
+      {
+        "kind": "fix",
+        "for": "The owner",
+        "text": "Owner console → the school → Administrator password: setting a new password works (it was refused with 405)."
+      }
+    ]
+  },
+  {
     "version": "4.8.0",
     "date": "2026-12-26",
     "title": "Leaving, struck off and certificates",

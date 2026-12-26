@@ -105,8 +105,8 @@ async def test_admin_list_and_resets(client, console, make_user):
 
     r = await client.post("/internal/console/admin-password", headers=console, json={"username": "EMP-0003", "password": "Brand#New2026"})
     assert r.status_code == 422                                                                 # not an admin
-    r = await client.post("/internal/console/admin-password", headers=console, json={"username": "admin", "password": "Brand#New2026"})
-    assert r.json() == {"ok": True, "username": "ADMIN"}
+    r = await client.put("/internal/console/admin-password", headers=console, json={"username": "admin", "password": "Brand#New2026"})
+    assert r.json() == {"ok": True, "username": "ADMIN"}              # PUT, as the owner console sends it (POST works too)
     assert (await client.post("/api/v1/auth/login", json={"username": "admin", "password": "Start#2026x"})).status_code == 401
     me = await client.post("/api/v1/auth/login", json={"username": "admin", "password": "Brand#New2026"})
     assert me.status_code == 200 and me.json()["must_change_password"] is True

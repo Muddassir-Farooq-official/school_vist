@@ -197,7 +197,7 @@ class PasswordIn(BaseModel):
     reset_two_step: bool = False
 
 
-@internal.post("/admin-password")
+@internal.api_route("/admin-password", methods=["PUT", "POST"])            # the owner console sends PUT (as vist_lms takes it)
 async def admin_password(body: PasswordIn, request: Request, db: AsyncSession = Depends(get_db)) -> dict:
     u = await _admin(db, body.username)
     problem = password_problem(body.password, username=u.username)
