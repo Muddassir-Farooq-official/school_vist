@@ -17,6 +17,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from sqlalchemy import select  # noqa: E402
 
+import app.models  # noqa: E402,F401 - every table, so links between them resolve
+
 from app.audit.service import record  # noqa: E402
 from app.auth.models import Role, User, UserRole  # noqa: E402
 from app.auth.usernames import normalize  # noqa: E402

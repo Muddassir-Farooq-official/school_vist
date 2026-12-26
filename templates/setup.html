@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}School setup{% endblock %}
+{% block heading %}School setup{% endblock %}
+{% block content %}
+<div class="notice" id="su-missing" hidden></div>
+<nav class="tabs" role="tablist" aria-label="Setup steps">
+  <button type="button" role="tab" data-tab="school" aria-selected="true">1. School</button>
+  <button type="button" role="tab" data-tab="campuses">2. Campuses</button>
+  <button type="button" role="tab" data-tab="sessions">3. Sessions</button>
+  <button type="button" role="tab" data-tab="classes">4. Classes</button>
+  <button type="button" role="tab" data-tab="subjects">5. Subjects</button>
+  <button type="button" role="tab" data-tab="sections">6. Sections</button>
+</nav>
+
+<section class="card tab-panel" data-panel="school">
+  <h2>The school</h2>
+  <p class="hint">Printed on letters, vouchers and report cards.</p>
+  <div class="grid2">
+    <div><label for="sc-name">School name</label><input id="sc-name" maxlength="150" /></div>
+    <div><label for="sc-short">Short name</label><input id="sc-short" maxlength="40" placeholder="e.g. AMS" /></div>
+    <div><label for="sc-reg">Registration no.</label><input id="sc-reg" maxlength="80" /></div>
+    <div><label for="sc-board">Board</label><input id="sc-board" maxlength="120" placeholder="e.g. BISE Abbottabad, FBISE, Cambridge" /></div>
+    <div><label for="sc-address">Address</label><input id="sc-address" maxlength="250" /></div>
+    <div><label for="sc-city">City</label><input id="sc-city" maxlength="80" /></div>
+    <div><label for="sc-phone">Phone</label><input id="sc-phone" maxlength="40" /></div>
+    <div><label for="sc-email">Email</label><input id="sc-email" maxlength="120" type="email" /></div>
+    <div><label for="sc-web">Website</label><input id="sc-web" maxlength="120" /></div>
+    <div><label for="sc-principal">Principal's name</label><input id="sc-principal" maxlength="120" /></div>
+  </div>
+  <button type="button" class="btn primary" id="sc-save">Save</button>
+</section>
+
+<section class="card tab-panel" data-panel="campuses" hidden>
+  <h2>Campuses</h2>
+  <p class="hint">Each campus has its own sections, students, staff and fee rates. A school with one building has one campus.</p>
+  <div id="cp-list"></div>
+  <h3>Add a campus</h3>
+  <div class="grid3"><div><label for="cp-name">Name</label><input id="cp-name" maxlength="100" placeholder="e.g. Main Campus" /></div>
+    <div><label for="cp-address">Address</label><input id="cp-address" maxlength="250" /></div>
+    <div><label for="cp-phone">Phone</label><input id="cp-phone" maxlength="40" /></div></div>
+  <button type="button" class="btn primary" id="cp-add">Add campus</button>
+</section>
+
+<section class="card tab-panel" data-panel="sessions" hidden>
+  <h2>Sessions</h2>
+  <p class="hint">A session is one school year, with the dates your school uses. One session is current.</p>
+  <div id="ss-list"></div>
+  <h3>Add a session</h3>
+  <div class="grid3"><div><label for="ss-start">Starts</label><input id="ss-start" type="date" /></div>
+    <div><label for="ss-end">Ends</label><input id="ss-end" type="date" /></div>
+    <div><label for="ss-name">Name <small>(optional)</small></label><input id="ss-name" maxlength="20" placeholder="e.g. 2026-27" /></div></div>
+  <button type="button" class="btn primary" id="ss-add">Add session</button>
+</section>
+
+<section class="card tab-panel" data-panel="classes" hidden>
+  <h2>Classes</h2>
+  <p class="hint">Type your school's own class names, lowest first. At promotion each class moves up to the next; the last class leaves school. Classes 9 to 12 get the usual groups, which you can rename or remove.</p>
+  <div id="cl-list"></div>
+  <h3>Add a class</h3>
+  <div class="grid3"><div><label for="cl-name">Class name</label><input id="cl-name" maxlength="40" placeholder="e.g. Nursery, Class 1, O1" /></div>
+    <div><label for="cl-stage">What kind of class</label><select id="cl-stage"></select></div></div>
+  <button type="button" class="btn primary" id="cl-add">Add class</button>
+</section>
+
+<section class="card tab-panel" data-panel="subjects" hidden>
+  <h2>Subjects</h2>
+  <div class="grid3"><div><label for="sb-class">Class</label><select id="sb-class"></select></div></div>
+  <p class="hint">Total and pass marks are used on report cards. The practical part is included in the total: Physics 100 with 25 practical is 75 theory + 25 practical.</p>
+  <div class="table-wrap"><table class="table stack"><thead><tr><th>Subject</th><th>For</th><th>Total</th><th>Pass</th><th>Practical</th><th></th></tr></thead><tbody id="sb-rows"></tbody></table></div>
+  <button type="button" class="btn" id="sb-addrow">Add a subject</button>
+</section>
+
+<section class="card tab-panel" data-panel="sections" hidden>
+  <h2>Sections</h2>
+  <div class="grid3"><div><label for="sx-session">Session</label><select id="sx-session"></select></div>
+    <div id="sx-copy-box" hidden><label for="sx-copy">Copy sections from</label><div class="row"><select id="sx-copy"></select><button type="button" class="btn" id="sx-copy-btn">Copy</button></div></div></div>
+  <p class="hint">How many sections each class has at each campus: 2 makes sections A and B.</p>
+  <div class="table-wrap"><table class="table" id="sx-table"></table></div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="/static/js/setup.js"></script>{% endblock %}

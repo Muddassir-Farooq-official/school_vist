@@ -6,6 +6,7 @@ from app.auth.models import Role
 # (key, label, path, roles that see it)
 ITEMS: list[tuple[str, str, str, tuple[str, ...]]] = [
     ("home", "Home", "/home", Role.ALL),
+    ("setup", "School setup", "/admin/setup", (Role.ADMIN,)),
     ("audit", "Audit log", "/admin/audit", (Role.ADMIN,)),
     ("password", "Change password", "/account/password", Role.ALL),
     ("two-step", "Two-step sign-in", "/account/two-step", (Role.ADMIN,)),

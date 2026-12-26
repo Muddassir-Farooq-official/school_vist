@@ -72,5 +72,7 @@ class UserRole(IdMixin, Base):
 
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     role: Mapped[str] = mapped_column(String(20), nullable=False)
+    # A campus head (and later a campus's staff) sees only this campus; empty = the whole school.
+    campus_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("campuses.id", ondelete="SET NULL"), nullable=True)
 
     user: Mapped[User] = relationship(back_populates="roles")

@@ -1,5 +1,28 @@
 [
   {
+    "version": "4.2.0",
+    "date": "2026-12-26",
+    "title": "School setup: campuses, sessions, classes, subjects and sections",
+    "summary": "School admins set up the school's shape in six steps: the school's details, its campuses, sessions with the school's own dates, the classes with their own names and promotion order, the subjects with their marks, and the sections of each class at each campus.",
+    "changes": [
+      {
+        "kind": "new",
+        "for": "School admins",
+        "text": "School setup (menu → School setup): the school's details; campuses; sessions with your own start and end dates (one is current, and a new session can copy the last one's sections)."
+      },
+      {
+        "kind": "new",
+        "for": "School admins",
+        "text": "Classes with your own names, lowest first: each moves up to the next at promotion and the last leaves school. Classes 9 to 12 start with the usual groups (Science, Arts, Computer Science; Pre-Medical, Pre-Engineering, ICS, I.Com, FA), which you can rename or remove."
+      },
+      {
+        "kind": "new",
+        "for": "School admins",
+        "text": "Subjects for each class or group with total marks, pass marks and a practical part; sections A, B, C for each class at each campus. Every change is in the audit log."
+      }
+    ]
+  },
+  {
     "version": "4.1.0",
     "date": "2026-12-26",
     "title": "Two-step sign-in for school admins, and the audit log",

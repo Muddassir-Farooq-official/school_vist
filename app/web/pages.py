@@ -79,6 +79,17 @@ async def two_step_page(request: Request, user: User | None = Depends(optional_u
     return _page(request, "two_step.html", user, "two-step", required=user.needs_two_factor)
 
 
+@router.get("/admin/setup")
+async def setup_page(request: Request, user: User | None = Depends(optional_user)):
+    if user is None:
+        return _to_login(request)
+    if _first_step(user):
+        return RedirectResponse(_first_step(user), status_code=303)
+    if Role.ADMIN not in user.role_codes:
+        return _page(request, "not_allowed.html", user)
+    return _page(request, "setup.html", user, "setup")
+
+
 @router.get("/admin/audit")
 async def audit_page(request: Request, user: User | None = Depends(optional_user)):
     if user is None:

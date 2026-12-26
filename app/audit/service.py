@@ -15,6 +15,8 @@ LABELS = {
     "auth.password_changed": "Changed their password", "auth.two_factor_on": "Turned on two-step sign-in",
     "auth.two_factor_failed": "Wrong two-step code", "auth.two_factor_reset": "Two-step sign-in reset",
     "auth.admin_created": "Administrator created", "auth.password_reset": "Password reset",
+    "setup.school": "School details", "setup.campus": "Campuses", "setup.session": "Sessions", "setup.class": "Classes",
+    "setup.group": "Groups", "setup.subject": "Subjects", "setup.sections": "Sections",
 }
 
 
