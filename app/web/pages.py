@@ -128,3 +128,48 @@ async def admit_page(request: Request, user: User | None = Depends(optional_user
 @router.get("/students/{student_id}")
 async def student_page(student_id: uuid.UUID, request: Request, user: User | None = Depends(optional_user)):
     return await _staff_page(request, user, "student_form.html", "students", student_id=str(student_id))
+
+
+async def _roles_page(request: Request, user: User | None, roles: tuple[str, ...], template: str, active: str, **extra):
+    if user is None:
+        return _to_login(request)
+    if _first_step(user):
+        return RedirectResponse(_first_step(user), status_code=303)
+    if not set(user.role_codes) & set(roles):
+        return _page(request, "not_allowed.html", user)
+    return _page(request, template, user, active, **extra)
+
+
+@router.get("/admissions")
+async def admissions_page(request: Request, user: User | None = Depends(optional_user)):
+    return await _staff_page(request, user, "admissions.html", "admissions")
+
+
+@router.get("/admissions/new")
+async def applicant_new_page(request: Request, user: User | None = Depends(optional_user)):
+    return await _staff_page(request, user, "applicant.html", "admissions", applicant_id="")
+
+
+@router.get("/admissions/merit")
+async def merit_page(request: Request, user: User | None = Depends(optional_user)):
+    return await _staff_page(request, user, "merit.html", "admissions")
+
+
+@router.get("/admissions/settings")
+async def admission_settings_page(request: Request, user: User | None = Depends(optional_user)):
+    return await _roles_page(request, user, (Role.ADMIN,), "admission_settings.html", "admissions")
+
+
+@router.get("/admissions/marking")
+async def marking_page(request: Request, user: User | None = Depends(optional_user)):
+    return await _roles_page(request, user, (Role.ADMIN, Role.PRINCIPAL, Role.CAMPUS_HEAD, Role.TEACHER), "marking.html", "marking")
+
+
+@router.get("/admissions/{applicant_id}/slip")
+async def slip_page(applicant_id: uuid.UUID, request: Request, user: User | None = Depends(optional_user)):
+    return await _staff_page(request, user, "slip.html", "admissions", applicant_id=str(applicant_id))
+
+
+@router.get("/admissions/{applicant_id}")
+async def applicant_page(applicant_id: uuid.UUID, request: Request, user: User | None = Depends(optional_user)):
+    return await _staff_page(request, user, "applicant.html", "admissions", applicant_id=str(applicant_id))

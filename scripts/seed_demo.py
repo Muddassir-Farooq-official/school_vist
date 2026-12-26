@@ -179,6 +179,53 @@ async def seed_students(s) -> str:
     return f"{n} students in {len(families)} families"
 
 
+# ------------------------------------------------------------------ sample admissions (Phase 1b)
+async def seed_admissions(s) -> str:
+    from decimal import Decimal
+
+    from sqlalchemy import func, text
+
+    from app.admissions.models import AdmissionClass, Applicant, Examiner, Seats, Step
+
+    if (await s.execute(select(func.count()).select_from(Applicant))).scalar_one():
+        return "applicants were already there"
+    cur = (await s.execute(select(Session).where(Session.is_current))).scalar_one_or_none()
+    fy = (await s.execute(select(SchoolClass).where(SchoolClass.stage == "HSSC1").order_by(SchoolClass.position).limit(1))).scalar_one_or_none()
+    c1 = (await s.execute(select(SchoolClass).where(SchoolClass.name == "Class 1"))).scalar_one_or_none()
+    main = (await s.execute(select(Campus).order_by(Campus.position).limit(1))).scalar_one_or_none()
+    if cur is None or fy is None or main is None:
+        return "no current session, Class 11 or campus"
+    pm = (await s.execute(select(ClassGroup).where(ClassGroup.class_id == fy.id, ClassGroup.name == "Pre-Medical"))).scalar_one_or_none()
+    nadia = (await s.execute(select(User).where(User.username == "EMP-0003"))).scalar_one_or_none()
+    a_fy = AdmissionClass(session_id=cur.id, class_id=fy.id, test_total=100, interview_total=20, test_when="Saturday 9:00 AM", test_place="Main hall")
+    s.add(a_fy)
+    if c1 is not None:
+        s.add(AdmissionClass(session_id=cur.id, class_id=c1.id, test_total=50, test_when="Monday 10:00 AM", test_place="Room 4"))
+    await s.flush()
+    if nadia is not None:
+        s.add(Examiner(admission_class_id=a_fy.id, user_id=nadia.id))
+    if pm is not None:
+        s.add(Seats(session_id=cur.id, campus_id=main.id, group_id=pm.id, seats=4))
+    year = cur.starts_on.year
+    people = [("Ahmed Raza", 1010, 82, 17), ("Hira Naveed", 985, 88, 16), ("Usman Tariq", 940, 79, 18), ("Fatima Asif", 1045, 74, 15),
+              ("Bilal Haider", 900, 91, 14), ("Sana Javed", 870, 66, 13), ("Zain Abbas", 960, None, None), ("Areeba Khan", 1000, 25, 15)]
+    for n, (name, matric, test, interview) in enumerate(people, 1):
+        girl = name.split()[0] in ("Hira", "Fatima", "Sana", "Areeba")
+        step = Step.TESTED if test is not None else Step.FORM
+        s.add(Applicant(application_no=f"APP-{year}-{n:04d}", session_id=cur.id, class_id=fy.id, group_id=pm.id if pm else None, campus_id=main.id,
+                        step=step, full_name=name, gender="F" if girl else "M", date_of_birth=date(year - 16, 1 + n % 12, 3 + n),
+                        b_form=f"13101-{3000000 + n:07d}-{n % 10}", photo=_sample_photo(200 + n, girl), guardian_cnic=f"13101-{4000000 + n:07d}-{n % 10}",
+                        father_name=FATHERS[n % len(FATHERS)], mobile=f"0312{4440000 + n:07d}", previous_school="Govt. High School No. 1",
+                        previous_class="Class 10", matric_obtained=matric, matric_total=1100,
+                        test_marks=Decimal(test) if test is not None else None, interview_marks=Decimal(interview) if interview is not None else None,
+                        how_heard="Facebook" if n % 2 else "A relative"))
+    s.add(Applicant(application_no=f"APP-{year}-{len(people) + 1:04d}", session_id=cur.id, class_id=(c1 or fy).id, campus_id=main.id, step=Step.INQUIRY,
+                    full_name="Musa Kamran", mobile="03124449999", father_name="Kamran Shah", notes="Asked about the fee; will bring the B-Form."))
+    await s.execute(text("INSERT INTO application_counters (year, last) VALUES (:y, :n) ON CONFLICT (year) DO UPDATE SET last = :n"),
+                    {"y": year, "n": len(people) + 1})
+    return f"{len(people) + 1} applicants"
+
+
 async def main() -> int:
     if not settings.demo_site and settings.app_env == "production":
         raise SystemExit("Not a demo site (DEMO_SITE is not true): no sample data added.")
@@ -195,10 +242,13 @@ async def main() -> int:
         school = await seed_school(s)
         await s.flush()
         kids = await seed_students(s)
+        await s.flush()
+        apps = await seed_admissions(s)
         await s.commit()
     print(f"Sample data ready: {made} people.")
     print(f"Sample school: {school}.")
     print(f"Sample students: {kids}.")
+    print(f"Sample admissions: {apps}.")
     print(f"Sample logins (password {PW} for all; the administrator keeps their own password):")
     for username, name, roles in PEOPLE:
         print(f"    {username:<14} {name} ({', '.join(Role.LABELS[r] for r in roles)})")

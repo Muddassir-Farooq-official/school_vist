@@ -17,6 +17,10 @@ LABELS = {
     "auth.admin_created": "Administrator created", "auth.password_reset": "Password reset",
     "setup.school": "School details", "setup.campus": "Campuses", "setup.session": "Sessions", "setup.class": "Classes",
     "setup.group": "Groups", "setup.subject": "Subjects", "setup.sections": "Sections", "console.licence": "Licence", "console.job": "Backup request",
+    "students.admit": "Admission", "students.change": "Student record", "students.sign_in": "Sign-in given", "students.renumber": "Roll numbers",
+    "admissions.inquiry": "Inquiry", "admissions.change": "Application", "admissions.form": "Form complete", "admissions.marks": "Test marks",
+    "admissions.admit": "Admitted from application", "admissions.close": "Application closed", "admissions.reopen": "Application reopened",
+    "admissions.settings": "Admission settings", "admissions.seats": "Class 11 seats",
 }
 
 

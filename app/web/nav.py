@@ -7,7 +7,8 @@ from app.auth.models import Role
 ITEMS: list[tuple[str, str, str, tuple[str, ...]]] = [
     ("home", "Home", "/home", Role.ALL),
     ("students", "Students", "/students", (Role.ADMIN, Role.PRINCIPAL, Role.CAMPUS_HEAD, Role.ACCOUNTS)),
-    ("admit", "Admit a student", "/students/new", (Role.ADMIN, Role.PRINCIPAL, Role.CAMPUS_HEAD, Role.ACCOUNTS)),
+    ("admissions", "Admissions", "/admissions", (Role.ADMIN, Role.PRINCIPAL, Role.CAMPUS_HEAD, Role.ACCOUNTS)),
+    ("marking", "Test marks", "/admissions/marking", (Role.ADMIN, Role.PRINCIPAL, Role.CAMPUS_HEAD, Role.TEACHER)),
     ("setup", "School setup", "/admin/setup", (Role.ADMIN,)),
     ("audit", "Audit log", "/admin/audit", (Role.ADMIN,)),
     ("password", "Change password", "/account/password", Role.ALL),
