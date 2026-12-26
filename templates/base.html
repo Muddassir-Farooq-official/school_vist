@@ -70,6 +70,7 @@
         {% block subtitle %}{% endblock %}
       </div>
       <div class="content-topbar-right">
+        <a class="bell" href="/messages" aria-label="Messages">{{ nav_icon("megaphone") }}<span class="bell-count" id="bell-count" hidden></span></a>
         <details class="user-menu">
           <summary class="user-chip" aria-label="Your account">
             <span class="user-avatar" aria-hidden="true">{{ user_initials }}</span>

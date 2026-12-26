@@ -196,6 +196,20 @@ async def challans_print_page(request: Request, user: User | None = Depends(opti
 ATT = (Role.ADMIN, Role.PRINCIPAL, Role.CAMPUS_HEAD, Role.TEACHER)
 
 
+@router.get("/sw.js", include_in_schema=False)
+async def service_worker():
+    from pathlib import Path
+
+    from fastapi.responses import Response
+    body = (Path(__file__).resolve().parents[2] / "static" / "js" / "sw.js").read_bytes()
+    return Response(body, media_type="application/javascript", headers={"Service-Worker-Allowed": "/", "Cache-Control": "no-cache"})
+
+
+@router.get("/messages")
+async def messages_page(request: Request, user: User | None = Depends(optional_user)):
+    return await _roles_page(request, user, Role.ALL, "messages.html", "messages")
+
+
 @router.get("/attendance")
 async def roll_call_page(request: Request, user: User | None = Depends(optional_user)):
     return await _roles_page(request, user, ATT, "roll_call.html", "roll-call")

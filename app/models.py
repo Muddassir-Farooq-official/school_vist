@@ -8,3 +8,4 @@ from app.admissions.models import AdmissionClass, Applicant, AppCounter, Examine
 from app.school.models import Campus, ClassGroup, School, SchoolClass, Section, Session, Subject  # noqa: F401
 from app.fees.models import Challan, ChallanCounter, ChallanLine, FeeAmount, FeeHead, FeeSettings, Payment, ReceiptCounter, StudentFee  # noqa: F401
 from app.attendance.models import Attendance, Holiday, RollCall  # noqa: F401
+from app.messages.models import Notice, NoticeRead, PushDevice, PushKey  # noqa: F401

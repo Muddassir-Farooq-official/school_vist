@@ -265,12 +265,8 @@ async def save_section(section_id: uuid.UUID, body: MarksIn, request: Request, d
                  summary=f"Roll call {cls.name if cls else ''} {sec.letter} on {body.on.strftime('%d/%m/%Y')}" + ("" if first else " (changed)") + ": "
                  + ", ".join(f"{Mark.LABELS[m].lower()} {n}" for m, n in counts.items() if n))
     if newly_absent and body.on == school_today():
-        try:                                   # the parents are told (Messages, 7.1)
-            from app.messages.service import absence_notices
-        except ImportError:
-            absence_notices = None
-        if absence_notices is not None:
-            await absence_notices(db, newly_absent, body.on)
+        from app.messages.service import absence_notices     # the parents are told, in the portal and by push
+        await absence_notices(db, newly_absent, body.on)
     return {"ok": True, "counts": counts, "students": len(kids)}
 
 
