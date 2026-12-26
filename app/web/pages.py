@@ -120,6 +120,11 @@ async def students_page(request: Request, user: User | None = Depends(optional_u
     return await _staff_page(request, user, "students.html", "students")
 
 
+@router.get("/students/upload")
+async def upload_page(request: Request, user: User | None = Depends(optional_user)):
+    return await _staff_page(request, user, "students_upload.html", "students")
+
+
 @router.get("/students/new")
 async def admit_page(request: Request, user: User | None = Depends(optional_user)):
     return await _staff_page(request, user, "student_form.html", "admit", student_id="")

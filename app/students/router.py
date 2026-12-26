@@ -142,14 +142,14 @@ class AdmitIn(BaseModel):
     over_capacity: bool = False          # the staff member saw "this section is full" and admits anyway
 
 
-def _check_student(s: StudentIn, *, first_class: bool) -> dict:
+def _check_student(s: StudentIn, *, first_class: bool, photo_needed: bool = True) -> dict:
     v = {k: sv.clean(x) if isinstance(x, str) else x for k, x in s.model_dump().items()}
     v["b_form"] = sv.id_number(s.b_form, "B-Form number")
     if v["blood_group"] and v["blood_group"] not in BLOOD_GROUPS:
         raise ValidationFailed("Choose the blood group from the list, or leave it empty.")
     if not (date(1980, 1, 1) <= s.date_of_birth <= today()):
         raise ValidationFailed("The date of birth does not look right.")
-    if not v["photo"] or sv.photo_path(v["photo"]) is None:
+    if (photo_needed or v["photo"]) and (not v["photo"] or sv.photo_path(v["photo"]) is None):
         raise ValidationFailed("Add the student's photo.")
     if not first_class and not v["previous_school"]:
         raise ValidationFailed("Write the previous school (it is needed for every class except the first).")
@@ -275,7 +275,7 @@ async def admit_checked(db: AsyncSession, user: User, request: Request, sec: Sec
 # ------------------------------------------------------------------ find
 @router.get("", summary="Students, newest first: search by name, admission no., B-Form, father's CNIC or mobile")
 async def list_students(q: str = "", campus_id: uuid.UUID | None = None, class_id: uuid.UUID | None = None, section_id: uuid.UUID | None = None,
-                        status: str = Status.ACTIVE, page: int = 1, size: int = 50, db: AsyncSession = Depends(get_db), user: User = Depends(staff)) -> dict:
+                        status: str = Status.ACTIVE, no_photo: bool = False, page: int = 1, size: int = 50, db: AsyncSession = Depends(get_db), user: User = Depends(staff)) -> dict:
     size = max(1, min(size, 200))
     query = (select(Student, Family, Section, SchoolClass, ClassGroup, Campus).join(Family, Family.id == Student.family_id)
              .join(Campus, Campus.id == Student.campus_id).outerjoin(Section, Section.id == Student.section_id)
@@ -285,6 +285,8 @@ async def list_students(q: str = "", campus_id: uuid.UUID | None = None, class_i
         query = query.where(Student.campus_id.in_(scope or {uuid.UUID(int=0)}))
     if status in Status.ALL:
         query = query.where(Student.status == status)
+    if no_photo:
+        query = query.where(Student.photo == "")
     if campus_id:
         query = query.where(Student.campus_id == campus_id)
     if class_id:
@@ -301,7 +303,8 @@ async def list_students(q: str = "", campus_id: uuid.UUID | None = None, class_i
                       Family.mobile.contains(digits[-10:])]
         query = query.where(or_(*conds))
     total = (await db.execute(select(func.count()).select_from(query.subquery()))).scalar_one()
-    order = [SchoolClass.position, ClassGroup.position, Section.letter, Student.roll_no] if section_id or class_id else [Student.admission_year.desc(), Student.admission_serial.desc()]
+    order = [SchoolClass.position, ClassGroup.position, Section.letter, Student.roll_no] if section_id or class_id \
+        else [Student.created_at.desc(), Student.admission_serial.desc().nulls_last(), Student.admission_no.desc()]
     rows = (await db.execute(query.order_by(*order).offset((max(page, 1) - 1) * size).limit(size))).all()
     return {"total": total, "page": page, "size": size,
             "items": [{"id": str(s.id), "admission_no": s.admission_no, "full_name": s.full_name, "gender": s.gender, "father_name": f.father_name,
@@ -354,7 +357,8 @@ async def change(student_id: uuid.UUID, body: ChangeIn, request: Request, db: As
     sec, _, cls = await _section(db, user, body.section_id)
     if not body.student.photo:
         body.student.photo = s.photo
-    v = _check_student(body.student, first_class=True)        # the previous school was asked for at admission; a change may leave it
+    # the previous school and photo were asked for at admission (an uploaded student may still be without a photo)
+    v = _check_student(body.student, first_class=True, photo_needed=bool(s.photo))
     fv = _check_family(body.family)
     await _b_form_free(db, v["b_form"], exclude=s.id)
     changes: list[str] = []
@@ -432,7 +436,7 @@ class RenumberIn(BaseModel):
 @router.post("/sections/{section_id}/renumber", summary="Give a section's roll numbers again from 1, by name or by admission")
 async def renumber(section_id: uuid.UUID, body: RenumberIn, request: Request, db: AsyncSession = Depends(get_db), user: User = Depends(staff)) -> dict:
     sec, _, cls = await _section(db, user, section_id)
-    order = [Student.full_name, Student.admission_no] if body.order == "name" else [Student.admission_year, Student.admission_serial]
+    order = [Student.full_name, Student.admission_no] if body.order == "name" else [Student.admitted_on, Student.admission_year, Student.admission_serial, Student.admission_no]
     kids = (await db.execute(select(Student).where(Student.section_id == sec.id, Student.status == Status.ACTIVE).order_by(*order))).scalars().all()
     for k in kids:                                  # out of the way first: (section, roll) is unique
         k.roll_no = None

@@ -22,6 +22,7 @@
   async function load() {
     const p = new URLSearchParams({ q: $("st-q").value.trim(), status: $("st-status").value, page: String(page), size: String(SIZE) });
     ["campus", "class", "section"].forEach(function (k) { if ($("st-" + k).value) p.set(k + "_id", $("st-" + k).value); });
+    if ($("st-nophoto").checked) p.set("no_photo", "true");
     const r = await S.api("/api/v1/students?" + p.toString());
     if (!r.ok) { S.toast(S.message(r.body, "Could not load the students.")); return; }
     const b = r.body;
@@ -42,6 +43,7 @@
   ["st-campus", "st-class"].forEach(function (id) { $(id).addEventListener("change", function () { sections(); again(); }); });
   $("st-section").addEventListener("change", function () { $("st-section-tools").hidden = !$("st-section").value; again(); });
   $("st-status").addEventListener("change", again);
+  $("st-nophoto").addEventListener("change", again);
   $("st-prev").addEventListener("click", function () { page -= 1; load(); });
   $("st-next").addEventListener("click", function () { page += 1; load(); });
   document.querySelectorAll("[data-renumber]").forEach(function (b) {

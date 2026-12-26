@@ -6,11 +6,11 @@ import uuid
 import pytest
 
 from tests.conftest import sign_in
-from tests.test_students import admit_body, jpeg, photo, school  # noqa: F401 - fixtures and helpers shared with the students tests
+from tests.school_fixtures import admit_body, photo
 
 
 @pytest.fixture
-async def college(client, school):  # noqa: F811
+async def college(client, school):
     """The school, plus First Year (Class 11, merit list) with its groups and a Pre-Medical section at Main."""
     r = await client.post("/api/v1/setup/classes", json={"name": "First Year", "stage": "HSSC1"})
     assert r.status_code == 201, r.text
