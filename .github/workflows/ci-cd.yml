@@ -243,6 +243,21 @@ jobs:
           ls -d /tmp/school-sites/rehearsal/pgdata-v3-* /tmp/school-sites/rehearsal/var/storage-v3-*
           ls /tmp/school-sites/rehearsal/backups/before-v4-*.sql.gz
           curl -fsS -o /dev/null -H "Host: rehearsal.school.test" -H 'Content-Type: application/json' -d '{"username":"2026-001","password":"Demo@12345"}' http://127.0.0.1/api/v1/auth/login
+      - name: The owner console's link and the sample-school command
+        env:
+          SV_SITES_DIR: /tmp/school-sites
+        run: |
+          set -e
+          bash scripts/server/school_site.sh seed-sample rehearsal | tee /tmp/seed
+          grep -q "Sample school: the school was already set up" /tmp/seed
+          if bash scripts/server/school_site.sh console-link rehearsal < /dev/null > /tmp/out 2>&1; then echo "it restarted without asking"; exit 1; fi
+          grep -q "Nothing was changed" /tmp/out
+          bash scripts/server/school_site.sh console-link rehearsal --yes < /dev/null | tee /tmp/link | grep -v "Key:"
+          grep -q "the school answers with this key" /tmp/link
+          key="$(grep 'Key:' /tmp/link | awk '{print $2}')"; port="$(grep '^SV_PORT=' /tmp/school-sites/rehearsal/compose.env | cut -d= -f2)"
+          curl -fsS -H "X-Console-Token: $key" "http://127.0.0.1:$port/internal/console/status" | python3 -c "import json,sys; d=json.load(sys.stdin); print(d['version'], d['counts'], d['setup']['done'], '/', d['setup']['total']); assert d['setup']['done'] == 6"
+          test "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$port/internal/console/status")" = 404
+          bash scripts/server/school_site.sh console-link rehearsal < /dev/null | grep -q "the school answers with this key"   # second time: no restart, same key
       - name: A site that is not a demo is never rebuilt
         env:
           SV_SITES_DIR: /tmp/school-sites
@@ -251,6 +266,8 @@ jobs:
           sed -i 's/^DEMO=1$/DEMO=0/' /tmp/school-sites/rehearsal/compose.env
           if bash scripts/server/school_site.sh deploy rehearsal rehearsal.school.test "Rehearsal School" > /tmp/out 2>&1; then echo "it rebuilt a real site"; exit 1; fi
           grep -q "is not a demo site" /tmp/out && grep -q "Nothing was changed" /tmp/out && echo "refused, as it must"
+          if bash scripts/server/school_site.sh seed-sample rehearsal > /tmp/out 2>&1; then echo "it put sample data on a real site"; exit 1; fi
+          grep -q "sample data goes only on demo sites" /tmp/out && echo "sample data refused, as it must"
           echo "sample student still signs in after the update"
       - name: Logs if it failed
         if: failure()

@@ -32,6 +32,7 @@ class Settings(BaseSettings):
     login_per_minute: int = Field(default=10, alias="rate_limit_login_per_minute")
     login_per_username_per_hour: int = Field(default=20, alias="rate_limit_login_per_username_per_hour")
     two_factor_for_admins: bool = True                 # school admins must use an authenticator app
+    console_token: str = ""                            # the owner console's key for this school (school_site.sh console-link)
 
     storage_local_path: str = "var/storage"
 

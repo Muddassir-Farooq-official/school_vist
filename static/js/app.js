@@ -29,6 +29,10 @@
     toggle.addEventListener("click", function () { const open = side.classList.toggle("open"); toggle.setAttribute("aria-expanded", open ? "true" : "false"); });
     document.addEventListener("click", function (e) { if (side.classList.contains("open") && !side.contains(e.target) && e.target !== toggle) { side.classList.remove("open"); toggle.setAttribute("aria-expanded", "false"); } });
   }
+  const bar = document.getElementById("licence-bar");
+  if (bar) api("/api/v1/licence/banner").then(function (r) {
+    if (r.ok && r.body && r.body.banner) { bar.textContent = r.body.banner.text; bar.className = "licence-bar " + r.body.banner.tone; bar.hidden = false; }
+  });
   const out = document.getElementById("sign-out");
   if (out) out.addEventListener("click", async function () { await api("/api/v1/auth/logout", { method: "POST" }); location.href = "/login"; });
 })();
