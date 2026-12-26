@@ -39,7 +39,7 @@ async def _staff(db: AsyncSession, *, active_on: date | None = None, include_lef
     """Everyone who holds a staff role, with their record (a person added before records existed may have none)."""
     q = (select(User, StaffProfile).outerjoin(StaffProfile, StaffProfile.user_id == User.id)
          .where(or_(User.id.in_(select(UserRole.user_id).where(UserRole.role.in_(STAFF_ROLES))), StaffProfile.user_id.is_not(None))).order_by(User.full_name))
-    rows = [(u, p) for u, p in (await db.execute(q)).all()]
+    rows: list[tuple[User, StaffProfile | None]] = [(u, p) for u, p in (await db.execute(q)).all()]
     if active_on is not None:
         rows = [(u, p) for u, p in rows if u.is_active and (p is None or ((p.joined_on is None or p.joined_on <= active_on) and (p.left_on is None or p.left_on >= active_on)))]
     elif not include_left:
@@ -399,8 +399,8 @@ async def staff_register(month: str, db: AsyncSession = Depends(get_db), user: U
               (p is None or ((p.joined_on is None or p.joined_on <= end) and (p.left_on is None or p.left_on >= start)))]
     people = [(u, p) for u, p in people if u.is_active or (p and p.left_on)]
     marks: dict = {}
-    for d in (await db.execute(select(StaffDay).where(StaffDay.on >= start, StaffDay.on <= end))).scalars():
-        marks[(d.user_id, d.on)] = d.mark
+    for sd in (await db.execute(select(StaffDay).where(StaffDay.on >= start, StaffDay.on <= end))).scalars():
+        marks[(sd.user_id, sd.on)] = sd.mark
     taken = set((await db.execute(select(StaffRegister.on).where(StaffRegister.on >= start, StaffRegister.on <= end))).scalars())
     c = await counts(db, [u.id for u, _ in people], start, end)
     out = []
