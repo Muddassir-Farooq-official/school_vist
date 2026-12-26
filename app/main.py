@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 
+from app.audit.router import router as audit_router
 from app.auth.router import router as auth_router
 from app.core import errors, ratelimit
 from app.core.config import settings
@@ -61,5 +62,6 @@ async def ready():
 
 
 app.include_router(auth_router)
+app.include_router(audit_router)
 app.include_router(pages_router)
 app.mount("/static", StaticFiles(directory=str(ROOT / "static")), name="static")

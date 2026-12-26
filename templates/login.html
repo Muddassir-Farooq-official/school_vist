@@ -15,6 +15,15 @@
     <button type="submit" class="btn primary wide" id="login-btn">Sign in</button>
     <p class="hint">Forgot your password? Ask the school office to reset it.</p>
   </form>
+  <form id="code-form" class="card" novalidate hidden>
+    <h2>Two-step sign-in</h2>
+    <p>Open your authenticator app and type the 6-digit code for {{ school_name }}.</p>
+    <label for="code">Code</label>
+    <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" pattern="[0-9 ]*" required />
+    <p class="error" id="code-error" role="alert" hidden></p>
+    <button type="submit" class="btn primary wide" id="code-btn">Continue</button>
+    <p class="hint">Lost the phone with the app? Ask the school's system owner to reset your two-step sign-in.</p>
+  </form>
 </main>
 {% endblock %}
 {% block scripts %}<script src="/static/js/login.js"></script>{% endblock %}

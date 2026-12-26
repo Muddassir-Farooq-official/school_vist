@@ -13,6 +13,7 @@ from app.core.config import settings
 
 _ph = PasswordHasher()
 COOKIE = "school_session"
+PENDING_COOKIE = "school_two_step"                     # between the password and the authenticator code (5 minutes)
 
 
 def hash_password(plain: str) -> str:
@@ -30,10 +31,16 @@ def needs_rehash(hashed: str) -> bool:
     return _ph.check_needs_rehash(hashed)
 
 
-def make_token(user_id: uuid.UUID, version: int) -> str:
+def make_token(user_id: uuid.UUID, version: int, *, two_step: bool = False) -> str:
     now = datetime.now(timezone.utc)
-    return jwt.encode({"sub": str(user_id), "ver": version, "iat": now, "exp": now + timedelta(hours=settings.session_hours),
-                       "jti": secrets.token_hex(8)}, settings.jwt_secret, algorithm="HS256")
+    return jwt.encode({"sub": str(user_id), "ver": version, "mfa": two_step, "kind": "session", "iat": now,
+                       "exp": now + timedelta(hours=settings.session_hours), "jti": secrets.token_hex(8)}, settings.jwt_secret, algorithm="HS256")
+
+
+def make_pending_token(user_id: uuid.UUID, version: int) -> str:
+    now = datetime.now(timezone.utc)
+    return jwt.encode({"sub": str(user_id), "ver": version, "kind": "two_step", "iat": now, "exp": now + timedelta(minutes=5)},
+                      settings.jwt_secret, algorithm="HS256")
 
 
 def read_token(token: str) -> dict | None:

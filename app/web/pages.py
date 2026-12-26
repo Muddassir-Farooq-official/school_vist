@@ -35,7 +35,16 @@ def _to_login(request: Request) -> RedirectResponse:
 async def root(user: User | None = Depends(optional_user)):
     if user is None:
         return RedirectResponse("/login", status_code=303)
-    return RedirectResponse("/account/password" if user.must_change_password else "/home", status_code=303)
+    return RedirectResponse(_first_step(user) or "/home", status_code=303)
+
+
+def _first_step(user: User) -> str | None:
+    """Where a person must go before anything else: their own password, then (school admins) two-step sign-in."""
+    if user.must_change_password:
+        return "/account/password"
+    if user.needs_two_factor and not user.two_factor_on:
+        return "/account/two-step"
+    return None
 
 
 @router.get("/login")
@@ -49,8 +58,8 @@ async def login_page(request: Request, user: User | None = Depends(optional_user
 async def home(request: Request, user: User | None = Depends(optional_user)):
     if user is None:
         return _to_login(request)
-    if user.must_change_password:
-        return RedirectResponse("/account/password", status_code=303)
+    if _first_step(user):
+        return RedirectResponse(_first_step(user), status_code=303)
     return _page(request, "home.html", user, "home")
 
 
@@ -59,3 +68,23 @@ async def password_page(request: Request, user: User | None = Depends(optional_u
     if user is None:
         return _to_login(request)
     return _page(request, "password.html", user, "password", first_time=user.must_change_password)
+
+
+@router.get("/account/two-step")
+async def two_step_page(request: Request, user: User | None = Depends(optional_user)):
+    if user is None:
+        return _to_login(request)
+    if user.must_change_password:
+        return RedirectResponse("/account/password", status_code=303)
+    return _page(request, "two_step.html", user, "two-step", required=user.needs_two_factor)
+
+
+@router.get("/admin/audit")
+async def audit_page(request: Request, user: User | None = Depends(optional_user)):
+    if user is None:
+        return _to_login(request)
+    if _first_step(user):
+        return RedirectResponse(_first_step(user), status_code=303)
+    if Role.ADMIN not in user.role_codes:
+        return _page(request, "not_allowed.html", user)
+    return _page(request, "audit.html", user, "audit")
