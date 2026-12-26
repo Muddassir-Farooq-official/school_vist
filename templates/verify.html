@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Certificate check{% endblock %}
+{% block body_class %}auth{% endblock %}
+{% block shell %}
+<main class="auth-box" id="vf" data-code="{{ code }}">
+  <div class="card verify-card">
+    <img id="vf-logo" alt="" hidden />
+    <h1 id="vf-school">{{ school_name }}</h1>
+    <div id="vf-result"><p class="hint">Checking…</p></div>
+  </div>
+</main>
+{% endblock %}
+{% block scripts %}<script src="/static/js/verify.js"></script>{% endblock %}

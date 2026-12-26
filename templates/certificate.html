@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Certificate{% endblock %}
+{% block heading %}Certificate{% endblock %}
+{% block content %}
+<div id="ct" data-cert="{{ cert_id }}">
+  <div class="row wrap no-print" style="margin-bottom:12px">
+    <button type="button" class="btn primary" id="ct-print" style="margin-top:0">Print</button>
+    <a class="btn" id="ct-back">Back to the student</a>
+    <span class="hint" id="ct-note"></span>
+  </div>
+  <article class="cert" id="ct-paper" hidden>
+    <div class="cert-dup" id="ct-dup" hidden>DUPLICATE</div>
+    <header class="cert-head">
+      <img id="ct-logo" alt="" hidden />
+      <div><h1 id="ct-school"></h1><p id="ct-school-meta"></p></div>
+    </header>
+    <h2 class="cert-title" id="ct-title"></h2>
+    <div class="cert-meta"><span id="ct-serial"></span><span id="ct-date"></span></div>
+    <div class="cert-body" id="ct-body"></div>
+    <dl class="cert-table" id="ct-table"></dl>
+    <footer class="cert-foot">
+      <div class="cert-qr"><span id="ct-qr"></span><small>Scan to check this certificate is genuine<br><span id="ct-url"></span></small></div>
+      <div class="cert-sign"><span id="ct-principal"></span><small>Principal</small></div>
+    </footer>
+  </article>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/js/certificate.js"></script>{% endblock %}

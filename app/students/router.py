@@ -251,7 +251,9 @@ async def admit_checked(db: AsyncSession, user: User, request: Request, sec: Sec
         raise Conflict(full + " Admit anyway?", details={"section_full": True})
     family, new_family = await _family_for(db, fv)
     adm_no, serial = await sv.next_admission_no(db, sess.starts_on.year)
+    g0 = await db.get(ClassGroup, sec.group_id) if sec.group_id else None
     st = Student(**v, admission_no=adm_no, admission_year=sess.starts_on.year, admission_serial=serial, admitted_on=admitted_on or today(),
+                 admitted_class=cls.name + (" " + g0.name if g0 else ""),
                  family_id=family.id, campus_id=sec.campus_id, section_id=sec.id, roll_no=await sv.next_roll(db, sec.id), status=Status.ACTIVE)
     db.add(st)
     await db.flush()
@@ -332,6 +334,7 @@ async def get_student(student_id: uuid.UUID, db: AsyncSession = Depends(get_db),
     return {"id": str(s.id), **{k: getattr(s, k) for k in ("admission_no", "full_name", "gender", "b_form", "religion", "nationality", "blood_group",
                                                           "medical_notes", "previous_school", "previous_class", "previous_result", "status", "roll_no")},
             "date_of_birth": s.date_of_birth.isoformat(), "admitted_on": s.admitted_on.isoformat(), "has_photo": bool(s.photo),
+            "left_on": s.left_on.isoformat() if s.left_on else None, "leaving_reason": s.leaving_reason,
             "section_id": str(s.section_id) if s.section_id else None, "section": _label(cls, g, sec) if sec and cls else None,
             "class_id": str(cls.id) if cls else None, "campus": cp.name if cp else "",
             "family": await _family_out(db, s.family), "student_sign_in": su.username if su else None, "parent_username": pu.username if pu else None,

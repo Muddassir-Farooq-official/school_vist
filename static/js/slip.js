@@ -12,6 +12,7 @@
     if (!r.ok) { S.toast(S.message(r.body, "Could not load.")); return; }
     const a = r.body, school = sc.ok ? sc.body : {};
     $("sl-school").textContent = school.name || "";
+    if (school.logo) { $("sl-logo").src = "/school-logo"; $("sl-logo").hidden = false; }
     $("sl-school-meta").textContent = [school.address, school.city, school.phone].filter(Boolean).join(" · ");
     $("sl-photo").src = a.has_photo ? "/api/v1/admissions/applicants/" + ID + "/photo" : ""; $("sl-photo").hidden = !a.has_photo;
     const rows = [["Application no.", a.application_no], ["Name", a.full_name], ["Father's name", a.father_name], ["Class", a["class"] + (a.group ? " " + a.group : "")],

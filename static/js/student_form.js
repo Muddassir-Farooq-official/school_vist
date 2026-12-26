@@ -131,6 +131,60 @@
       '<p class="hint">Give this to them now: it is shown only once. Their old password no longer works.</p>';
   });
 
+  // ---------------------------------------------------------------- leaving, coming back, certificates
+  async function drawLeaving() {
+    $("sf-leave-card").hidden = false;
+    const active = student.status === "ACTIVE";
+    $("sf-leave-active").hidden = !active; $("sf-leave-gone").hidden = active;
+    if (!$("lv-on").value) $("lv-on").value = opts.today;
+    if (!active) {
+      $("lv-gone-text").textContent = (student.status === "LEFT" ? "Left the school" : "Struck off") + " on " + day(student.left_on) + (student.leaving_reason ? ": " + student.leaving_reason : "") + ".";
+      $("rd-section").innerHTML = '<option value="">Choose</option>' + opts.sections.map(function (s) { return '<option value="' + s.id + '">' + esc(s.label + (opts.campuses.length > 1 ? " · " + s.campus : "")) + "</option>"; }).join("");
+    }
+    const r = await S.api("/api/v1/students/" + ID + "/certificates");
+    if (!r.ok) return;
+    const c = r.body;
+    if (!$("lv-conduct").options[1]) {
+      $("lv-conduct").insertAdjacentHTML("beforeend", c.conducts.map(function (x) { return "<option>" + esc(x) + "</option>"; }).join(""));
+      $("ct-conduct").innerHTML = c.conducts.map(function (x) { return "<option>" + esc(x) + "</option>"; }).join("");
+      $("lv-reasons").innerHTML = c.reasons.map(function (x) { return '<option value="' + esc(x) + '">'; }).join("");
+    }
+    if (c.conduct) $("ct-conduct").value = c.conduct;
+    $("ct-exam").value = c.last_exam || $("ct-exam").value;
+    $("ct-adm-box").hidden = !!c.admitted_class;
+    $("ct-list").innerHTML = c.items.map(function (x) {
+      return '<div class="login-row"><span><b>' + esc(x.serial) + "</b> " + esc(x.label) + " · " + esc(day(x.issued_on)) + (x.prints ? " · printed " + (x.prints === 1 ? "once" : x.prints + " times") : " · not printed yet") +
+        '</span><a class="btn small" href="/certificates/' + x.id + '">Open to print</a></div>';
+    }).join("") || '<p class="hint">None given yet.</p>';
+    const kinds = c.items.map(function (x) { return x.kind; });
+    Array.prototype.forEach.call($("ct-kind").options, function (o) { o.disabled = kinds.indexOf(o.value) >= 0 || (o.value === "SLC" && student.status !== "LEFT"); });
+    const free = Array.prototype.find.call($("ct-kind").options, function (o) { return !o.disabled; });
+    $("ct-form").hidden = !free; if (free && $("ct-kind").selectedOptions[0].disabled) $("ct-kind").value = free.value;
+    $("ct-exam-box").hidden = $("ct-kind").value !== "SLC";
+  }
+  $("ct-kind").addEventListener("change", function () { $("ct-exam-box").hidden = $("ct-kind").value !== "SLC"; });
+  $("lv-save").addEventListener("click", async function () {
+    const body = { status: $("lv-status").value, on: $("lv-on").value, reason: $("lv-reason").value.trim(), conduct: $("lv-conduct").value, last_exam: $("lv-exam").value.trim() };
+    if (body.reason.length < 3) { S.toast("Write the reason."); return; }
+    const r = await S.api("/api/v1/students/" + ID + "/leave", { method: "POST", json: body });
+    if (!r.ok) { S.toast(S.message(r.body, "Not saved.")); return; }
+    S.toast(body.status === "LEFT" ? "Marked as left." : "Struck off."); load();
+  });
+  async function readmit(anyway) {
+    if (!$("rd-section").value) { S.toast("Choose the section."); return; }
+    const r = await S.api("/api/v1/students/" + ID + "/readmit", { method: "POST", json: { section_id: $("rd-section").value, over_capacity: !!anyway } });
+    if (!r.ok) { S.toast(S.message(r.body, "Not done.")); $("rd-anyway").hidden = !(r.body && r.body.error && r.body.error.details && r.body.error.details.section_full); return; }
+    S.toast("Admitted again: " + r.body.section + ", roll no. " + r.body.roll_no + "."); $("rd-anyway").hidden = true; load();
+  }
+  $("rd-save").addEventListener("click", function () { readmit(false); });
+  $("rd-anyway").addEventListener("click", function () { readmit(true); });
+  $("ct-issue").addEventListener("click", async function () {
+    const body = { kind: $("ct-kind").value, conduct: $("ct-conduct").value, last_exam: $("ct-exam").value.trim(), admitted_class: $("ct-adm").value.trim() };
+    const r = await S.api("/api/v1/students/" + ID + "/certificates", { method: "POST", json: body });
+    if (!r.ok) { S.toast(S.message(r.body, "Not given.")); return; }
+    location.href = "/certificates/" + r.body.id;
+  });
+
   async function load() {
     const r = await S.api("/api/v1/students/" + ID);
     if (!r.ok) { S.toast(S.message(r.body, "Could not load the student.")); return; }
@@ -154,6 +208,7 @@
     drawLogins();
     const editable = student.status === "ACTIVE";
     $("sf-form").querySelectorAll("input, select, button").forEach(function (el) { el.disabled = !editable; });
+    drawLeaving();
   }
 
   (async function start() {

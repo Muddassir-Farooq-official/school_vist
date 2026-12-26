@@ -178,3 +178,14 @@ async def slip_page(applicant_id: uuid.UUID, request: Request, user: User | None
 @router.get("/admissions/{applicant_id}")
 async def applicant_page(applicant_id: uuid.UUID, request: Request, user: User | None = Depends(optional_user)):
     return await _staff_page(request, user, "applicant.html", "admissions", applicant_id=str(applicant_id))
+
+
+@router.get("/certificates/{cert_id}")
+async def certificate_page(cert_id: uuid.UUID, request: Request, user: User | None = Depends(optional_user)):
+    return await _staff_page(request, user, "certificate.html", "students", cert_id=str(cert_id))
+
+
+@router.get("/verify/{code}")
+async def verify_page(code: str, request: Request):
+    """Public: opened from a certificate's QR code."""
+    return _page(request, "verify.html", None, code=code[:24])

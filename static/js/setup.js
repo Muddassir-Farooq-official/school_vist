@@ -41,7 +41,20 @@
   function drawSchool() {
     Object.keys(SC).forEach(function (k) { if (document.activeElement !== $(SC[k])) $(SC[k]).value = (data.school && data.school[k]) || ""; });
     $("sc-students-sign-in").checked = !!(data.school && data.school.students_sign_in);
+    const logo = data.school && data.school.logo;
+    $("sc-logo").hidden = !logo; $("sc-logo-remove").hidden = !logo;
+    if (logo) $("sc-logo").src = "/school-logo?v=" + encodeURIComponent(logo);
   }
+  $("sc-logo-file").addEventListener("change", async function () {
+    const f = $("sc-logo-file").files[0]; if (!f) return;
+    const fd = new FormData(); fd.append("file", f);
+    let r; try { r = await fetch("/api/v1/setup/logo", { method: "POST", body: fd, credentials: "same-origin" }); } catch (e) { S.toast("No connection."); return; }
+    const body = await r.json().catch(function () { return null; });
+    $("sc-logo-file").value = "";
+    if (!r.ok) { S.toast(S.message(body, "The logo was not accepted.")); return; }
+    S.toast("Logo saved."); load();
+  });
+  $("sc-logo-remove").addEventListener("click", async function () { after(await call("/logo", "DELETE"), "Logo removed."); });
   $("sc-save").addEventListener("click", async function () {
     const body = {}; Object.keys(SC).forEach(function (k) { body[k] = $(SC[k]).value.trim(); });
     body.students_sign_in = $("sc-students-sign-in").checked;

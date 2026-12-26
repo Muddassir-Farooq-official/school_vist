@@ -170,7 +170,7 @@ async def seed_students(s) -> str:
                 name = (GIRLS if girl else BOYS)[n % 15] + " " + fam.father_name.split()[-1]
             age = 3 + cls.position
             st = Student(admission_no=f"{year}-{serial:03d}", admission_year=year, admission_serial=serial, admitted_on=cur.starts_on,
-                         full_name=name, gender="F" if girl else "M", date_of_birth=date(year - age, 1 + n % 12, 1 + n % 27),
+                         full_name=name, gender="F" if girl else "M", admitted_class=cls.name, date_of_birth=date(year - age, 1 + n % 12, 1 + n % 27),
                          b_form=f"13101-{2000000 + n:07d}-{n % 10}", family_id=fam.id, campus_id=sec.campus_id, section_id=sec.id, roll_no=j + 1,
                          previous_school="" if cls.id == first_class else "Sample Model School", photo=_sample_photo(n, girl),
                          blood_group=["A+", "B+", "O+", "AB+", ""][n % 5], user_id=users["2026-001"].id if n == 1 and "2026-001" in users else None)

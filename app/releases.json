@@ -1,5 +1,43 @@
 [
   {
+    "version": "4.8.0",
+    "date": "2026-12-26",
+    "title": "Leaving, struck off and certificates",
+    "summary": "Mark a student as left or struck off, admit them again with the same admission number, and give School Leaving and Character Certificates on the school's letterhead, each with a QR code that confirms it is genuine.",
+    "changes": [
+      {
+        "kind": "new",
+        "for": "School admins, principal, accounts, campus heads",
+        "text": "On a student's page: mark them as left the school or struck off, with the date and the reason. Their record stays; the 'Studying' list no longer shows them (choose Left or Struck off in Status to find them)."
+      },
+      {
+        "kind": "new",
+        "for": "School admins, principal, accounts, campus heads",
+        "text": "Admit again: a student who left or was struck off comes back with the same admission number, into a section of the current session."
+      },
+      {
+        "kind": "new",
+        "for": "School admins, principal, accounts, campus heads",
+        "text": "School Leaving Certificate (SLC-2026-0001) and Character Certificate (CC-2026-0001). The SLC shows the date of birth in figures and words, the class at admission and at leaving, conduct, the reason for leaving and the last exam passed."
+      },
+      {
+        "kind": "new",
+        "for": "School admins, principal, accounts, campus heads",
+        "text": "Printing again keeps the serial number and is marked DUPLICATE. Every print is in the audit log."
+      },
+      {
+        "kind": "new",
+        "for": "Anyone with a certificate",
+        "text": "The QR code on each certificate opens a page that shows whether it was issued by the school, with the name, serial and date."
+      },
+      {
+        "kind": "new",
+        "for": "School admins",
+        "text": "School setup → The school: upload the school's logo; it is printed on certificates and admission test slips."
+      }
+    ]
+  },
+  {
     "version": "4.7.0",
     "date": "2026-12-26",
     "title": "Upload existing students from Excel",
