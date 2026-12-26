@@ -1,5 +1,38 @@
 [
   {
+    "version": "5.0.0",
+    "date": "2026-12-26",
+    "title": "Fees, part 1: fee setup",
+    "summary": "Set what each class pays on each campus, the due date and late fine, and the discounts. Each student's page gets a Fees tab. Challans and payments come next, built on this.",
+    "changes": [
+      {
+        "kind": "new",
+        "for": "School admins",
+        "text": "Fee setup (menu: Fees): the amount of each fee for each class, one campus at a time, with each class's monthly total. 'Same amounts on every campus' copies one campus to the others. A new session can copy last session's amounts, with an increase in %."
+      },
+      {
+        "kind": "new",
+        "for": "School admins",
+        "text": "Kinds of fee: Tuition fee (every month), Admission fee (once, at admission), Annual charges (April) and Exam charges (September and March) are there to start; change them or add your own, charged every month, once, or in chosen months."
+      },
+      {
+        "kind": "new",
+        "for": "School admins",
+        "text": "Due day, late fine for each day after it (with an optional most per challan), sibling discount % (2nd child onward; the eldest pays full), staff child discount %, and the bank details printed on challans."
+      },
+      {
+        "kind": "new",
+        "for": "Accounts, school admins",
+        "text": "A Fees tab on each student: what they pay each month for the rest of the session, and their transport, scholarship %, fixed discount, staff child and sibling settings, with the reason. Discounts come off the tuition fee only; when more than one applies, only the biggest is given."
+      },
+      {
+        "kind": "new",
+        "for": "Accounts, principal",
+        "text": "Accounts and the principal can see the fee setup; only a school admin can change it."
+      }
+    ]
+  },
+  {
     "version": "4.11.0",
     "date": "2026-12-26",
     "title": "Students and admissions, easier to use",

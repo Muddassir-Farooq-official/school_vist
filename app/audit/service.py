@@ -22,6 +22,7 @@ LABELS = {
     "admissions.inquiry": "Inquiry", "admissions.change": "Application", "admissions.form": "Form complete", "admissions.marks": "Test marks",
     "admissions.admit": "Admitted from application", "admissions.close": "Application closed", "admissions.reopen": "Application reopened",
     "admissions.settings": "Admission settings", "admissions.seats": "Class 11 seats",
+    "fees.rules": "Fee rules", "fees.head": "Kinds of fee", "fees.amounts": "Fee amounts", "fees.student": "Student fee terms",
 }
 
 
