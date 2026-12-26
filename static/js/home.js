@@ -66,6 +66,12 @@
     if (e.target.id === "hm-push-on") { const st = await window.School.push.enable(); $("hm-push").hidden = st === "on" || st === "blocked"; if (st === "on") window.School.toast("Notifications are on."); }
     if (e.target.id === "hm-push-later") { try { localStorage.setItem("school_push_later", String(Date.now() + 14 * 86400000)); } catch (x) { /* not kept */ } $("hm-push").hidden = true; }
   });
+  function resLine(c) {
+    if (!c.results || !c.results.length) return "";
+    const r = c.results[0], nth = function (n) { const t = n % 100, e = n % 10; return n + (t > 10 && t < 14 ? "th" : e === 1 ? "st" : e === 2 ? "nd" : e === 3 ? "rd" : "th"); };
+    return '<span class="hm-fee">' + esc(r.exam) + ": <b>" + (r.percent == null ? "-" : r.percent + "%") + " " + esc(r.grade) + "</b>" + (r.position ? " · " + nth(r.position) + " in the section" : "") +
+      ' · <a href="/report-card/' + r.exam_id + "/" + c.id + '">Report card</a></span>';
+  }
   function attLine(a) {
     if (!a || !a.month || !a.month.marked) return a && a.today ? '<span class="hm-fee">Today: <b>' + esc(a.today_label) + "</b></span>" : "";
     return '<span class="hm-fee' + (a.today === "A" ? " late" : "") + '">Attendance in ' + esc(a.month_name.split(" ")[0]) + ": <b>" + a.month.percent + "%</b>" +
@@ -157,7 +163,7 @@
         const pic = c.has_photo ? '<img src="/api/v1/home/photo/' + c.id + '" alt="" loading="lazy" />' : '<span class="hm-kid-none" aria-hidden="true">' + esc(c.name.charAt(0)) + "</span>";
         return '<div class="hm-kid">' + pic + "<div><b>" + esc(c.name) + "</b><span>" + esc(c["class"] ? c["class"] + " · Section " + c.section : c.status_label) +
           (c.roll_no ? " · Roll no. " + c.roll_no : "") + "</span><span>Admission no. " + esc(c.admission_no) + (c.campus ? " · " + esc(c.campus) : "") + "</span>" +
-          (c.status !== "ACTIVE" ? '<span class="dash-chip warn">' + esc(c.status_label) + "</span>" : "") + attLine(c.attendance) + feeLine(c.fees) + "</div></div>";
+          (c.status !== "ACTIVE" ? '<span class="dash-chip warn">' + esc(c.status_label) + "</span>" : "") + attLine(c.attendance) + feeLine(c.fees) + resLine(c) + "</div></div>";
       }).join("") || '<p class="empty-state">No children are linked to your sign-in yet. Ask the school office.</p>';
       $("hm-kids").hidden = false; shown += 1;
     }

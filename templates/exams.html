@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "_icons.html" import nav_icon %}
+{% block title %}Exams{% endblock %}
+{% block heading %}Exams{% endblock %}
+{% block subtitle %}<div class="content-subtitle">The session's exams: set the papers, open them for marks, then publish the results so parents see the report cards.</div>{% endblock %}
+{% block content %}
+<div id="ex" data-exam="{{ exam_id }}">
+<section id="ex-list-view">
+  <div class="panel"><div class="dash-panel-head"><h2>{{ nav_icon("exams") }} <span id="ex-session"></span></h2></div><ul class="hm-list" id="ex-list"></ul></div>
+  <section class="card" id="ex-new" hidden>
+    <h2>Create an exam</h2>
+    <div class="grid3">
+      <div><label for="en-name">Name</label><input id="en-name" maxlength="60" required placeholder="e.g. First term, Mid term, Final" /></div>
+      <div><label for="en-from">Starts</label><input id="en-from" type="date" /></div>
+      <div><label for="en-to">Ends</label><input id="en-to" type="date" /></div>
+    </div>
+    <span class="label">Classes that sit it</span>
+    <div class="fh-months" id="en-classes"></div>
+    <div class="fx-actions"><button type="button" class="role-btn" id="en-save">Create the exam</button><button type="button" class="link-btn" id="en-all">Every class</button></div>
+  </section>
+  <section class="card" id="ex-scale-card">
+    <h2>Grade scale</h2>
+    <p class="hint">The grade of a subject and of the whole result, from the %.</p>
+    <div class="table-wrap"><table class="dash-table no-stack"><thead><tr><th>Grade</th><th>From %</th><th>Remark</th></tr></thead><tbody id="ex-scale"></tbody></table></div>
+    <div class="fx-actions" id="ex-scale-actions" hidden><button type="button" class="btn" id="ex-scale-save">Save the scale</button></div>
+  </section>
+</section>
+
+<section id="ex-one-view" hidden>
+  <p class="stx-back"><a href="/exams">{{ nav_icon("chevron-left") }} Exams</a></p>
+  <div class="card ex-head">
+    <div><h2 id="eo-name"></h2><p class="hint" id="eo-meta"></p></div>
+    <div class="row wrap" id="eo-actions"></div>
+  </div>
+  <div id="eo-classes"></div>
+</section>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/js/exams.js?v={{ version }}"></script>{% endblock %}

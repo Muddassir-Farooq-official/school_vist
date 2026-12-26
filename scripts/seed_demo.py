@@ -438,6 +438,72 @@ async def seed_attendance(s) -> str:
     return f"8 holidays, 3 class teachers, {len(calls)} roll calls over {len(days)} school days"
 
 
+async def seed_exams(s) -> str:
+    """Subject teachers for the class teachers' sections; the First term published with every mark, the Mid term being marked."""
+    import random
+    from decimal import Decimal
+
+    from sqlalchemy import func, insert
+
+    from app.exams.models import Exam, ExamMark, ExamState, Paper, Remark, Teaching
+    from app.exams.router import section_subjects
+    from app.students.models import Status, Student
+
+    if (await s.execute(select(func.count()).select_from(Exam))).scalar_one():
+        return "exams were already there"
+    cur = (await s.execute(select(Session).where(Session.is_current))).scalar_one_or_none()
+    if cur is None:
+        return "no current session"
+    y = cur.starts_on.year
+    secs = (await s.execute(select(Section).where(Section.session_id == cur.id))).scalars().all()
+    for sec in secs:
+        if sec.class_teacher_id:
+            for sub in await section_subjects(s, sec):
+                s.add(Teaching(section_id=sec.id, subject_id=sub.id, teacher_id=sec.class_teacher_id))
+    classes = (await s.execute(select(SchoolClass).order_by(SchoolClass.position))).scalars().all()
+    rnd = random.Random(7)
+    ability = {}
+    kids = (await s.execute(select(Student).where(Student.status == Status.ACTIVE, Student.section_id.isnot(None)))).scalars().all()
+    for k in kids:
+        ability[k.id] = rnd.uniform(0.38, 0.95)
+    made = []
+    for pos, (name, start, end, state, share) in enumerate((("First term", date(y, 10, 5), date(y, 10, 14), ExamState.PUBLISHED, 1.0),
+                                                            ("Mid term", date(y, 12, 7), date(y, 12, 16), ExamState.MARKING, 0.6))):
+        e = Exam(session_id=cur.id, name=name, starts_on=start, ends_on=end, state=state, position=pos + 1)
+        s.add(e)
+        await s.flush()
+        papers = []
+        for c in classes:
+            for sub in (await s.execute(select(Subject).where(Subject.class_id == c.id))).scalars():
+                p = Paper(exam_id=e.id, class_id=c.id, subject_id=sub.id, total_marks=sub.total_marks, pass_marks=sub.pass_marks)
+                s.add(p)
+                papers.append((p, sub))
+        await s.flush()
+        sec_of = {sec.id: sec for sec in secs}
+        rows = []
+        for k in kids:
+            sec = sec_of.get(k.section_id)
+            if sec is None:
+                continue
+            for p, sub in papers:
+                if p.class_id != sec.class_id or (sub.group_id and sub.group_id != sec.group_id):
+                    continue
+                if rnd.random() > share:
+                    continue                                      # the Mid term: not every paper is marked yet
+                if rnd.random() < 0.015:
+                    rows.append({"paper_id": p.id, "student_id": k.id, "marks": None, "absent": True}); continue
+                v = max(0, min(p.total_marks, round(p.total_marks * (ability[k.id] + rnd.uniform(-0.12, 0.12)) * 2) / 2))
+                rows.append({"paper_id": p.id, "student_id": k.id, "marks": Decimal(str(v)), "absent": False})
+        for i in range(0, len(rows), 5000):
+            await s.execute(insert(ExamMark), rows[i:i + 5000])
+        made.append(f"{name} ({len(rows)} marks)")
+        if state == ExamState.PUBLISHED:
+            for k in kids[:: 3]:
+                s.add(Remark(exam_id=e.id, student_id=k.id, text=rnd.choice(["Hard working and regular.", "Good progress; should read more at home.",
+                                                                            "Very good result. Keep it up.", "Needs more practice in Mathematics."])))
+    return "the " + " and the ".join(made) + "; subject teachers for the class teachers' sections"
+
+
 async def seed_messages(s) -> str:
     """A few notices from the school, today's absences told to the families, and fee reminders to the late ones."""
     from sqlalchemy import func
@@ -526,6 +592,8 @@ async def main() -> int:
         await s.flush()
         att = await seed_attendance(s)
         await s.flush()
+        exams = await seed_exams(s)
+        await s.flush()
         msgs = await seed_messages(s)
         await s.flush()
         left = await seed_leaving(s)
@@ -537,6 +605,7 @@ async def main() -> int:
     print(f"Sample leaving: {left}.")
     print(f"Sample fees: {fees}.")
     print(f"Sample attendance: {att}.")
+    print(f"Sample exams: {exams}.")
     print(f"Sample messages: {msgs}.")
     print(f"Sample logins (password {PW} for all; the administrator keeps their own password):")
     for username, name, roles in PEOPLE:

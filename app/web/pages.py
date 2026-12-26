@@ -225,6 +225,44 @@ async def attendance_setup_page(request: Request, user: User | None = Depends(op
     return await _roles_page(request, user, (Role.ADMIN, Role.PRINCIPAL, Role.CAMPUS_HEAD), "attendance_setup.html", "attendance-setup")
 
 
+EX_OFFICE = (Role.ADMIN, Role.PRINCIPAL, Role.CAMPUS_HEAD)
+
+
+@router.get("/exams")
+async def exams_page(request: Request, user: User | None = Depends(optional_user)):
+    return await _roles_page(request, user, EX_OFFICE, "exams.html", "exams", exam_id="")
+
+
+@router.get("/exams/marks")
+async def exam_marks_page(request: Request, user: User | None = Depends(optional_user)):
+    return await _roles_page(request, user, ATT, "exam_marks.html", "exam-marks")
+
+
+@router.get("/exams/{exam_id}")
+async def exam_page(exam_id: uuid.UUID, request: Request, user: User | None = Depends(optional_user)):
+    return await _roles_page(request, user, EX_OFFICE, "exams.html", "exams", exam_id=str(exam_id))
+
+
+@router.get("/exams/{exam_id}/results")
+async def exam_results_page(exam_id: uuid.UUID, request: Request, user: User | None = Depends(optional_user)):
+    return await _roles_page(request, user, ATT, "exam_results.html", "exams", exam_id=str(exam_id))
+
+
+@router.get("/report-card/{exam_id}")
+async def report_cards_page(exam_id: uuid.UUID, request: Request, user: User | None = Depends(optional_user)):
+    return await _roles_page(request, user, ATT, "report_card.html", "exams", exam_id=str(exam_id), student_id="")
+
+
+@router.get("/report-card/{exam_id}/{student_id}")
+async def report_card_page(exam_id: uuid.UUID, student_id: uuid.UUID, request: Request, user: User | None = Depends(optional_user)):
+    return await _roles_page(request, user, Role.ALL, "report_card.html", "home", exam_id=str(exam_id), student_id=str(student_id))
+
+
+@router.get("/teaching")
+async def teaching_page(request: Request, user: User | None = Depends(optional_user)):
+    return await _roles_page(request, user, EX_OFFICE, "teaching.html", "teaching")
+
+
 @router.get("/fees/pay")
 async def pay_page(request: Request, user: User | None = Depends(optional_user)):
     return await _roles_page(request, user, (Role.ADMIN, Role.ACCOUNTS), "pay.html", "pay")

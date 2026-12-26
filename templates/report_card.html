@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Report card{% endblock %}
+{% block heading %}Report card{% endblock %}
+{% block content %}
+<div id="rp" data-exam="{{ exam_id }}" data-student="{{ student_id }}">
+  <div class="row wrap no-print" style="margin-bottom:12px"><button type="button" class="role-btn" id="rp-print">Print</button><span class="hint" id="rp-note"></span></div>
+  <div id="rp-cards"></div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/js/report_card.js?v={{ version }}"></script>{% endblock %}

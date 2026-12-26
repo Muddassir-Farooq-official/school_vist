@@ -27,6 +27,7 @@ LABELS = {
     "fees.payment": "Fee received", "fees.payment_cancel": "Payment cancelled",
     "attendance.roll_call": "Roll call", "attendance.class_teacher": "Class teacher", "attendance.holiday": "Holiday",
     "messages.notice": "Notice sent", "messages.fee_reminders": "Fee reminders",
+    "exams.exam": "Exam", "exams.marks": "Exam marks", "exams.teaching": "Subject teacher", "exams.scale": "Grade scale",
 }
 
 
