@@ -168,14 +168,14 @@
     const closeDrawer = function () {
       if (!drawer.classList.contains("drawer-open")) return;
       drawer.classList.remove("drawer-open"); backdrop.hidden = true; openBtn.setAttribute("aria-expanded", "false");
-      if (opener && window.innerWidth < 900) opener.focus();
+      if (opener && window.innerWidth <= 1080) opener.focus();
     };
     openBtn.addEventListener("click", openDrawer);
     if (moreBtn) moreBtn.addEventListener("click", openDrawer);
     if (closeBtn) closeBtn.addEventListener("click", closeDrawer);
     backdrop.addEventListener("click", closeDrawer);
     document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeDrawer(); });
-    drawer.addEventListener("click", function (e) { if (e.target.closest("a.drawer-link") && window.innerWidth < 900) closeDrawer(); });
+    drawer.addEventListener("click", function (e) { if (e.target.closest("a.drawer-link") && window.innerWidth <= 1080) closeDrawer(); });
   }
   const nav = document.querySelector(".drawer-nav");
   if (nav) {
@@ -217,7 +217,7 @@
       document.addEventListener("keydown", function (e) {
         const t = e.target;
         if (e.key === "/" && !(t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable))) {
-          e.preventDefault(); if (openBtn && window.innerWidth < 900) openBtn.click(); input.focus();
+          e.preventDefault(); if (openBtn && window.innerWidth <= 1080) openBtn.click(); input.focus();
         }
       });
     }
