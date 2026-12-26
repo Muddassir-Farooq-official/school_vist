@@ -266,3 +266,18 @@ tr.cut td { border-bottom: 2px solid var(--text) !important; }
 #dy-list .panel { margin-bottom: 12px; }
 #dy-list .ms-list { padding: 0; margin: 0; }
 .rc-day .rc-date select { max-width: 220px; }
+/* staff (9.0) */
+.sp-roles { border: 1px solid var(--surface-3); border-radius: 12px; padding: 12px 16px 6px; margin: 16px 0 0; }
+.sp-roles legend { font-weight: 600; font-size: 13px; padding: 0 6px; }
+.sp-role-list { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-bottom: 8px; }
+.sp-role { display: inline-flex !important; align-items: center; gap: 8px; font-weight: 500; margin: 0 !important; }
+.sp-role input { width: 18px !important; height: 18px !important; }
+.sp-cred { display: flex; flex-wrap: wrap; gap: 12px; margin: 8px 0 12px; }
+.sp-cred > div { flex: 1 1 200px; border: 1px dashed var(--accent); background: var(--accent-soft); border-radius: 12px; padding: 12px 16px; }
+.sp-cred small { display: block; color: var(--text-3); font-size: 12px; }
+.sp-cred b { font-size: 20px; letter-spacing: .04em; }
+.sp-cred-card { border-color: var(--accent) !important; }
+#sp-att { margin-bottom: 16px; }
+.ar-table .ar-off { background: var(--surface-2); color: var(--text-3); }
+.ar-table td.ar-q { color: var(--text-3); }
+@media print { body.print-cred .content-main > #sp > *:not(#sp-pw), body.print-cred #sp-pw .fx-actions { display: none !important; } }

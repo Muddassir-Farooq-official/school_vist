@@ -1,5 +1,38 @@
 [
   {
+    "version": "9.0.0",
+    "date": "2026-12-26",
+    "title": "Staff and staff attendance",
+    "summary": "Every member of staff in one list, with their record, roles and sign-in; and the staff's attendance each day, with paid leave counted against each person's yearly quota.",
+    "changes": [
+      {
+        "kind": "new",
+        "for": "School admins",
+        "text": "Staff: add a member of staff and their sign-in is made at once (employee code EMP-0001 ... and a first password to hand over or print). Change their record and roles, give a new first password, or record that they left: their sign-in stops and they are no longer class teacher of any section."
+      },
+      {
+        "kind": "new",
+        "for": "School admins",
+        "text": "Support staff (peon, guard, driver ...) can be added without a sign-in: they are kept for attendance and pay only."
+      },
+      {
+        "kind": "new",
+        "for": "Office staff",
+        "text": "Staff attendance: once a day, everyone starts as present; tap who is absent, late or on leave. The month's staff register prints on A4."
+      },
+      {
+        "kind": "new",
+        "for": "Office staff",
+        "text": "Each person's record shows their absences, lates and leave this session, and how much paid leave is left (10 days a session to start, set per person)."
+      },
+      {
+        "kind": "new",
+        "for": "Office staff",
+        "text": "Home shows today's staff attendance next to the students'."
+      }
+    ]
+  },
+  {
     "version": "8.1.0",
     "date": "2026-12-26",
     "title": "Timetable and diary",
