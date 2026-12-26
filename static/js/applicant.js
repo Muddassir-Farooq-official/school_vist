@@ -6,7 +6,8 @@
   const esc = function (v) { const d = document.createElement("div"); d.textContent = v == null ? "" : String(v); return d.innerHTML; };
   const ID = $("ap").getAttribute("data-applicant");
   const API = "/api/v1/admissions";
-  let opts = null, a = null, photo = "", anyway = false;
+  let opts = null, a = null, photo = "", anyway = false, step = 1;
+  const FM = S.form, STEPS = 5;
 
   const F = { full_name: "ap-name", gender: "ap-gender", date_of_birth: "ap-dob", b_form: "ap-bform", religion: "ap-religion", nationality: "ap-nationality",
     blood_group: "ap-blood", medical_notes: "ap-medical", previous_school: "ap-pschool", previous_class: "ap-pclass", previous_result: "ap-presult",
@@ -32,10 +33,13 @@
     options($("ap-group"), c ? c.groups : [], "Choose");
     $("ap-group").value = keep;
     $("ap-group-box").hidden = !(c && c.groups.length);
+    $("ap-group").required = !!(c && c.groups.length);
     $("ap-matric-box").hidden = !(c && c.merit);
+    FM.marks($("ap-form"));
   }
   $("ap-class").addEventListener("change", onClass);
-  $("ap-relation").addEventListener("change", function () { $("ap-gname-box").hidden = $("ap-relation").value === "Father"; });
+  function onRelation() { $("ap-gname-box").hidden = $("ap-relation").value === "Father"; }
+  $("ap-relation").addEventListener("change", onRelation);
 
   function showPhoto(src) { $("ap-photo-img").src = src; $("ap-photo-img").hidden = !src; $("ap-photo-none").hidden = !!src; }
   $("ap-photo").addEventListener("change", async function () {
@@ -44,7 +48,8 @@
     let r; try { r = await fetch("/api/v1/students/photos", { method: "POST", body: fd, credentials: "same-origin" }); } catch (e) { S.toast("No connection."); return; }
     const body = await r.json().catch(function () { return null; });
     if (!r.ok) { S.toast(S.message(body, "The photo was not accepted.")); $("ap-photo").value = ""; return; }
-    photo = body.photo; showPhoto(URL.createObjectURL(f)); S.toast("Photo ready. Save to keep it.");
+    photo = body.photo; showPhoto(URL.createObjectURL(f)); $("ap-photo-label").textContent = "Change photo";
+    S.toast(ID ? "Photo ready: press Save changes to keep it." : "Photo ready.");
   });
 
   $("ap-cnic").addEventListener("change", async function () {
@@ -65,8 +70,65 @@
     b.matric_obtained = m === "" ? null : Number(m); b.matric_total = t === "" ? null : Number(t);
     return b;
   }
+  // ---------------------------------------------------------------- a new inquiry: five short steps, as admitting a student
+  function showStep(n) {
+    step = n;
+    $("ap-form").querySelectorAll("[data-step]").forEach(function (el) { el.hidden = Number(el.getAttribute("data-step")) !== n; });
+    $("ap-steps").querySelectorAll("li").forEach(function (li) {
+      const k = Number(li.getAttribute("data-go"));
+      li.className = k < n ? "done" : k === n ? "now" : "";
+      li.setAttribute("aria-current", k === n ? "step" : "false");
+    });
+    $("ap-back").hidden = n === 1; $("ap-next").hidden = n === STEPS; $("ap-save").hidden = n !== STEPS;
+    S.showError($("ap-error"), "");
+    if (n === STEPS) review();
+    window.scrollTo(0, 0);
+  }
+  function stepProblem(n) { let bad = null; $("ap-form").querySelectorAll('[data-step="' + n + '"]').forEach(function (sec) { bad = FM.check(sec) || bad; }); return bad; }
+  $("ap-next").addEventListener("click", function () { if (!stepProblem(step)) showStep(step + 1); });
+  $("ap-back").addEventListener("click", function () { showStep(step - 1); });
+  $("ap-steps").addEventListener("click", function (e) {
+    const li = e.target.closest("li[data-go]"); if (!li) return;
+    const n = Number(li.getAttribute("data-go"));
+    for (let k = step; k < n; k++) { if (stepProblem(k)) { if (k !== step) { showStep(k); stepProblem(k); } return; } }
+    showStep(n);
+  });
+  function shown(id) {
+    const el = $(id), box = el.closest("[hidden]");
+    if (box && box !== el.closest("[data-step]")) return "";      // a box this class or guardian does not use
+    if (el.tagName === "SELECT") return el.value ? el.selectedOptions[0].textContent : "";
+    if (el.getAttribute("data-dmy")) return S.dates.dmy(el.value);
+    if (el.getAttribute("data-kind") === "mobile") return S.phone(el.value.trim());
+    return el.value.trim();
+  }
+  function review() {
+    const groups = [
+      [1, "Applying for", [["Session", "ap-session"], ["Class", "ap-class"], ["Group", "ap-group"], ["Campus", "ap-campus"], ["Already a student here", "ap-own"], ["How they heard", "ap-heard"], ["Notes", "ap-notes"]]],
+      [2, "Student", [["Full name", "ap-name"], ["Gender", "ap-gender"], ["Date of birth", "ap-dob"], ["B-Form number", "ap-bform"], ["Religion", "ap-religion"], ["Nationality", "ap-nationality"], ["Blood group", "ap-blood"], ["Medical notes", "ap-medical"]]],
+      [3, "Family", [["Mobile number", "ap-mobile"], ["Father's / guardian's CNIC", "ap-cnic"], ["Father's name", "ap-father"], ["Guardian is the student's", "ap-relation"], ["Guardian's name", "ap-gname"],
+        ["Second contact number", "ap-mobile2"], ["Mother's name", "ap-mother"], ["Mother's CNIC", "ap-mcnic"], ["Home address", "ap-address"]]],
+      [4, "Previous school", [["School", "ap-pschool"], ["Last class there", "ap-pclass"], ["Result / board roll no.", "ap-presult"], ["Matric marks obtained", "ap-mobt"], ["Matric total marks", "ap-mtot"]]],
+    ];
+    $("ap-review").innerHTML = groups.map(function (g) {
+      const rows = g[2].map(function (f) { const v = shown(f[1]); return v ? "<div><dt>" + esc(f[0]) + "</dt><dd>" + esc(v) + "</dd></div>" : ""; }).join("");
+      const pic = g[0] === 2 && photo ? '<img class="stx-review-photo" alt="Applicant\'s photo" src="' + esc($("ap-photo-img").src) + '">' : "";
+      return '<section class="stx-review-group"><header><h3>' + esc(g[1]) + '</h3><button type="button" class="link-btn" data-go="' + g[0] + '">Change</button></header>' +
+        pic + "<dl>" + (rows || '<div><dd class="hint">Nothing written yet.</dd></div>') + "</dl></section>";
+    }).join("") + (missingNow().length ? '<p class="notice">Before the test the form needs: ' + esc(missingNow().join(", ")) + ". You can save now and add these later.</p>" : "");
+  }
+  function missingNow() {
+    const need = [["photo", !photo], ["date of birth", !$("ap-dob").value], ["B-Form", !$("ap-bform").value.trim()], ["father's / guardian's CNIC", !$("ap-cnic").value.trim()], ["father's name", !$("ap-father").value.trim()]];
+    return need.filter(function (n) { return n[1]; }).map(function (n) { return n[0]; });
+  }
+  $("ap-review").addEventListener("click", function (e) { const b = e.target.closest("[data-go]"); if (b) showStep(Number(b.getAttribute("data-go"))); });
+
   $("ap-form").addEventListener("submit", async function (e) {
     e.preventDefault(); S.showError($("ap-error"), "");
+    if (!ID && step !== STEPS) { $("ap-next").click(); return; }
+    let bad = null;
+    if (ID) { $("ap-form").querySelectorAll("[data-step]").forEach(function (sec) { if (!sec.hidden) bad = bad || FM.check(sec); }); }
+    else { for (let k = 1; k < STEPS && !bad; k++) { bad = stepProblem(k); if (bad) { showStep(k); stepProblem(k); } } }
+    if (bad) return;
     $("ap-save").disabled = true;
     const r = await S.api(API + "/applicants" + (ID ? "/" + ID : ""), { method: ID ? "PUT" : "POST", json: body() });
     $("ap-save").disabled = false;
@@ -144,14 +206,20 @@
     $("ap-session").value = a.session_id; $("ap-class").value = a.class_id; onClass(); $("ap-group").value = a.group_id || ""; $("ap-campus").value = a.campus_id;
     Object.keys(F).forEach(function (k) { $(F[k]).value = a[k] == null ? "" : a[k]; });
     $("ap-mobt").value = a.matric_obtained == null ? "" : a.matric_obtained; $("ap-mtot").value = a.matric_total == null ? "" : a.matric_total;
-    $("ap-gname-box").hidden = $("ap-relation").value === "Father";
+    document.querySelectorAll('[data-kind="mobile"]').forEach(function (el) { el.value = S.phone(el.value); });
+    onRelation();
     photo = "";
     const src = a.has_photo ? API + "/applicants/" + ID + "/photo?v=" + Date.now() : "";
     showPhoto(src); $("ap-head-photo").src = src; $("ap-head-photo").hidden = !src;
     $("ap-head").hidden = false;
     $("ap-head-name").textContent = a.full_name;
-    $("ap-head-meta").innerHTML = esc(a.application_no) + " · " + esc(a["class"] + (a.group ? " " + a.group : "")) + " · " + esc(a.session) + " · " + esc(a.campus) +
-      ' · <span class="pill step-' + a.step.toLowerCase() + '">' + esc(opts.steps[a.step]) + "</span>" + (a.closed_reason ? " " + esc(a.closed_reason) : "");
+    const p = (a.full_name || "").trim().split(/\s+/);
+    $("ap-head-initials").textContent = src ? "" : (((p[0] || "")[0] || "") + (p.length > 1 ? p[p.length - 1][0] : "")).toUpperCase();
+    $("ap-photo-label").textContent = src ? "Change photo" : "Choose photo";
+    $("ap-head-meta").textContent = a.application_no + " · " + a["class"] + (a.group ? " " + a.group : "") + " · " + a.session + (opts.campuses.length > 1 ? " · " + a.campus : "");
+    const tone = { INQUIRY: "pending", FORM: "pending", TESTED: "approved", ADMITTED: "active", CLOSED: "dropped" }[a.step] || "";
+    $("ap-head-chips").innerHTML = '<span class="status-pill ' + tone + '">' + esc(opts.steps[a.step]) + "</span>" +
+      (a.mobile ? '<span class="ss-chip">' + esc(S.phone(a.mobile)) + "</span>" : "") + (a.closed_reason ? '<span class="ss-chip">' + esc(a.closed_reason) + "</span>" : "");
     const open = a.step === "INQUIRY" || a.step === "FORM" || a.step === "TESTED";
     $("ap-missing").hidden = !(a.step === "INQUIRY" && a.missing.length);
     $("ap-missing").textContent = "Still needed for a complete form: " + a.missing.join(", ") + ".";
@@ -180,6 +248,7 @@
     }
     $("ap-save").textContent = "Save changes";
     $("ap-form").querySelectorAll("input, select, button").forEach(function (el) { el.disabled = !open; });
+    $("ap-bar").hidden = !open; $("ap-photo-label").hidden = !open;
   }
 
   (async function start() {
@@ -192,6 +261,12 @@
     $("ap-blood").insertAdjacentHTML("beforeend", opts.blood_groups.map(function (g) { return "<option>" + g + "</option>"; }).join(""));
     options($("ap-relation"), opts.relations.map(function (x) { return { id: x, name: x }; }));
     if (!opts.sessions.length) { $("ap-error").hidden = false; $("ap-error").textContent = "There is no current session yet (School setup)."; }
-    if (ID) await load(); else onClass();
+    if (ID) {
+      $("ap-check").remove(); $("ap-save").hidden = false;
+      await load();
+    } else {
+      $("ap-steps").hidden = false; onClass(); onRelation(); showStep(1);
+    }
+    FM.marks($("ap-form"));
   })();
 })();

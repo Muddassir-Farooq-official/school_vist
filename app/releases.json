@@ -1,5 +1,48 @@
 [
   {
+    "version": "4.11.0",
+    "date": "2026-12-26",
+    "title": "Students and admissions, easier to use",
+    "summary": "The student list, admitting a student, a student's record and a new inquiry now work the way vist_lms does: short steps, tabs, and mistakes shown under the box they are about.",
+    "changes": [
+      {
+        "kind": "new",
+        "for": "Office staff",
+        "text": "Admit a student in five short steps: Class, Student, Family, Previous school, then Check and admit, where every detail can be looked over and changed before admitting."
+      },
+      {
+        "kind": "new",
+        "for": "Office staff",
+        "text": "A new inquiry uses the same five steps; only the name and a mobile number are needed at first, and the last step lists what the form still needs before the test."
+      },
+      {
+        "kind": "new",
+        "for": "Office staff",
+        "text": "A student's record has a header (photo, admission no., class, status) and four tabs: Profile, Family and siblings, Sign-ins, Leaving and certificates. The tab stays in the address, so it can be bookmarked."
+      },
+      {
+        "kind": "new",
+        "for": "Office staff",
+        "text": "The student list shows each student's photo or initials, class and roll no., mobile and a status chip; a whole row opens the student. Filters are folded behind a Filter button that shows how many are on. On a phone each student is a small card."
+      },
+      {
+        "kind": "improved",
+        "for": "Everyone",
+        "text": "Boxes that are needed are marked *. A missing or wrong entry (CNIC, B-Form, mobile, date) is written in red under its box as soon as you press Next, instead of one message at the bottom."
+      },
+      {
+        "kind": "improved",
+        "for": "Everyone",
+        "text": "Dates are written dd/mm/yyyy everywhere (for example 05/03/2015); you can type 5/3/2015 or 05032015. Mobile numbers are tidied to 0300-1234567."
+      },
+      {
+        "kind": "fixed",
+        "for": "Everyone",
+        "text": "Some page descriptions showed stray marks, and some rows of buttons had too much space around them."
+      }
+    ]
+  },
+  {
     "version": "4.10.0",
     "date": "2026-12-26",
     "title": "A home page for everyone",
