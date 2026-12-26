@@ -4,9 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>{% block title %}{{ brand.short_name }}{% endblock %} &mdash; {{ brand.short_name }}</title>
-  <link rel="stylesheet" href="/static/css/theme.css?v={{ version }}" />
-  <link rel="stylesheet" href="/static/css/dashboard.css?v={{ version }}" />
+  <link rel="preload" href="/static/fonts/inter-latin-variable.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/static/css/ui.css?v={{ version }}" />
   <link rel="stylesheet" href="/static/css/app.css?v={{ version }}" />
+  {% set c = brand.colours %}{% if c %}<style>:root { --accent: {{ c.accent }}; --accent-hover: {{ c.accent_hover }}; --accent-strong: {{ c.accent_strong }}; --accent-soft: {{ c.accent_soft }}; --accent-soft-2: {{ c.accent_soft_2 }}; --accent-ring: {{ c.accent_ring }}; }</style>{% endif %}
   {% block extra_head %}{% endblock %}
   <link rel="icon" type="{{ 'image/png' if brand.has_logo else 'image/svg+xml' }}" href="{{ brand.logo_url if brand.has_logo else '/static/icons/app.svg' }}" />
   <link rel="manifest" href="/manifest.webmanifest" />

@@ -1,7 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Home{% endblock %}
 {% block heading %}Home{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="/static/css/home.css?v={{ version }}" />{% endblock %}
 {% block content %}
 <div class="dash" id="hm" data-roles="{{ user.role_codes|join(',') }}">
   <section class="dash-hero" aria-labelledby="hm-greet">

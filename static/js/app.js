@@ -63,6 +63,40 @@
     list.forEach(function (m) { m.addedNodes.forEach(function (n) { if (n.nodeType !== 1) return; if (n.matches('input[type="date"]')) dateField(n); else enhance(n); }); });
   }).observe(document.body, { childList: true, subtree: true });
 
+  // ---------------------------------------------------------------- tables: on a phone every row becomes a card (design 6)
+  // Each cell gets its column's name as a label; the first cell is the card's title; buttons go to the card's foot.
+  const NO_STACK = ".no-stack, .fx-grid, .cp-lines, .cp-page table, .rc-paper table, .cert table";
+  function stackTable(t) {
+    if (t.matches(NO_STACK) || !t.tHead || !t.tBodies.length) return;
+    t.classList.add("stackable");
+    const heads = Array.prototype.map.call(t.tHead.rows[0] ? t.tHead.rows[0].cells : [], function (th) { return th.textContent.trim(); });
+    Array.prototype.forEach.call(t.tBodies[0].rows, function (tr) {
+      let titled = false;
+      Array.prototype.forEach.call(tr.cells, function (td, i) {
+        if (td.tagName !== "TD" && td.tagName !== "TH") return;
+        if (!td.hasAttribute("data-label")) td.setAttribute("data-label", heads[i] || "");
+        const only = td.children.length === 1 && !td.textContent.trim() ? td.children[0] : null;
+        if (only && only.matches('input[type="checkbox"]')) { td.classList.add("st-tick"); return; }
+        const buttons = td.children.length > 0 && Array.prototype.every.call(td.children, function (c) { return c.matches(".btn, .sd-view, .role-btn, .secondary-btn, .link-btn, button"); });
+        if (td.classList.contains("sd-act") || buttons) {
+          td.classList.add("st-actions"); return;
+        }
+        if (!titled && td.colSpan === 1) { td.classList.add("st-title"); titled = true; }
+      });
+    });
+  }
+  function stackAll(root) { (root.querySelectorAll ? root : document).querySelectorAll(".content-main table").forEach(stackTable); }
+  stackAll(document);
+  new MutationObserver(function (list) {
+    const seen = new Set();
+    list.forEach(function (m) {
+      const t = m.target.closest ? m.target.closest("table") : null;
+      if (t) seen.add(t);
+      m.addedNodes.forEach(function (n) { if (n.nodeType === 1) { if (n.matches("table")) seen.add(n); n.querySelectorAll && n.querySelectorAll("table").forEach(function (x) { seen.add(x); }); } });
+    });
+    seen.forEach(function (t) { if (t.closest(".content-main")) stackTable(t); });
+  }).observe(document.body, { childList: true, subtree: true });
+
   // ---------------------------------------------------------------- forms: a * on what is needed, and the mistake written under its box
   const NEEDED = "input, select, textarea";
   function hiddenEl(el) { return !!el.closest("[hidden]") || el.disabled; }
