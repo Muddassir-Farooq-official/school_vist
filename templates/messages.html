@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "_icons.html" import nav_icon %}
+{% block title %}Messages{% endblock %}
+{% block heading %}Messages{% endblock %}
+{% block subtitle %}<div class="content-subtitle">Notices from the school, absences and fee reminders. Turn on notifications to get them on this phone or computer.</div>{% endblock %}
+{% block content %}
+<section class="card ms-push" id="ms-push">
+  <div><strong id="ms-push-title">Notifications on this device</strong><p class="hint" id="ms-push-text"></p></div>
+  <div class="row wrap"><button type="button" class="role-btn" id="ms-push-on" hidden>Turn on notifications</button><button type="button" class="btn small" id="ms-push-test" hidden>Send a test</button><button type="button" class="btn small" id="ms-push-off" hidden>Turn off</button></div>
+</section>
+
+<section class="card" id="ms-write" hidden>
+  <h2>Send a notice</h2>
+  <div class="grid3">
+    <div><label for="mw-to">To</label><select id="mw-to" required></select></div>
+    <div id="mw-target-box" hidden><label for="mw-target" id="mw-target-label">Which</label><select id="mw-target"></select></div>
+    <div id="mw-adm-box" hidden><label for="mw-adm">A student of that family (admission no.)</label><input id="mw-adm" maxlength="20" placeholder="e.g. 2026-014" /></div>
+  </div>
+  <div class="row wrap ms-who"><label class="check"><input type="checkbox" id="mw-parents" checked /> Parents</label><label class="check" id="mw-staff-box"><input type="checkbox" id="mw-staff" /> Staff</label></div>
+  <label for="mw-title">Title</label><input id="mw-title" maxlength="120" required placeholder="e.g. School closed on Monday" />
+  <label for="mw-body">Message</label><textarea id="mw-body" maxlength="4000" rows="4" placeholder="What parents should know."></textarea>
+  <div class="fx-actions"><button type="button" class="role-btn" id="mw-send">Send</button><span class="hint" id="mw-result"></span></div>
+</section>
+
+<section class="panel">
+  <div class="dash-panel-head"><h2>{{ nav_icon("megaphone") }} Inbox</h2><span class="hint" id="ms-count"></span></div>
+  <ul class="ms-list" id="ms-list"></ul>
+  <p class="empty-state" id="ms-empty" hidden>No messages yet.</p>
+  <div class="pager" id="ms-pager" hidden><button type="button" class="btn" id="ms-more">Older messages</button></div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="/static/js/messages.js?v={{ version }}"></script>{% endblock %}

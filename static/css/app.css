@@ -214,3 +214,16 @@ tr.cut td { border-bottom: 2px solid var(--text) !important; }
 .ar-c { font-weight: 600; min-width: 26px; }
 .ar-A { color: var(--bad); background: #fff5f5; } .ar-L { color: #b45309; } .ar-V { color: var(--info); } .ar-P { color: var(--text-3); font-weight: 400; }
 @media print { @page register { size: A4 landscape; margin: 8mm; } .ar-card { page: register; } .ar-table th, .ar-table td { padding: 2px !important; font-size: 9px; } }
+
+/* messages (7.1) */
+.ms-push { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.ms-who { gap: 16px; margin-top: 4px; }
+.ms-list { list-style: none; margin: 0; padding: 0; }
+.ms-item { padding: 14px 20px; border-top: 1px solid var(--surface-3); display: flex; flex-direction: column; gap: 4px; }
+.ms-item:first-child { border-top: 0; }
+.ms-item.unread { background: var(--accent-soft); }
+.ms-item.unread strong::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-right: 8px; vertical-align: middle; }
+.ms-top { display: flex; justify-content: space-between; align-items: center; }
+.ms-when { color: var(--text-3); font-size: 12px; }
+.ms-body { color: var(--text-2); }
+.hm-push { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; border-color: var(--accent-ring); background: var(--accent-soft); }

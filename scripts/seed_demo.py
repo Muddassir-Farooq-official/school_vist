@@ -438,6 +438,42 @@ async def seed_attendance(s) -> str:
     return f"8 holidays, 3 class teachers, {len(calls)} roll calls over {len(days)} school days"
 
 
+async def seed_messages(s) -> str:
+    """A few notices from the school, today's absences told to the families, and fee reminders to the late ones."""
+    from sqlalchemy import func
+
+    from app.attendance.models import Attendance
+    from app.messages import router as mr
+    from app.messages import service as ms
+    from app.messages.models import Kind, Notice, To
+    from app.students.models import Student
+    from app.students.router import today as real_today
+
+    if (await s.execute(select(func.count()).select_from(Notice))).scalar_one():
+        return "notices were already there"
+    admin = (await s.execute(select(User).join(UserRole, UserRole.user_id == User.id).where(UserRole.role == Role.ADMIN).limit(1))).scalar_one_or_none()
+    principal = (await s.execute(select(User).where(User.username == "EMP-0001"))).scalar_one_or_none()
+    by = principal or admin
+    first = (await s.execute(select(Section).join(SchoolClass, SchoolClass.id == Section.class_id).order_by(SchoolClass.position, Section.letter).limit(1))).scalar_one_or_none()
+    campus = (await s.execute(select(Campus).order_by(Campus.position).limit(1))).scalar_one_or_none()
+    notes = [(To.SCHOOL, None, True, "Fees are due by the 10th", "Each month's fee challan is due by the 10th. After that a late fine of Rs 50 a day is added. You can print the challan from your home page and pay at HBL."),
+             (To.SCHOOL, None, True, "Annual sports day on 15 January", "Parents are welcome. Students come in their house colours. The programme starts at 9:00 AM on the main ground.")]
+    if first is not None:
+        notes.append((To.SECTION, first.id, False, "Parent-teacher meeting on Saturday", "Please come on Saturday between 9 and 12 to meet the class teacher and see your child's notebooks."))
+    if campus is not None:
+        notes.append((To.CAMPUS, campus.id, False, "Change in school timings", f"From Monday, {campus.name} starts at 8:30 AM and closes at 1:30 PM for the winter months."))
+    for audience, target, staff, title, body in notes:
+        await ms.send(s, Notice(kind=Kind.NOTICE, title=title, body=body, audience=audience, target_id=target, to_parents=True, to_staff=staff, created_by=by.id if by else None))
+    today = real_today()
+    gone = (await s.execute(select(Student).join(Attendance, Attendance.student_id == Student.id).where(Attendance.on == today, Attendance.mark == "A"))).scalars().all()
+    await ms.absence_notices(s, list(gone), today)
+    reminded = 0
+    accounts = (await s.execute(select(User).where(User.username == "EMP-0002"))).scalar_one_or_none()
+    if accounts is not None:
+        reminded = (await mr.fee_reminders(mr.RemindIn(), None, s, accounts))["families"]
+    return f"{len(notes)} notices, {len(gone)} absent today told, fee reminders to {reminded} families"
+
+
 async def seed_leaving(s) -> str:
     """A few students who left (with their certificates) and one struck off, so those screens have something in them."""
     from sqlalchemy import func
@@ -490,6 +526,8 @@ async def main() -> int:
         await s.flush()
         att = await seed_attendance(s)
         await s.flush()
+        msgs = await seed_messages(s)
+        await s.flush()
         left = await seed_leaving(s)
         await s.commit()
     print(f"Sample data ready: {made} people.")
@@ -499,6 +537,7 @@ async def main() -> int:
     print(f"Sample leaving: {left}.")
     print(f"Sample fees: {fees}.")
     print(f"Sample attendance: {att}.")
+    print(f"Sample messages: {msgs}.")
     print(f"Sample logins (password {PW} for all; the administrator keeps their own password):")
     for username, name, roles in PEOPLE:
         print(f"    {username:<14} {name} ({', '.join(Role.LABELS[r] for r in roles)})")

@@ -62,6 +62,10 @@
     });
   }
 
+  document.addEventListener("click", async function (e) {
+    if (e.target.id === "hm-push-on") { const st = await window.School.push.enable(); $("hm-push").hidden = st === "on" || st === "blocked"; if (st === "on") window.School.toast("Notifications are on."); }
+    if (e.target.id === "hm-push-later") { try { localStorage.setItem("school_push_later", String(Date.now() + 14 * 86400000)); } catch (x) { /* not kept */ } $("hm-push").hidden = true; }
+  });
   function attLine(a) {
     if (!a || !a.month || !a.month.marked) return a && a.today ? '<span class="hm-fee">Today: <b>' + esc(a.today_label) + "</b></span>" : "";
     return '<span class="hm-fee' + (a.today === "A" ? " late" : "") + '">Attendance in ' + esc(a.month_name.split(" ")[0]) + ": <b>" + a.month.percent + "%</b>" +
@@ -141,6 +145,10 @@
         return row(c["class"] + " (" + c.session + ")", [c.when, c.place].filter(Boolean).join(" · ") || c.applicants + " applicants", c.to_mark, "/admissions/marking");
       }).join("") || '<li><span class="empty-state">No admission tests to mark. The school admin chooses the examiners for each class.</span></li>';
       $("hm-teach").hidden = false; shown += 1;
+    }
+    if (d.children && window.School.push && window.School.push.supported()) {
+      let later = 0; try { later = Number(localStorage.getItem("school_push_later") || 0); } catch (e) { later = 0; }
+      window.School.push.state().then(function (st) { if (st === "off" && later < Date.now()) $("hm-push").hidden = false; });
     }
     if (d.children) {
       const own = d.roles.indexOf("STUDENT") !== -1 && d.roles.indexOf("PARENT") === -1;

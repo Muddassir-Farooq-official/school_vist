@@ -26,11 +26,19 @@
         '<td class="sd-act">' + (pays ? '<a class="sd-view" href="/fees/pay?challan=' + x.challan_id + '">Take payment</a>' : "") + "</td></tr>";
     }).join("");
     $("df-empty").hidden = items.length > 0;
+    shownIds = items.map(function (x) { return x.student_id; });
+    $("df-remind").hidden = !pays || !items.length;
   }
   $("df-rows").addEventListener("click", function (e) { if (e.target.closest("a")) return; const tr = e.target.closest("tr[data-href]"); if (tr) location.href = tr.getAttribute("data-href"); });
   $("df-q").addEventListener("input", draw);
   $("df-class").addEventListener("change", draw);
   $("df-print").addEventListener("click", function () { window.print(); });
+  let shownIds = [];
+  $("df-remind").addEventListener("click", async function () {
+    if (!shownIds.length || !window.confirm("Send a fee reminder to the families of the " + shownIds.length + " students shown? They get it in the portal and on their phone.")) return;
+    const r = await S.api("/api/v1/messages/fee-reminders", { method: "POST", json: { student_ids: shownIds } });
+    S.toast(r.ok ? "Reminders sent to " + r.body.families + (r.body.families === 1 ? " family." : " families.") : S.message(r.body, "Not sent."));
+  });
   (async function start() {
     const [r, me] = await Promise.all([S.api("/api/v1/fees/defaulters"), S.api("/api/v1/home")]);
     if (!r.ok) { S.toast(S.message(r.body, "Could not load.")); return; }

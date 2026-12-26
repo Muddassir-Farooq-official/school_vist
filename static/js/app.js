@@ -151,7 +151,45 @@
   document.addEventListener("input", function (e) { if (e.target.getAttribute && e.target.getAttribute("aria-invalid")) fieldError(e.target, ""); });
   document.addEventListener("change", function (e) { if (e.target.getAttribute && e.target.getAttribute("aria-invalid")) fieldError(e.target, ""); });
 
-  window.School = { api: api, toast: toast, message: message, showError: showError, phone: phone,
+  // ---------------------------------------------------------------- push notifications (7.1): this phone or computer asks for them
+  function b64ToBytes(s) { const p = "=".repeat((4 - s.length % 4) % 4), r = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(r, function (c) { return c.charCodeAt(0); }); }
+  const pushNow = {
+    supported: function () { return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window; },
+    state: async function () {
+      if (!pushNow.supported()) return "unsupported";
+      if (Notification.permission === "denied") return "blocked";
+      const reg = await navigator.serviceWorker.getRegistration("/");
+      const sub = reg && await reg.pushManager.getSubscription();
+      return sub ? "on" : "off";
+    },
+    enable: async function () {
+      if (!pushNow.supported()) return "unsupported";
+      const perm = await Notification.requestPermission();
+      if (perm !== "granted") return perm === "denied" ? "blocked" : "off";
+      const reg = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+      await navigator.serviceWorker.ready;
+      const k = await api("/api/v1/messages/push-key");
+      if (!k.ok) return "off";
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(k.body.key) });
+      const j = sub.toJSON();
+      const r = await api("/api/v1/messages/devices", { method: "POST", json: { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth } });
+      return r.ok ? "on" : "off";
+    },
+    disable: async function () {
+      const reg = await navigator.serviceWorker.getRegistration("/");
+      const sub = reg && await reg.pushManager.getSubscription();
+      if (sub) { await api("/api/v1/messages/devices/remove", { method: "POST", json: { endpoint: sub.endpoint } }); await sub.unsubscribe(); }
+      return "off";
+    },
+  };
+  // the bell in the top bar: unread notices
+  const bell = document.getElementById("bell-count");
+  if (bell) {
+    api("/api/v1/messages/unread").then(function (r) { if (r.ok && r.body.unread) { bell.textContent = r.body.unread > 99 ? "99+" : String(r.body.unread); bell.hidden = false; } });
+  }
+
+  window.School = { api: api, toast: toast, message: message, showError: showError, phone: phone, push: pushNow,
     dates: { iso: isoOf, dmy: dmy, ok: dateOk, field: dateField },
     form: { marks: marks, error: fieldError, clear: clearErrors, check: check } };
 

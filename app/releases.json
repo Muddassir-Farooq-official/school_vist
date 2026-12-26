@@ -1,5 +1,38 @@
 [
   {
+    "version": "7.1.0",
+    "date": "2026-12-26",
+    "title": "Messages and notifications",
+    "summary": "The school sends notices to parents in the portal and as notifications on their phone; parents are told when their child is absent and when a fee is due.",
+    "changes": [
+      {
+        "kind": "new",
+        "for": "School admins, principal, campus heads",
+        "text": "Messages → Send a notice: to the whole school, a campus, a class, a section or one family (by a child's admission no.), for parents, and staff too for the school or a campus."
+      },
+      {
+        "kind": "new",
+        "for": "Parents",
+        "text": "Messages (on the phone's bottom bar, and the bell at the top): the school's notices, newest first, with the unread ones marked. Turn on notifications to get them on the phone even when the portal is closed."
+      },
+      {
+        "kind": "new",
+        "for": "Parents",
+        "text": "When the class teacher marks a child absent today, the family is told straight away."
+      },
+      {
+        "kind": "new",
+        "for": "Accounts, school admins",
+        "text": "Not paid → Remind these families: one fee reminder for each family, with each child's amount, challan and due date."
+      },
+      {
+        "kind": "new",
+        "for": "Everyone",
+        "text": "Notifications work on Android phones and computers in Chrome, Edge and Firefox, and on iPhones once the portal is added to the Home Screen. No SMS or WhatsApp costs."
+      }
+    ]
+  },
+  {
     "version": "7.0.0",
     "date": "2026-12-26",
     "title": "Attendance",

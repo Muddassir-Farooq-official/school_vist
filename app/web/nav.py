@@ -11,6 +11,8 @@ MARKERS = (Role.ADMIN, Role.PRINCIPAL, Role.CAMPUS_HEAD, Role.TEACHER)
 # slug, label, path, roles, group ("" = top), icon (templates/_icons.html), on the phone's bottom bar, short label, search words
 ITEMS: list[dict] = [
     {"slug": "home", "label": "Home", "href": "/home", "roles": Role.ALL, "group": "", "icon": "dashboard", "mobile": True},
+    {"slug": "messages", "label": "Messages", "href": "/messages", "roles": Role.ALL, "group": "", "icon": "megaphone",
+     "mobile_for": (Role.PARENT, Role.STUDENT), "keywords": "notices inbox notifications announcements"},
     {"slug": "students", "label": "Students", "href": "/students", "roles": STAFF, "group": "Students", "icon": "students", "mobile": True,
      "keywords": "pupils list search family"},
     {"slug": "admit", "label": "Admit a student", "href": "/students/new", "roles": STAFF, "group": "Students", "icon": "plus", "keywords": "new admission form"},
