@@ -3,6 +3,6 @@ from app.audit.models import AuditEvent  # noqa: F401
 from app.auth.models import TwoFactor, User, UserRole  # noqa: F401
 from app.backups.models import BackupRun, Heartbeat, ServerJob  # noqa: F401
 from app.console.models import Licence  # noqa: F401
-from app.students.models import AdmissionCounter, Family, Student  # noqa: F401
+from app.students.models import AdmissionCounter, CertCounter, Certificate, Family, Student  # noqa: F401
 from app.admissions.models import AdmissionClass, Applicant, AppCounter, Examiner, Seats  # noqa: F401
 from app.school.models import Campus, ClassGroup, School, SchoolClass, Section, Session, Subject  # noqa: F401

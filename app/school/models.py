@@ -47,6 +47,7 @@ class School(TimeMixin, Base):
     email: Mapped[str] = mapped_column(String(120), nullable=False, default="")
     website: Mapped[str] = mapped_column(String(120), nullable=False, default="")
     principal_name: Mapped[str] = mapped_column(String(120), nullable=False, default="")
+    logo: Mapped[str] = mapped_column(String(80), nullable=False, default="", server_default="")   # file in <storage>/branding/
     students_sign_in: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")   # each school decides
     __table_args__ = (CheckConstraint("id = 1", name="one_row"),)
 

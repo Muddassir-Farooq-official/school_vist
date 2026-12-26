@@ -316,6 +316,7 @@ async def upload(request: Request, file: UploadFile = File(...), check: bool = F
             roll = next_roll[sec.id]
         next_roll[sec.id] = max(next_roll.get(sec.id, 1), roll + 1)
         st = Student(admission_no=g["admission_no"], admission_year=None, admission_serial=None, admitted_on=g["admitted_on"], uploaded=True,
+                     admitted_class="",                    # not known for an uploaded student: the SLC asks for it
                      **{k: g[k] for k in ("full_name", "gender", "date_of_birth", "b_form", "religion", "nationality", "blood_group", "medical_notes",
                                           "previous_school")},
                      photo="", family_id=f.id, campus_id=sec.campus_id, section_id=sec.id, roll_no=roll, status=Status.ACTIVE)

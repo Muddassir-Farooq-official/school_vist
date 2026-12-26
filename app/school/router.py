@@ -70,7 +70,7 @@ async def overview(session_id: uuid.UUID | None = None, db: AsyncSession = Depen
     missing = [text for _, text in gaps]
     return {
         "school": None if school is None else {k: getattr(school, k) for k in ("name", "short_name", "registration_no", "board", "address", "city",
-                                                                              "phone", "email", "website", "principal_name", "students_sign_in")},
+                                                                              "phone", "email", "website", "principal_name", "students_sign_in", "logo")},
         "campuses": [{"id": str(c.id), "name": c.name, "address": c.address, "phone": c.phone, "is_active": c.is_active} for c in campuses],
         "sessions": [{"id": str(s.id), "name": s.name, "starts_on": s.starts_on.isoformat(), "ends_on": s.ends_on.isoformat(), "is_current": s.is_current}
                      for s in sessions],
@@ -469,4 +469,4 @@ info = APIRouter(prefix="/api/v1/school", tags=["setup"])
 @info.get("", summary="The school's name, address and contact details (printed on slips, letters and vouchers)")
 async def school_info(db: AsyncSession = Depends(get_db), user: User = Depends(require(Role.ADMIN, Role.PRINCIPAL, Role.CAMPUS_HEAD, Role.ACCOUNTS, Role.TEACHER))) -> dict:
     s = await db.get(School, 1)
-    return {k: getattr(s, k) if s else "" for k in ("name", "short_name", "address", "city", "phone", "email", "website", "board")}
+    return {k: getattr(s, k) if s else "" for k in ("name", "short_name", "address", "city", "phone", "email", "website", "board", "logo")}

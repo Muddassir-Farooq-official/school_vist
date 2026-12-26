@@ -13,6 +13,7 @@ import uuid
 from datetime import date
 
 from sqlalchemy import Boolean, CheckConstraint, Date, ForeignKey, Index, Integer, String, UniqueConstraint, text
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.db import Base, IdMixin, TimeMixin
@@ -75,6 +76,12 @@ class Student(IdMixin, TimeMixin, Base):
     photo: Mapped[str] = mapped_column(String(80), nullable=False, default="")               # file name in <storage>/photos/
     status: Mapped[str] = mapped_column(String(12), nullable=False, default=Status.ACTIVE)
     uploaded: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")   # came from the spreadsheet upload
+    admitted_class: Mapped[str] = mapped_column(String(80), nullable=False, default="", server_default="")      # e.g. "Class 3", for the SLC
+    # leaving (Phase 1d): the date, why, and what the certificate says
+    left_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+    leaving_reason: Mapped[str] = mapped_column(String(200), nullable=False, default="", server_default="")
+    conduct: Mapped[str] = mapped_column(String(40), nullable=False, default="", server_default="")
+    last_exam: Mapped[str] = mapped_column(String(150), nullable=False, default="", server_default="")
 
     family_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("families.id", ondelete="RESTRICT"), nullable=False, index=True)
     campus_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("campuses.id", ondelete="RESTRICT"), nullable=False, index=True)
@@ -89,5 +96,42 @@ class AdmissionCounter(Base):
     """The last serial given for each session year (one serial for the whole school)."""
     __tablename__ = "admission_counters"
 
+    year: Mapped[int] = mapped_column(Integer, primary_key=True)
+    last: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+
+CONDUCTS = ("Excellent", "Very good", "Good", "Satisfactory")
+REASONS = ("Completed school", "Moving to another school", "Family moving to another city", "Parent's job transfer", "Financial reasons", "Long absence")
+
+
+class CertKind:
+    SLC = "SLC"          # School Leaving Certificate
+    CC = "CC"            # Character Certificate
+    LABELS = {SLC: "School Leaving Certificate", CC: "Character Certificate"}
+
+
+class Certificate(IdMixin, TimeMixin, Base):
+    """One certificate given to a student. What it says is kept as issued (data), so a reprint says the same.
+    Serial: SLC-2026-0001 / CC-2026-0001 (by the session's start year). A reprint keeps the serial, marked Duplicate."""
+    __tablename__ = "certificates"
+    __table_args__ = (UniqueConstraint("kind", "year", "number", name="uq_certificates_kind_year_number"),
+                      CheckConstraint("kind IN ('SLC', 'CC')", name="kind"))
+
+    kind: Mapped[str] = mapped_column(String(4), nullable=False)
+    year: Mapped[int] = mapped_column(Integer, nullable=False)
+    number: Mapped[int] = mapped_column(Integer, nullable=False)
+    serial: Mapped[str] = mapped_column(String(20), nullable=False, unique=True)
+    student_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("students.id", ondelete="RESTRICT"), nullable=False, index=True)
+    issued_on: Mapped[date] = mapped_column(Date, nullable=False)
+    issued_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    data: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    verify_code: Mapped[str] = mapped_column(String(24), nullable=False, unique=True)
+    prints: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+
+class CertCounter(Base):
+    __tablename__ = "certificate_counters"
+
+    kind: Mapped[str] = mapped_column(String(4), primary_key=True)
     year: Mapped[int] = mapped_column(Integer, primary_key=True)
     last: Mapped[int] = mapped_column(Integer, nullable=False, default=0)

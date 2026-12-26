@@ -11,6 +11,38 @@
   <div class="logins" id="sf-logins"></div>
 </section>
 
+<section class="card" id="sf-leave-card" hidden>
+  <h2>Leaving and certificates</h2>
+  <div id="sf-leave-active">
+    <p class="hint">When the student leaves or is struck off, their record stays here: they can be admitted again later with the same admission number.</p>
+    <div class="grid3">
+      <div><label for="lv-status">What happened</label><select id="lv-status"><option value="LEFT">Left the school</option><option value="STRUCK_OFF">Struck off</option></select></div>
+      <div><label for="lv-on">On</label><input id="lv-on" type="date" /></div>
+      <div><label for="lv-reason">Reason</label><input id="lv-reason" maxlength="200" list="lv-reasons" /><datalist id="lv-reasons"></datalist></div>
+      <div><label for="lv-conduct">Conduct</label><select id="lv-conduct"><option value="">Not now</option></select></div>
+      <div><label for="lv-exam">Last exam passed</label><input id="lv-exam" maxlength="150" placeholder="e.g. Annual 2026, Class 5, 78%" /></div>
+      <div><button type="button" class="btn" id="lv-save">Save</button></div>
+    </div>
+  </div>
+  <div id="sf-leave-gone" hidden>
+    <p id="lv-gone-text"></p>
+    <div class="grid3">
+      <div><label for="rd-section">Admit again to</label><select id="rd-section"></select></div>
+      <div><button type="button" class="btn" id="rd-save">Admit again</button> <button type="button" class="btn" id="rd-anyway" hidden>Admit anyway</button></div>
+    </div>
+  </div>
+  <h3>Certificates</h3>
+  <div id="ct-list"></div>
+  <p class="hint">Unpaid dues are not checked yet: that comes with Fees.</p>
+  <div class="grid3" id="ct-form">
+    <div><label for="ct-kind">Certificate</label><select id="ct-kind"><option value="CC">Character Certificate</option><option value="SLC">School Leaving Certificate</option></select></div>
+    <div><label for="ct-conduct">Conduct</label><select id="ct-conduct"></select></div>
+    <div id="ct-exam-box"><label for="ct-exam">Last exam passed</label><input id="ct-exam" maxlength="150" /></div>
+    <div id="ct-adm-box" hidden><label for="ct-adm">Class at admission</label><input id="ct-adm" maxlength="80" placeholder="e.g. Class 3" /></div>
+    <div><button type="button" class="btn" id="ct-issue">Give the certificate</button></div>
+  </div>
+</section>
+
 <div class="notice" id="sf-none" hidden>There is no current session with sections yet. A school admin sets these up in School setup.</div>
 
 <form id="sf-form" novalidate>
