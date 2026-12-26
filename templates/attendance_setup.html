@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Attendance setup{% endblock %}
+{% block heading %}Attendance setup{% endblock %}
+{% block subtitle %}<div class="content-subtitle">Who takes each section's roll call, and the days the school is closed. Sundays are always off.</div>{% endblock %}
+{% block content %}
+<div class="notice" id="as-readonly" hidden>Only a school admin can change these.</div>
+<section class="card">
+  <h2>Class teachers</h2>
+  <p class="hint">The class teacher takes the section's roll call each day. The office can always take or correct it.</p>
+  <div class="table-wrap"><table class="dash-table"><thead><tr><th>Section</th><th>Campus</th><th>Class teacher</th></tr></thead><tbody id="as-rows"></tbody></table></div>
+</section>
+<section class="card">
+  <h2>Holidays</h2>
+  <p class="hint">No roll call is asked on these days, and they are not counted in attendance.</p>
+  <div class="table-wrap"><table class="dash-table"><thead><tr><th>Holiday</th><th>From</th><th>To</th><th class="num">Days</th><th></th></tr></thead><tbody id="as-hols"></tbody></table></div>
+  <div id="as-add">
+    <h3>Add a holiday</h3>
+    <div class="grid3">
+      <div><label for="ah-name">Name</label><input id="ah-name" maxlength="80" required placeholder="e.g. Summer vacation, Eid ul Adha" /></div>
+      <div><label for="ah-from">First day</label><input id="ah-from" type="date" required /></div>
+      <div><label for="ah-to">Last day</label><input id="ah-to" type="date" /><p class="hint">Leave empty for one day.</p></div>
+    </div>
+    <div class="fx-actions"><button type="button" class="role-btn" id="ah-save">Add the holiday</button></div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="/static/js/attendance_setup.js?v={{ version }}"></script>{% endblock %}

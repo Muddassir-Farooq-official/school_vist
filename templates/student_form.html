@@ -21,6 +21,7 @@
     <button type="button" class="ss-tab active" role="tab" aria-selected="true" data-tab="profile">Profile</button>
     <button type="button" class="ss-tab" role="tab" aria-selected="false" data-tab="family">Family and siblings <span class="ss-count" id="sf-sib-count"></span></button>
     <button type="button" class="ss-tab" role="tab" aria-selected="false" data-tab="logins">Sign-ins</button>
+    <button type="button" class="ss-tab" role="tab" aria-selected="false" data-tab="attendance">Attendance</button>
     <button type="button" class="ss-tab" role="tab" aria-selected="false" data-tab="fees">Fees</button>
     <button type="button" class="ss-tab" role="tab" aria-selected="false" data-tab="leaving">Leaving and certificates</button>
   </nav>
@@ -127,6 +128,13 @@
   <h2>Sign-ins</h2>
   <p class="hint">The parent signs in with their mobile number; a student with their admission number. A new first password works once: they then choose their own.</p>
   <div class="logins" id="sf-logins"></div>
+</section>
+
+<section class="card" data-tab="attendance" id="sf-att-card" hidden>
+  <div class="item-head"><h2>Attendance</h2><a class="btn small" id="sf-att-register" href="/attendance/register">Open the register</a></div>
+  <div class="kpi-row" id="sf-att-kpis"></div>
+  <h3>Recent absences and leave</h3>
+  <div id="sf-att-away"></div>
 </section>
 
 <section class="card" data-tab="fees" id="sf-fee-card" hidden>

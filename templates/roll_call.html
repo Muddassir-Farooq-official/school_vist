@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "_icons.html" import nav_icon %}
+{% block title %}Roll call{% endblock %}
+{% block heading %}Roll call{% endblock %}
+{% block subtitle %}<div class="content-subtitle">Once a day for each section. Everyone starts as present: tap who is absent, late or on leave, then save.</div>{% endblock %}
+{% block content %}
+<div id="rc">
+  <section class="card rc-day">
+    <button type="button" class="secondary-btn rc-step" id="rc-prev" aria-label="The day before">{{ nav_icon("chevron-left") }}</button>
+    <div class="rc-date"><label for="rc-on" class="sr-only">Day</label><input id="rc-on" type="date" /><span class="hint" id="rc-dayname"></span></div>
+    <button type="button" class="secondary-btn rc-step rc-next" id="rc-next" aria-label="The day after">{{ nav_icon("chevron-left") }}</button>
+    <button type="button" class="btn small" id="rc-today">Today</button>
+  </section>
+  <div class="notice" id="rc-closed" hidden></div>
+
+  <section id="rc-list">
+    <div class="rc-sections" id="rc-sections"></div>
+    <div class="empty-state card" id="rc-none" hidden><strong>No sections to take</strong><p id="rc-none-text"></p></div>
+  </section>
+
+  <section id="rc-sheet" hidden>
+    <div class="card rc-head">
+      <div><h2 id="rc-title"></h2><p class="hint" id="rc-sub"></p></div>
+      <div class="row wrap"><button type="button" class="btn small" id="rc-back">{{ nav_icon("chevron-left") }} All sections</button><button type="button" class="btn small" id="rc-all">Everyone present</button></div>
+    </div>
+    <div class="panel"><ul class="rc-kids" id="rc-kids"></ul></div>
+    <div class="stx-bar" id="rc-bar">
+      <div class="stx-bar-row"><p class="rc-counts" id="rc-counts"></p><span class="stx-bar-gap"></span><button type="button" class="role-btn" id="rc-save">Save the roll call</button></div>
+    </div>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/js/roll_call.js?v={{ version }}"></script>{% endblock %}

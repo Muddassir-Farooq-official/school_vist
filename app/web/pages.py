@@ -193,6 +193,24 @@ async def challans_print_page(request: Request, user: User | None = Depends(opti
     return await _roles_page(request, user, (Role.ADMIN, Role.ACCOUNTS, Role.PARENT, Role.STUDENT), "challan_print.html", "challans")
 
 
+ATT = (Role.ADMIN, Role.PRINCIPAL, Role.CAMPUS_HEAD, Role.TEACHER)
+
+
+@router.get("/attendance")
+async def roll_call_page(request: Request, user: User | None = Depends(optional_user)):
+    return await _roles_page(request, user, ATT, "roll_call.html", "roll-call")
+
+
+@router.get("/attendance/register")
+async def register_page(request: Request, user: User | None = Depends(optional_user)):
+    return await _roles_page(request, user, ATT, "attendance_register.html", "register")
+
+
+@router.get("/attendance/setup")
+async def attendance_setup_page(request: Request, user: User | None = Depends(optional_user)):
+    return await _roles_page(request, user, (Role.ADMIN, Role.PRINCIPAL, Role.CAMPUS_HEAD), "attendance_setup.html", "attendance-setup")
+
+
 @router.get("/fees/pay")
 async def pay_page(request: Request, user: User | None = Depends(optional_user)):
     return await _roles_page(request, user, (Role.ADMIN, Role.ACCOUNTS), "pay.html", "pay")

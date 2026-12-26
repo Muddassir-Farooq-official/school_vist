@@ -1,5 +1,43 @@
 [
   {
+    "version": "7.0.0",
+    "date": "2026-12-26",
+    "title": "Attendance",
+    "summary": "Each section's class teacher takes the roll call once a day on their phone; the office sees who is at school, corrects mistakes and prints monthly registers; parents see their child's attendance.",
+    "changes": [
+      {
+        "kind": "new",
+        "for": "School admins",
+        "text": "Attendance setup: choose the class teacher of each section, and add holidays and vacations. Sundays are always off; no roll call is asked on holidays."
+      },
+      {
+        "kind": "new",
+        "for": "Teachers",
+        "text": "Roll call (on the phone's bottom bar): your sections for the day; everyone starts as present, tap Absent, Late or Leave, and save. You can still change the last two school days."
+      },
+      {
+        "kind": "new",
+        "for": "School admins, principal, campus heads",
+        "text": "Take or correct any section's roll call on any day of the session. The home page shows who is at school today, how many are absent, and which sections have not taken the roll call yet."
+      },
+      {
+        "kind": "new",
+        "for": "Office staff, teachers",
+        "text": "Registers: a section's month with every student and every school day, the days present and absent and the %, ready to print on A4 landscape."
+      },
+      {
+        "kind": "new",
+        "for": "Office staff",
+        "text": "An Attendance tab on each student: today, this month, this session, and the recent absences and leave."
+      },
+      {
+        "kind": "new",
+        "for": "Parents",
+        "text": "Each child's card on the home page shows this month's attendance % and today's mark."
+      }
+    ]
+  },
+  {
     "version": "6.1.0",
     "date": "2026-12-26",
     "title": "The new look on every page",
