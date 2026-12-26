@@ -1,6 +1,6 @@
 [project]
 name = "school-vist"
-version = "4.4.0"
+version = "4.5.0"
 description = "A school and college system for Pakistan: one portal per school, built from scratch in December 2026"
 requires-python = ">=3.12"
 # Docker installs the exact pinned versions in requirements.lock (with hashes); keep both in step when adding a package.
@@ -23,6 +23,7 @@ dependencies = [
     "httpx>=0.27.0",
     "cryptography>=44.0",       # the authenticator-app key, stored encrypted (app/auth/totp.py)
     "segno==1.6.6",             # the QR code for setting up two-step sign-in; pure Python
+    "pillow>=11.0",             # student photos: checked, turned upright, made small
 ]
 
 [project.optional-dependencies]

@@ -70,7 +70,7 @@ async def overview(session_id: uuid.UUID | None = None, db: AsyncSession = Depen
     missing = [text for _, text in gaps]
     return {
         "school": None if school is None else {k: getattr(school, k) for k in ("name", "short_name", "registration_no", "board", "address", "city",
-                                                                              "phone", "email", "website", "principal_name")},
+                                                                              "phone", "email", "website", "principal_name", "students_sign_in")},
         "campuses": [{"id": str(c.id), "name": c.name, "address": c.address, "phone": c.phone, "is_active": c.is_active} for c in campuses],
         "sessions": [{"id": str(s.id), "name": s.name, "starts_on": s.starts_on.isoformat(), "ends_on": s.ends_on.isoformat(), "is_current": s.is_current}
                      for s in sessions],
@@ -97,6 +97,7 @@ class SchoolIn(BaseModel):
     email: str = Field(default="", max_length=120)
     website: str = Field(default="", max_length=120)
     principal_name: str = Field(default="", max_length=120)
+    students_sign_in: bool = False
 
 
 @router.put("/school", summary="The school's name and details (printed on letters, vouchers and report cards later)")
@@ -106,7 +107,7 @@ async def save_school(body: SchoolIn, request: Request, db: AsyncSession = Depen
         s = School(id=1, name=clean(body.name))
         db.add(s)
     for k, v in body.model_dump().items():
-        setattr(s, k, clean(v))
+        setattr(s, k, clean(v) if isinstance(v, str) else v)
     if s.email and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", s.email):
         raise ValidationFailed("The email address does not look right.")
     await record(db, "setup.school", actor=user, entity_type="school", entity_id="1", summary=f"School details saved: {s.name}", request=request)

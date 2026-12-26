@@ -85,17 +85,27 @@ async def test_the_ladder(client, make_user, monkeypatch):
     assert log["total"] == 5 and log["items"][0]["summary"] == "Class removed: One"
 
 
-async def test_demo_seed_builds_a_full_school():
+async def test_demo_seed_builds_a_full_school(monkeypatch, tmp_path):
     from sqlalchemy import func, select
 
+    from app.core.config import settings
     from app.core.db import SessionLocal
     from app.school.models import SchoolClass, Section, Subject
+    from app.students.models import Family, Student
     from scripts.seed_demo import main
 
+    monkeypatch.setattr(settings, "storage_local_path", str(tmp_path))
     assert await main() == 0
     async with SessionLocal() as s:
         assert (await s.execute(select(func.count()).select_from(SchoolClass))).scalar_one() == 15
         assert (await s.execute(select(func.count()).select_from(Section))).scalar_one() == 53
         practical = (await s.execute(select(Subject).where(Subject.practical_marks > 0))).scalars().all()
         assert practical and all(x.practical_marks < x.total_marks for x in practical)
+        assert (await s.execute(select(func.count()).select_from(Student))).scalar_one() == 106
+        ayesha = (await s.execute(select(Student).where(Student.admission_no == "2026-001"))).scalar_one()
+        assert ayesha.full_name == "Ayesha Tariq" and ayesha.user_id is not None
+        tariq = await s.get(Family, ayesha.family_id)
+        assert tariq and tariq.mobile == "03001234567" and tariq.parent_user_id is not None
+    assert len(list((tmp_path / "photos").iterdir())) == 106
+    assert await main() == 0                                    # a second run adds nothing
     assert await main() == 0                                                                      # running it again adds nothing

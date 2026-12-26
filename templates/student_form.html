@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}{% if student_id %}Student{% else %}Admit a student{% endif %}{% endblock %}
+{% block heading %}{% if student_id %}Student{% else %}Admit a student{% endif %}{% endblock %}
+{% block content %}
+<div id="sf" data-student="{{ student_id }}">
+<section class="card" id="sf-head" hidden>
+  <div class="profile-head">
+    <img id="sf-head-photo" class="photo" alt="" hidden />
+    <div><h2 id="sf-head-name"></h2><p class="hint" id="sf-head-meta"></p></div>
+  </div>
+  <div class="logins" id="sf-logins"></div>
+</section>
+
+<div class="notice" id="sf-none" hidden>There is no current session with sections yet. A school admin sets these up in School setup.</div>
+
+<form id="sf-form" novalidate>
+<section class="card">
+  <h2>Class</h2>
+  <div class="grid2">
+    <div><label for="sf-section">Class and section</label><select id="sf-section" required></select><p class="hint" id="sf-section-hint"></p></div>
+    <div id="sf-date-box"><label for="sf-date">Date of admission</label><input id="sf-date" type="date" required /></div>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Student</h2>
+  <div class="with-photo">
+    <div class="photo-box">
+      <img id="sf-photo-img" class="photo" alt="Student's photo" hidden />
+      <span class="photo none" id="sf-photo-none" aria-hidden="true">Photo</span>
+      <label class="btn small" for="sf-photo">Choose photo</label>
+      <input id="sf-photo" type="file" accept="image/jpeg,image/png,image/webp" capture="user" class="sr-only" />
+    </div>
+    <div class="grid2">
+      <div><label for="sf-name">Full name</label><input id="sf-name" maxlength="120" required autocomplete="off" /></div>
+      <div><label for="sf-gender">Gender</label><select id="sf-gender" required><option value="">Choose</option><option value="M">Male</option><option value="F">Female</option></select></div>
+      <div><label for="sf-dob">Date of birth</label><input id="sf-dob" type="date" required /></div>
+      <div><label for="sf-bform">B-Form number</label><input id="sf-bform" inputmode="numeric" maxlength="15" placeholder="12345-1234567-1" required /></div>
+      <div><label for="sf-religion">Religion</label><input id="sf-religion" maxlength="30" value="Islam" /></div>
+      <div><label for="sf-nationality">Nationality</label><input id="sf-nationality" maxlength="40" value="Pakistani" /></div>
+      <div><label for="sf-blood">Blood group</label><select id="sf-blood"><option value="">Not known</option></select></div>
+      <div><label for="sf-medical">Medical notes</label><input id="sf-medical" maxlength="500" placeholder="Allergies, conditions (optional)" /></div>
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Family</h2>
+  <p class="hint">Brothers and sisters are kept together by the father's or guardian's CNIC.</p>
+  <div class="grid2">
+    <div><label for="sf-cnic">Father's / guardian's CNIC</label><input id="sf-cnic" inputmode="numeric" maxlength="15" placeholder="12345-1234567-1" required /></div>
+    <div><label for="sf-father">Father's name</label><input id="sf-father" maxlength="120" required /></div>
+  </div>
+  <div class="notice ok" id="sf-family-found" hidden></div>
+  <div class="grid2">
+    <div><label for="sf-relation">Guardian is the student's</label><select id="sf-relation"></select></div>
+    <div id="sf-gname-box" hidden><label for="sf-gname">Guardian's name</label><input id="sf-gname" maxlength="120" /></div>
+    <div><label for="sf-mobile">Mobile number (the parent signs in with it)</label><input id="sf-mobile" inputmode="tel" maxlength="15" placeholder="0300-1234567" required /></div>
+    <div><label for="sf-mobile2">Second contact number</label><input id="sf-mobile2" inputmode="tel" maxlength="15" /></div>
+    <div><label for="sf-mother">Mother's name</label><input id="sf-mother" maxlength="120" /></div>
+    <div><label for="sf-mcnic">Mother's CNIC</label><input id="sf-mcnic" inputmode="numeric" maxlength="15" /></div>
+  </div>
+  <label for="sf-address">Home address</label><input id="sf-address" maxlength="250" />
+</section>
+
+<section class="card" id="sf-prev-card">
+  <h2>Previous school</h2>
+  <p class="hint" id="sf-prev-hint"></p>
+  <div class="grid3">
+    <div><label for="sf-pschool">School</label><input id="sf-pschool" maxlength="150" /></div>
+    <div><label for="sf-pclass">Last class there</label><input id="sf-pclass" maxlength="40" /></div>
+    <div><label for="sf-presult">Result / board roll no.</label><input id="sf-presult" maxlength="150" /></div>
+  </div>
+</section>
+
+<section class="card">
+  <p class="error" id="sf-error" role="alert" hidden></p>
+  <div class="row wrap">
+    <button type="submit" class="btn primary" id="sf-save">Admit</button>
+    <button type="button" class="btn primary" id="sf-anyway" hidden>Admit anyway</button>
+  </div>
+</section>
+</form>
+
+<section class="card slip" id="sf-done" hidden>
+  <h2 id="sf-done-title"></h2>
+  <p id="sf-done-text"></p>
+  <div id="sf-done-logins"></div>
+  <div class="row wrap no-print">
+    <button type="button" class="btn" id="sf-print">Print</button>
+    <a class="btn" id="sf-open">Open the student</a>
+    <a class="btn primary" href="/students/new" style="margin-top:0">Admit another</a>
+  </div>
+</section>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/js/student_form.js"></script>{% endblock %}
