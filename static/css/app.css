@@ -378,10 +378,35 @@ input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="
 .cp-sign { margin-top: auto; display: flex; justify-content: space-between; padding-top: 22px; }
 .cp-sign span { border-top: 1px solid #0f172a; padding-top: 2px; min-width: 80px; text-align: center; font-size: 10px; }
 @media print {
-  @page { size: A4 landscape; margin: 7mm; }
-  .cp-page { border: 0; border-radius: 0; margin: 0; height: 194mm; page-break-after: always; break-after: page; }
+  @page challan { size: A4 landscape; margin: 7mm; }
+  .cp-page { page: challan; border: 0; border-radius: 0; margin: 0; height: 194mm; page-break-after: always; break-after: page; }
   .cp-page:last-child { page-break-after: auto; break-after: auto; }
 }
 @media (max-width: 900px) { .cp-page { grid-template-columns: 1fr; } .cp-copy { border-left: 0; border-top: 1px dashed #94a3b8; } .cp-copy:first-child { border-top: 0; } }
 .sd-tools .secondary-btn { white-space: nowrap; }
 @media (max-width: 640px) { .ch-table .sd-act { display: block; grid-column: 2; grid-row: 3; } .ch-table .sd-status { grid-row: 1; } }
+.hm-fee { display: block; margin-top: 6px; font-size: .86rem; } .hm-fee.ok { color: var(--success); font-weight: 600; } .hm-fee.late { color: var(--danger); }
+.hm-fee-print { margin-top: 6px !important; }
+
+/* ---------------------------------------------------------------- payments (5.2) */
+.py-results { margin: 0; padding: 6px 10px 10px; }
+.py-results a { justify-content: space-between; }
+.py-owe { text-align: right; font-weight: 700; white-space: nowrap; }
+.py-late, .py-owe small { display: block; color: var(--danger); font-weight: 600; font-size: .76rem; }
+.py-hint { padding: 0 18px 14px; margin: 0; }
+.py-sum { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 10px 0; }
+.py-sum > div { border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
+.py-sum small { color: var(--text-secondary); font-size: .76rem; text-transform: uppercase; letter-spacing: .04em; }
+.py-sum b { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+.py-sum .py-left { background: var(--blue-50); border-color: var(--blue-500); }
+.py-sum [hidden] { display: none; }
+.py-total-now { margin: 0; }
+.rc-paper { display: grid; gap: 0; background: #fff; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; max-width: 760px; }
+.rc-copy { padding: 14px 18px; font-size: 12px; display: flex; flex-direction: column; gap: 8px; border-top: 1px dashed #94a3b8; }
+.rc-copy:first-child { border-top: 0; }
+.rc-copy h3 { margin: 0; font-size: 14px; }
+.rc-label { margin-left: auto; font-size: 10px; font-weight: 700; text-transform: uppercase; background: #f1f5f9; padding: 3px 6px; border-radius: 4px; }
+.rc-void { margin: 0; color: #b91c1c; font-weight: 800; }
+@page receipt { size: A4 portrait; margin: 10mm; }
+@media print { .rc-paper { page: receipt; border: 0; max-width: none; } .rc-copy { height: 135mm; } }
+.pm-void td { text-decoration: line-through; color: var(--text-muted); }

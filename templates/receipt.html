@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Receipt{% endblock %}
+{% block heading %}Receipt{% endblock %}
+{% block content %}
+<div id="rc" data-payment="{{ payment_id }}">
+  <div class="row wrap no-print" style="margin-bottom:12px">
+    <button type="button" class="role-btn" id="rc-print">Print</button>
+    <a class="btn" href="/fees/pay" id="rc-back">Next payment</a>
+    <button type="button" class="btn danger" id="rc-cancel" hidden>Cancel this payment</button>
+  </div>
+  <div class="card no-print" id="rc-cancel-box" hidden>
+    <label for="rc-why">Why is this payment cancelled?</label>
+    <input id="rc-why" maxlength="200" placeholder="e.g. Entered twice; wrong student" />
+    <div class="row wrap fx-actions"><button type="button" class="btn danger" id="rc-cancel-go">Cancel the payment</button><button type="button" class="btn" id="rc-cancel-no">Keep it</button></div>
+  </div>
+  <article class="rc-paper" id="rc-paper" hidden></article>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/js/receipt.js?v={{ version }}"></script>{% endblock %}

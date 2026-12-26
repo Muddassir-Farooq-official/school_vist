@@ -190,7 +190,27 @@ async def challans_page(request: Request, user: User | None = Depends(optional_u
 
 @router.get("/fees/challans/print")
 async def challans_print_page(request: Request, user: User | None = Depends(optional_user)):
-    return await _roles_page(request, user, (Role.ADMIN, Role.ACCOUNTS), "challan_print.html", "challans")
+    return await _roles_page(request, user, (Role.ADMIN, Role.ACCOUNTS, Role.PARENT, Role.STUDENT), "challan_print.html", "challans")
+
+
+@router.get("/fees/pay")
+async def pay_page(request: Request, user: User | None = Depends(optional_user)):
+    return await _roles_page(request, user, (Role.ADMIN, Role.ACCOUNTS), "pay.html", "pay")
+
+
+@router.get("/fees/payments")
+async def payments_page(request: Request, user: User | None = Depends(optional_user)):
+    return await _staff_page(request, user, "payments.html", "received")
+
+
+@router.get("/fees/defaulters")
+async def defaulters_page(request: Request, user: User | None = Depends(optional_user)):
+    return await _staff_page(request, user, "defaulters.html", "defaulters")
+
+
+@router.get("/fees/receipts/{payment_id}")
+async def receipt_page(payment_id: uuid.UUID, request: Request, user: User | None = Depends(optional_user)):
+    return await _roles_page(request, user, Role.ALL, "receipt.html", "received", payment_id=str(payment_id))
 
 
 @router.get("/fees/setup")

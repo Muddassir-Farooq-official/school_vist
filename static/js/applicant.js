@@ -202,7 +202,7 @@
   $("ap-adm-challan").addEventListener("click", async function () {
     const r = await S.api("/api/v1/fees/challans/admission/" + $("ap-adm-challan").getAttribute("data-student"), { method: "POST" });
     if (!r.ok) { S.toast(S.message(r.body, "Not made.")); return; }
-    try { sessionStorage.setItem("challan_print_ids", JSON.stringify([r.body.id])); } catch (e) { return; }
+    try { sessionStorage.setItem("challan_print_ids", JSON.stringify([r.body.id])); sessionStorage.removeItem("challan_print_mine"); } catch (e) { return; }
     location.href = "/fees/challans/print";
   });
 

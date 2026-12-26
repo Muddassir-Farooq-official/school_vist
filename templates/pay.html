@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% from "_icons.html" import nav_icon %}
+{% block title %}Take a payment{% endblock %}
+{% block heading %}Take a payment{% endblock %}
+{% block subtitle %}<div class="content-subtitle">Find the student or the challan, take the money (all of it or part), and give the receipt.</div>{% endblock %}
+{% block content %}
+<section class="panel sd-panel" id="py-find">
+  <div class="sd-toolbar">
+    <label class="sd-search" for="py-q">{{ nav_icon("search") }}<span class="sr-only">Find</span>
+      <input id="py-q" type="search" placeholder="Student's name, admission no. or challan no." autocomplete="off" autofocus /></label>
+  </div>
+  <ul class="hm-list py-results" id="py-results"></ul>
+  <p class="hint py-hint" id="py-hint">Type at least two letters. Only challans that are not fully paid are found.</p>
+</section>
+
+<div id="py-box" hidden>
+  <section class="card">
+    <div class="item-head"><div><h2 id="py-name"></h2><p class="hint" id="py-meta"></p></div><button type="button" class="btn small" id="py-other">Another student</button></div>
+    <div class="py-sum">
+      <div><small>Asked on this challan</small><b id="py-total"></b><span class="hint" id="py-lines"></span></div>
+      <div><small>Paid already</small><b id="py-paid"></b></div>
+      <div class="py-left"><small>Left to pay</small><b id="py-balance"></b></div>
+      <div id="py-fine-box"><small>Late fine today</small><b id="py-fine-due"></b><span class="hint" id="py-late"></span></div>
+    </div>
+    <div id="py-history"></div>
+  </section>
+
+  <section class="card" id="py-form">
+    <h2>Received</h2>
+    <div class="grid3">
+      <div><label for="py-amount">Towards the fees (Rs)</label><input id="py-amount" type="number" min="0" inputmode="numeric" required /><p class="hint">Less than what is left is a part payment: the rest stays on the challan.</p></div>
+      <div id="py-fine-in"><label for="py-fine">Towards the late fine (Rs)</label><input id="py-fine" type="number" min="0" inputmode="numeric" /></div>
+      <div id="py-why-box" hidden><label for="py-why">Why less fine</label><input id="py-why" maxlength="200" placeholder="e.g. Paid at the bank on time; principal's approval" /></div>
+      <div><label for="py-method">Paid</label><select id="py-method"><option value="CASH">Cash at school</option><option value="BANK">At the bank</option></select></div>
+      <div id="py-ref-box" hidden><label for="py-ref">Bank scroll / transaction no.</label><input id="py-ref" maxlength="60" /></div>
+      <div><label for="py-on">Day paid</label><input id="py-on" type="date" required /></div>
+    </div>
+    <div class="stx-bar-row fx-actions"><p class="py-total-now" id="py-now"></p><span class="stx-bar-gap"></span><button type="button" class="role-btn" id="py-save">Take the payment</button></div>
+  </section>
+</div>
+
+<section class="card slip" id="py-done" hidden>
+  <h2 id="py-done-title"></h2>
+  <p id="py-done-text"></p>
+  <div class="row wrap no-print"><a class="role-btn" id="py-receipt">Print the receipt</a><button type="button" class="btn" id="py-next">Next payment</button></div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="/static/js/pay.js?v={{ version }}"></script>{% endblock %}

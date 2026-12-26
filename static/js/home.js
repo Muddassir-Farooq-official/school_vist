@@ -6,6 +6,8 @@
   const $ = function (id) { return document.getElementById(id); };
   const esc = function (v) { const d = document.createElement("div"); d.textContent = v == null ? "" : String(v); return d.innerHTML; };
   const ICON = {
+    fees: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>',
+    clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
     students: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
     home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
     grid: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>',
@@ -59,6 +61,20 @@
     });
   }
 
+  function feeLine(f) {
+    if (!f) return "";
+    const money = function (n) { return "Rs " + Number(n || 0).toLocaleString("en-PK"); };
+    if (!f.owed) return f.paid_month ? '<span class="hm-fee ok">Fees paid: ' + esc(f.paid_month) + "</span>" : "";
+    return '<span class="hm-fee' + (f.late ? " late" : "") + '">' + (f.late ? "Late: " : "To pay: ") + "<b>" + money(f.owed) + "</b>" +
+      (f.late ? (f.fine_today ? " + fine " + money(f.fine_today) : "") : " by " + esc(window.School.dates.dmy(f.due_on))) + "</span>" +
+      '<button type="button" class="btn small hm-fee-print" data-challan="' + f.challan_id + '">Print the challan</button>';
+  }
+  document.addEventListener("click", function (e) {
+    const b = e.target.closest(".hm-fee-print"); if (!b) return;
+    try { sessionStorage.setItem("challan_print_ids", JSON.stringify([b.getAttribute("data-challan")])); sessionStorage.setItem("challan_print_mine", "1"); } catch (x) { return; }
+    location.href = "/fees/challans/print";
+  });
+
   function draw(d) {
     $("hm-greet").textContent = greet(d.name);
     $("hm-date").textContent = today();
@@ -78,6 +94,15 @@
         return "<tr><td>" + esc(c.name) + '</td><td class="num">' + c.students + '</td><td class="num">' + c.girls + '</td><td class="num">' + (c.students - c.girls) + "</td></tr>";
       }).join("") || '<tr><td colspan="4" class="empty-state">No campuses yet.</td></tr>';
       $("hm-campus").hidden = false; shown += 1;
+    }
+    if (d.fees) {
+      const f = d.fees, money = function (n) { return "Rs " + Number(n || 0).toLocaleString("en-PK"); };
+      $("hm-fees").innerHTML = kpi("green", "fees", "Received today", money(f.today), "cash and bank", "/fees/payments") +
+        kpi("blue", "fees", "Received in " + f.month_name.split(" ")[0], money(f.month), "this month so far", "/fees/payments?month=1") +
+        kpi("orange", "file", "Still to come", money(f.owed), "on open challans", "/fees/challans?status=UNPAID") +
+        kpi("red", "clock", "Late", f.defaulters, f.defaulters === 1 ? "challan past its due date" : "challans past their due date", "/fees/defaulters");
+      $("hm-fees").hidden = false;
+      if (d.roles.indexOf("ACCOUNTS") !== -1 && d.roles.indexOf("ADMIN") === -1) $("hm-kpis").parentNode.insertBefore($("hm-fees"), $("hm-kpis"));
     }
     if (d.admissions) {
       const a = d.admissions;
@@ -102,7 +127,7 @@
         const pic = c.has_photo ? '<img src="/api/v1/home/photo/' + c.id + '" alt="" loading="lazy" />' : '<span class="hm-kid-none" aria-hidden="true">' + esc(c.name.charAt(0)) + "</span>";
         return '<div class="hm-kid">' + pic + "<div><b>" + esc(c.name) + "</b><span>" + esc(c["class"] ? c["class"] + " · Section " + c.section : c.status_label) +
           (c.roll_no ? " · Roll no. " + c.roll_no : "") + "</span><span>Admission no. " + esc(c.admission_no) + (c.campus ? " · " + esc(c.campus) : "") + "</span>" +
-          (c.status !== "ACTIVE" ? '<span class="dash-chip warn">' + esc(c.status_label) + "</span>" : "") + "</div></div>";
+          (c.status !== "ACTIVE" ? '<span class="dash-chip warn">' + esc(c.status_label) + "</span>" : "") + feeLine(c.fees) + "</div></div>";
       }).join("") || '<p class="empty-state">No children are linked to your sign-in yet. Ask the school office.</p>';
       $("hm-kids").hidden = false; shown += 1;
     }

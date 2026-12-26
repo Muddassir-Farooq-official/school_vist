@@ -163,3 +163,43 @@ class ChallanLine(IdMixin, Base):
     name: Mapped[str] = mapped_column(String(80), nullable=False)
     amount: Mapped[int] = mapped_column(Integer, nullable=False)
     position: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+
+# ------------------------------------------------------------------ payments (Phase 2c)
+class Method:
+    CASH = "CASH"              # at the school's counter
+    BANK = "BANK"              # paid at the bank: the school enters it when the bank's stamped copy comes back
+    ALL = (CASH, BANK)
+    LABELS = {CASH: "Cash at school", BANK: "Paid at the bank"}
+
+
+class ReceiptCounter(Base):
+    __tablename__ = "receipt_counters"
+
+    year: Mapped[int] = mapped_column(Integer, primary_key=True)
+    last: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+
+class Payment(IdMixin, TimeMixin, Base):
+    """Money received against one challan: towards its fees and arrears, and towards the late fine (worked out on the day paid)."""
+    __tablename__ = "fee_payments"
+    __table_args__ = (UniqueConstraint("year", "serial", name="uq_fee_payments_serial"),
+                      CheckConstraint("method IN ('CASH', 'BANK')", name="method"),
+                      CheckConstraint("amount >= 0 AND fine >= 0 AND fine_due >= 0 AND amount + fine > 0", name="amounts"))
+
+    receipt_no: Mapped[str] = mapped_column(String(20), nullable=False, unique=True)      # RC-2026-000001
+    year: Mapped[int] = mapped_column(Integer, nullable=False)
+    serial: Mapped[int] = mapped_column(Integer, nullable=False)
+    challan_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("fee_challans.id", ondelete="RESTRICT"), nullable=False, index=True)
+    student_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("students.id", ondelete="RESTRICT"), nullable=False, index=True)
+    campus_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("campuses.id", ondelete="RESTRICT"), nullable=False)
+    paid_on: Mapped[date] = mapped_column(Date, nullable=False, index=True)
+    amount: Mapped[int] = mapped_column(Integer, nullable=False)                           # towards fees and arrears
+    fine: Mapped[int] = mapped_column(Integer, nullable=False, default=0)                  # towards the late fine
+    fine_due: Mapped[int] = mapped_column(Integer, nullable=False, default=0)              # the fine that was due that day
+    waive_reason: Mapped[str] = mapped_column(String(200), nullable=False, default="")     # when less fine was taken than was due
+    method: Mapped[str] = mapped_column(String(4), nullable=False, default=Method.CASH)
+    reference: Mapped[str] = mapped_column(String(60), nullable=False, default="")         # the bank's scroll / transaction no.
+    received_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    cancelled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    cancel_reason: Mapped[str] = mapped_column(String(200), nullable=False, default="")
