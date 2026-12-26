@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "_icons.html" import nav_icon %}
+{% block title %}Advances{% endblock %}
+{% block heading %}<a href="/payroll" class="stx-back">{{ nav_icon("chevron-left") }} Payroll</a>{% endblock %}
+{% block content %}
+<form class="card" id="av-form" novalidate>
+  <h2>Give an advance</h2>
+  <div class="grid2">
+    <div><label for="a-who">To</label><select id="a-who" required></select></div>
+    <div><label for="a-on">Given on</label><input id="a-on" type="date" data-past required></div>
+    <div><label for="a-amount">Amount (Rs)</label><input id="a-amount" type="number" min="1" required></div>
+    <div><label for="a-inst">Recovered each month (Rs)</label><input id="a-inst" type="number" min="1" required><p class="hint" id="a-months"></p></div>
+  </div>
+  <label for="a-note">Note</label><input id="a-note" maxlength="200" placeholder="e.g. Wedding in the family">
+  <div class="fx-actions"><button type="submit" class="role-btn">Give the advance</button></div>
+</form>
+<section class="panel sd-panel">
+  <div class="sd-toolbar"><h2 class="py-h">Advances</h2><span class="hint" id="av-total"></span></div>
+  <div class="sd-table-wrap"><table class="sd-table"><thead><tr><th>Name</th><th>Given</th><th class="num">Amount</th><th class="num">A month</th><th class="num">Recovered</th><th class="num">Left</th><th></th></tr></thead><tbody id="av-rows"></tbody></table></div>
+  <div class="empty-state" id="av-none" hidden><strong>No advances</strong></div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="/static/js/advances.js?v={{ version }}"></script>{% endblock %}

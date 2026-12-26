@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}My pay slips{% endblock %}
+{% block heading %}My pay slips{% endblock %}
+{% block subtitle %}<div class="content-subtitle">Your slip for each month once accounts make the month final.</div>{% endblock %}
+{% block content %}
+<section class="panel sd-panel">
+  <div class="sd-table-wrap"><table class="sd-table"><thead><tr><th>Month</th><th class="num">Gross</th><th class="num">Net</th><th>Paid</th></tr></thead><tbody id="mp-rows"></tbody></table></div>
+  <div class="empty-state" id="mp-none" hidden><strong>No pay slips yet</strong><p>They appear here once a month is final.</p></div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="/static/js/my_pay.js?v={{ version }}"></script>{% endblock %}

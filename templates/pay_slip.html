@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Pay slip{% endblock %}
+{% block heading %}Pay slip{% endblock %}
+{% block content %}
+<div id="pq" data-slip="{{ slip_id or '' }}" data-run="{{ run_id or '' }}">
+  <div class="row wrap no-print" style="margin-bottom:12px"><button type="button" class="role-btn" id="pq-print">Print</button><a class="btn" id="pq-back" href="/payroll">Back</a></div>
+  <div id="pq-pages"></div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/js/pay_slip.js?v={{ version }}"></script>{% endblock %}

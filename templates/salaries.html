@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "_icons.html" import nav_icon %}
+{% block title %}Salaries{% endblock %}
+{% block heading %}<a href="/payroll" class="stx-back">{{ nav_icon("chevron-left") }} Payroll</a>{% endblock %}
+{% block content %}
+<section class="panel sd-panel">
+  <div class="sd-toolbar"><h2 class="py-h">Salaries</h2><span class="hint" id="sl-total"></span></div>
+  <div class="sd-table-wrap"><table class="sd-table"><thead><tr><th>Name</th><th class="num">Basic</th><th class="num">Allowances</th><th class="num">Gross</th><th class="num">Tax + fund</th><th>Paid by</th><th></th></tr></thead><tbody id="sl-rows"></tbody></table></div>
+</section>
+<form class="card" id="sl-form" hidden novalidate>
+  <h2 id="sl-title"></h2>
+  <div class="grid2">
+    <div><label for="s-basic">Basic salary a month (Rs)</label><input id="s-basic" type="number" min="0" required></div>
+    <div><label for="s-tax">Income tax a month (Rs)</label><input id="s-tax" type="number" min="0" value="0"></div>
+  </div>
+  <h3>Allowances</h3>
+  <div id="s-allow"></div>
+  <button type="button" class="btn small" id="s-allow-add">{{ nav_icon("plus") }} Add an allowance</button>
+  <h3>Fund</h3>
+  <div class="grid3">
+    <div><label for="s-fund-name">Name</label><select id="s-fund-name"><option>EOBI</option><option>Provident fund</option><option>Welfare fund</option></select></div>
+    <div><label for="s-fund-kind">Worked out as</label><select id="s-fund-kind"><option value="amount">An amount (Rs)</option><option value="percent">% of the basic</option></select></div>
+    <div><label for="s-fund-value">Amount or %</label><input id="s-fund-value" type="number" min="0" step="0.01" value="0"></div>
+  </div>
+  <div class="grid2">
+    <div><label for="s-pay-by">Paid by</label><select id="s-pay-by"></select></div>
+    <div id="s-bank-box"><label for="s-bank">Bank account</label><input id="s-bank" maxlength="60" placeholder="e.g. HBL 0123-4567890"></div>
+  </div>
+  <p class="hint" id="s-gross"></p>
+  <div class="fx-actions"><button type="submit" class="role-btn">Save the salary</button><button type="button" class="btn" id="s-cancel">Cancel</button></div>
+</form>
+{% endblock %}
+{% block scripts %}<script src="/static/js/salaries.js?v={{ version }}"></script>{% endblock %}

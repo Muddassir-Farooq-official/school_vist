@@ -65,7 +65,7 @@
 
   // ---------------------------------------------------------------- tables: on a phone every row becomes a card (design 6)
   // Each cell gets its column's name as a label; the first cell is the card's title; buttons go to the card's foot.
-  const NO_STACK = ".no-stack, .fx-grid, .cp-lines, .cp-page table, .rc-paper table, .cert table, .rp-card table";
+  const NO_STACK = ".no-stack, .fx-grid, .cp-lines, .cp-page table, .rc-paper table, .cert table, .rp-card table, .pq-paper table";
   function stackTable(t) {
     if (t.matches(NO_STACK) || !t.tHead || !t.tBodies.length) return;
     t.classList.add("stackable");

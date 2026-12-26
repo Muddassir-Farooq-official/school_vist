@@ -634,6 +634,62 @@ async def seed_staff(s) -> str:
     return f"{len(users)} staff ({sum(1 for c in info if not next((r for cc, n, r in PEOPLE + more if cc == c), []))} without a sign-in), {len(days) - 1} days of staff attendance, {marked} absences, lates or leave"
 
 
+async def seed_payroll(s) -> str:
+    """Everyone's salary, an advance, and the session's months before this one made final and paid (this month is left
+    for the visitor to make)."""
+    from datetime import datetime, timezone
+
+    from sqlalchemy import func
+
+    from app.payroll.models import Advance, Allowance, PayBy, PayRun, PaySlip, RunState, SalaryTerms
+    from app.payroll.service import build
+    from app.students.router import today as real_today
+
+    if (await s.execute(select(func.count()).select_from(SalaryTerms))).scalar_one():
+        return "salaries were already there"
+    pay = {"EMP-0001": (95000, [("House rent", 20000), ("Conveyance", 5000), ("Medical", 4000)], 6500, PayBy.BANK),
+           "EMP-0002": (55000, [("House rent", 10000), ("Conveyance", 3000)], 1200, PayBy.BANK),
+           "EMP-0003": (42000, [("House rent", 8000), ("Conveyance", 3000)], 0, PayBy.BANK),
+           "EMP-0004": (40000, [("House rent", 8000), ("Conveyance", 3000)], 0, PayBy.CASH),
+           "EMP-0005": (38000, [("House rent", 7000), ("Conveyance", 2500)], 0, PayBy.BANK),
+           "EMP-0006": (45000, [("House rent", 8000), ("Conveyance", 3000)], 0, PayBy.CASH),
+           "EMP-0007": (32000, [("Night duty", 3000)], 0, PayBy.CASH),
+           "EMP-0008": (30000, [], 0, PayBy.CASH),
+           "EMP-0009": (34000, [("Fuel", 2000)], 0, PayBy.CASH)}
+    users = {u.username: u for u in (await s.execute(select(User).where(User.username.in_(list(pay))))).scalars()}
+    for i, (code, (basic, allow, tax, by)) in enumerate(pay.items()):
+        u = users.get(code)
+        if u is None:
+            continue
+        s.add(SalaryTerms(user_id=u.id, basic=basic, tax=tax, fund_name="EOBI", fund_percent=False, fund_value=370 if basic < 60000 else 0,
+                          pay_by=by, bank_account=f"HBL 0{1234 + i}-{7654321 + i}" if by == PayBy.BANK else ""))
+        for j, (n, amt) in enumerate(allow):
+            s.add(Allowance(user_id=u.id, name=n, amount=amt, position=j))
+    if "EMP-0007" in users:
+        s.add(Advance(user_id=users["EMP-0007"].id, amount=20000, instalment=5000, given_on=date(2026, 9, 10), note="Family wedding"))
+    await s.flush()
+    cur = (await s.execute(select(Session).where(Session.is_current))).scalar_one_or_none()
+    today = real_today()
+    if cur is None:
+        return f"{len(users)} salaries"
+    y, m, runs = cur.starts_on.year, cur.starts_on.month, 0
+    while (y, m) < (today.year, today.month):
+        r = PayRun(month=f"{y}-{m:02d}", state=RunState.DRAFT)
+        s.add(r)
+        await s.flush()
+        await build(s, r)
+        await s.flush()
+        r.state, r.final_at = RunState.FINAL, datetime.now(timezone.utc)
+        ny, nm = (y + 1, 1) if m == 12 else (y, m + 1)
+
+        for slip in (await s.execute(select(PaySlip).where(PaySlip.run_id == r.id))).scalars():
+            slip.paid_on = date(ny, nm, 1)
+        await s.flush()
+        runs += 1
+        y, m = ny, nm
+    return f"{len(users)} salaries, 1 advance, {runs} months paid"
+
+
 async def seed_messages(s) -> str:
     """A few notices from the school, today's absences told to the families, and fee reminders to the late ones."""
     from sqlalchemy import func
@@ -728,6 +784,8 @@ async def main() -> int:
         await s.flush()
         staff = await seed_staff(s)
         await s.flush()
+        payroll = await seed_payroll(s)
+        await s.flush()
         msgs = await seed_messages(s)
         await s.flush()
         left = await seed_leaving(s)
@@ -742,6 +800,7 @@ async def main() -> int:
     print(f"Sample exams: {exams}.")
     print(f"Sample timetable: {tt}.")
     print(f"Sample staff: {staff}.")
+    print(f"Sample payroll: {payroll}.")
     print(f"Sample messages: {msgs}.")
     print(f"Sample logins (password {PW} for all; the administrator keeps their own password):")
     for username, name, roles in PEOPLE:

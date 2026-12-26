@@ -1,5 +1,33 @@
 [
   {
+    "version": "9.1.0",
+    "date": "2026-12-26",
+    "title": "Payroll and pay slips",
+    "summary": "Each month's pay sheet worked out from salaries and staff attendance, with advances, tax and funds taken off, and a pay slip for everyone to print or see on their phone.",
+    "changes": [
+      {
+        "kind": "new",
+        "for": "Accounts, school admins",
+        "text": "Salaries: each person's basic salary and allowances (house rent, conveyance, medical ...), income tax, EOBI or provident fund (an amount or a % of the basic), and whether they are paid in cash, by bank or by cheque."
+      },
+      {
+        "kind": "new",
+        "for": "Accounts, school admins",
+        "text": "Advances: give an advance and choose how much comes back each month; it is taken from the final pay sheets until it is all recovered."
+      },
+      {
+        "kind": "new",
+        "for": "Accounts, school admins",
+        "text": "Payroll: make the month's pay sheet. An unpaid day cuts gross / 30: absences, leave beyond the person's quota, and one day for every 3 lates; someone who joined or left during the month is paid for the days they were here. Add other deductions for the month (a fine, a mobile bill), make it final, then tick each person as paid."
+      },
+      {
+        "kind": "new",
+        "for": "Staff",
+        "text": "Pay slips print on A5, one or the whole month at once. Everyone with a sign-in sees their own slips in My pay slips once the month is final."
+      }
+    ]
+  },
+  {
     "version": "9.0.0",
     "date": "2026-12-26",
     "title": "Staff and staff attendance",
