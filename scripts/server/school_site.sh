@@ -18,6 +18,9 @@
 #   bash scripts/server/school_site.sh console-link <name>    the address and key for the owner console (asks before a restart)
 #   bash scripts/server/school_site.sh seed-sample <name>     the sample school on a demo site (adds what is missing)
 #   bash scripts/server/school_site.sh reset-2fa <name> <username>
+#   bash scripts/server/school_site.sh backups-setup <name>   (root) the school's encrypted backup folder; shows its 2 passwords ONCE
+#   bash scripts/server/school_site.sh backup|verify <name>   (root) a backup or restore test now
+#   bash scripts/server/school_site.sh schedule               (root) nightly backups, monthly restore test, console requests
 #
 # Never touches: /opt/vist-lms, /opt/lms-*, vist_lms's containers, images, database, nginx sites or scheduled jobs.
 # Never prints a password or key.
@@ -75,6 +78,146 @@ if [ "${1:-}" = console-link ]; then
   exit 0
 fi
 
+# ------------------------------------------------------------------------------------------------ backups (as root)
+# The backup account is vist_lms's (Backblaze, set up there with sites.sh backups-setup): school_vist only READS which
+# bucket it is (backup-store.conf) and ADDS one encrypted folder per school to the server's rclone settings
+# ([schoolbk-<name>] -> <bucket>/school-<name>). vist_lms's own entries are never changed. Demo sites are not backed up.
+RCLONE_DIR="${SV_RCLONE_DIR:-/root/.config/rclone}"
+STORE_CONF="${SV_STORE_CONF:-/opt/lms-sites/backup-store.conf}"
+BACKUP_SH="$CODE_DIR/scripts/server/school_backup.sh"
+need_root() { [ "$(id -u)" = 0 ] || die "Run this as root (sudo -i first)."; }
+site_ok()   { grep -Eq '^[a-z][a-z0-9]{1,19}$' <<<"$1" && [ -f "$SITES_DIR/$1/.ready" ]; }
+is_demo()   { [ "$(val DEMO "$SITES_DIR/$1/compose.env")" = 1 ]; }
+all_sites() { local d; for d in "$SITES_DIR"/*/; do d="${d%/}"; [ -f "$d/.ready" ] && basename "$d"; done; }
+rclone_c()  { docker run --rm -i -v "$RCLONE_DIR:/config/rclone" ${SV_RCLONE_MOUNT:+-v "$SV_RCLONE_MOUNT:$SV_RCLONE_MOUNT"} rclone/rclone:1.68 "$@"; }
+site_psql() { docker compose -p "school-$1" -f "$CODE_DIR/deploy/school-compose.yml" --env-file "$SITES_DIR/$1/compose.env" exec -T db psql -U school -d school -v ON_ERROR_STOP=1 -qtA; }
+set_env()   { local f="$SITES_DIR/$1/.env"; sed -i "/^$2=/d" "$f" && echo "$2=$3" >> "$f" && chmod 600 "$f"; }
+
+# backups-setup <name>: the school's own encrypted folder, its first backup and restore test, and the schedule.
+if [ "${1:-}" = backups-setup ]; then
+  need_root; NAME="${2:-}"; site_ok "$NAME" || die "Use: school_site.sh backups-setup <site short name> (an existing site)"
+  is_demo "$NAME" && die "'$NAME' is a demo site: demo sites are not backed up (only sample data). Nothing was changed."
+  [ -s "$STORE_CONF" ] || die "vist_lms's backup account is not set up on this server ($STORE_CONF): run vist_lms's sites.sh backups-setup first. Nothing was changed."
+  BASE="$(val BASE "$STORE_CONF")"; [ -n "$BASE" ] || die "$STORE_CONF has no BASE line. Nothing was changed."
+  RNAME="schoolbk-$NAME"
+  if rclone_c listremotes 2>/dev/null | grep -qx "$RNAME:"; then ok "$NAME: its encrypted backup folder is already set up"
+  else
+    say "An encrypted backup folder for $NAME: $BASE/school-$NAME"
+    p1="$(rnd 32)"; p2="$(rnd 32)"
+    o1="$(printf '%s' "$p1" | rclone_c obscure -)"; o2="$(printf '%s' "$p2" | rclone_c obscure -)"
+    [ -n "$o1" ] && [ -n "$o2" ] || die "Could not prepare the encryption. Nothing was changed."
+    touch "$RCLONE_DIR/rclone.conf"; chmod 600 "$RCLONE_DIR/rclone.conf"
+    cp -p "$RCLONE_DIR/rclone.conf" "$RCLONE_DIR/rclone.conf.before-school-$NAME-$(date +%Y%m%d-%H%M%S)"
+    # one new [schoolbk-<name>] section; every other section is written back exactly as it was
+    printf 'remote=%s/school-%s\nfilename_encryption=standard\ndirectory_name_encryption=true\npassword=%s\npassword2=%s\n' "$BASE" "$NAME" "$o1" "$o2" | \
+      SEC="$RNAME" F="$RCLONE_DIR/rclone.conf" python3 -c '
+import configparser, os, sys
+f, n = os.environ["F"], os.environ["SEC"]
+c = configparser.RawConfigParser(); c.optionxform = str; c.read(f)
+if c.has_section(n):
+    sys.exit("exists")
+c.add_section(n); c.set(n, "type", "crypt")
+for line in sys.stdin.read().splitlines():
+    k, v = line.split("=", 1); c.set(n, k, v)
+with open(f, "w") as fh:
+    c.write(fh)
+' || die "Could not save the backup folder's settings. Nothing was changed."
+    unset o1 o2
+    rclone_c mkdir "$RNAME:" >/dev/null 2>&1 || true
+    rclone_c lsd "$RNAME:" >/dev/null 2>&1 || die "The backup account did not accept the new folder (is vist_lms's backup working?)."
+    set_env "$NAME" BACKUP_REMOTE "$RNAME:"
+    printf '\n\033[1;33m%s\033[0m\n' "WRITE DOWN the backup passwords of '$NAME' NOW and keep them OFF this server (password manager or office safe)."
+    printf 'Without them its backups CANNOT be opened, not even by you. Shown only this once.\n\n    %s backup password 1:  %s\n    %s backup password 2:  %s\n\n' "$NAME" "$p1" "$NAME" "$p2"
+    unset p1 p2
+    w=""; while [ "$w" != WROTE ]; do printf 'Type WROTE when you have written both down: '; read -r w || die "Stopped before WROTE: the folder is set up; run this again to finish."; done
+    [ -t 1 ] && clear
+    ok "$NAME: encrypted backup folder ready"
+  fi
+  say "First backup of $NAME"; bash "$BACKUP_SH" "$NAME" run || die "The first backup failed (log above). Fix it and run this again."
+  say "First restore test of $NAME"; bash "$BACKUP_SH" "$NAME" verify || die "The restore test failed (log above)."
+  bash "$0" schedule
+  exit 0
+fi
+
+# backup-all: the nightly job (3:15 AM Pakistan time). Every school that has backups set up; demo sites are skipped.
+if [ "${1:-}" = backup-all ]; then
+  need_root; exec 8>/tmp/school-backup-all.lock; flock -n 8 || { echo "another school backup-all is running"; exit 0; }
+  failed=""
+  for n in $(all_sites); do
+    is_demo "$n" && continue
+    [ -n "$(val BACKUP_REMOTE "$SITES_DIR/$n/.env")" ] || { echo "$n: backups not set up yet (school_site.sh backups-setup $n)"; continue; }
+    bash "$BACKUP_SH" "$n" run || failed="$failed $n"
+  done
+  [ -z "$failed" ] || { echo "backup failed for:$failed" >&2; exit 1; }
+  exit 0
+fi
+
+# verify-all: the monthly restore test, 4:00 AM Pakistan time on the 1st (runs daily from the schedule, works only on the
+# 1st in Pakistan; --now to run it any day).
+if [ "${1:-}" = verify-all ]; then
+  need_root
+  [ "$(TZ=Asia/Karachi date +%d)" = 01 ] || [ "${2:-}" = --now ] || exit 0
+  failed=""
+  for n in $(all_sites); do
+    is_demo "$n" && continue
+    [ -n "$(val BACKUP_REMOTE "$SITES_DIR/$n/.env")" ] || continue
+    bash "$BACKUP_SH" "$n" verify || failed="$failed $n"
+  done
+  [ -z "$failed" ] || { echo "restore test failed for:$failed" >&2; exit 1; }
+  exit 0
+fi
+
+# backup <name> | verify <name>: one school, now.
+if [ "${1:-}" = backup ] || [ "${1:-}" = verify ]; then
+  need_root; NAME="${2:-}"; site_ok "$NAME" || die "Use: school_site.sh $1 <site short name>"
+  is_demo "$NAME" && die "'$NAME' is a demo site: demo sites are not backed up."
+  if [ "$1" = backup ]; then BACKUP_KIND=MANUAL bash "$BACKUP_SH" "$NAME" run; else bash "$BACKUP_SH" "$NAME" verify; fi
+  exit $?
+fi
+
+# jobs: every minute. Tells each school's console status "the helper is alive", and does what the owner console asked
+# for (BACKUP_NOW, VERIFY). Quiet when there is nothing to do; a site without the backup tables yet is skipped.
+if [ "${1:-}" = jobs ]; then
+  need_root; exec 8>/tmp/school-jobs.lock; flock -n 8 || exit 0
+  for n in $(all_sites); do
+    out="$(printf '%s\n' "UPDATE server_jobs SET status = 'FAILED', detail = 'took too long', finished_at = now() WHERE status = 'RUNNING' AND started_at < now() - interval '3 hours';" \
+      "INSERT INTO heartbeats (name, last_seen_at, detail) VALUES ('server-jobs', now(), 'school_site.sh jobs') ON CONFLICT (name) DO UPDATE SET last_seen_at = now();" \
+      "SELECT count(*) FROM server_jobs WHERE status = 'PENDING';" | site_psql "$n" 2>/dev/null)" || continue
+    [ "$(tail -1 <<<"$out")" -gt 0 ] 2>/dev/null || continue
+    while :; do
+      row="$(echo "UPDATE server_jobs SET status = 'RUNNING', started_at = now() WHERE id = (SELECT id FROM server_jobs WHERE status = 'PENDING' ORDER BY created_at LIMIT 1 FOR UPDATE SKIP LOCKED) RETURNING id, kind;" | site_psql "$n" 2>/dev/null | head -1)"
+      [ -n "$row" ] || break
+      id="${row%%|*}"; kind="${row#*|}"; printf '%s  %s: %s %s\n' "$(date '+%F %T')" "$n" "$kind" "$id"
+      if is_demo "$n"; then st=FAILED; msg="Demo sites are not backed up."
+      elif [ -z "$(val BACKUP_REMOTE "$SITES_DIR/$n/.env")" ]; then st=FAILED; msg="Backups are not set up for this school yet (school_site.sh backups-setup $n on the server)."
+      elif [ "$kind" = BACKUP_NOW ]; then
+        if BACKUP_KIND=MANUAL bash "$BACKUP_SH" "$n" run >/dev/null 2>&1; then st=DONE; msg="Backup finished."; else st=FAILED; msg="The backup failed: see the backup history."; fi
+      elif [ "$kind" = VERIFY ]; then
+        if bash "$BACKUP_SH" "$n" verify >/dev/null 2>&1; then st=DONE; msg="Restore test passed."; else st=FAILED; msg="The restore test failed: see the backup history."; fi
+      else st=FAILED; msg="Unknown request."; fi
+      echo "UPDATE server_jobs SET status = '$st', finished_at = now(), detail = '$msg' WHERE id = '$id';" | site_psql "$n" >/dev/null 2>&1
+    done
+  done
+  exit 0
+fi
+
+# schedule: puts school_vist's jobs in root's crontab (safe to repeat; only lines naming school_site.sh are touched):
+#   every minute           jobs        (the owner console's requests; "helper alive")
+#   3:15 AM Pakistan time  backup-all  (nightly)
+#   4:00 AM Pakistan time  verify-all  (does its work only on the 1st)
+if [ "${1:-}" = schedule ]; then
+  need_root; command -v crontab >/dev/null || die "cron is not installed on this server."
+  at() { date -d "TZ=\"Asia/Karachi\" $1" '+%-M %-H'; }          # Pakistan time -> this server's clock
+  me="bash $CODE_DIR/scripts/server/school_site.sh"
+  { crontab -l 2>/dev/null | grep -v "school_site.sh"
+    echo "* * * * * $me jobs >> /var/log/school-jobs.log 2>&1"
+    echo "$(at 03:15) * * * $me backup-all >> /var/log/school-backups.log 2>&1"
+    echo "$(at 04:00) * * * $me verify-all >> /var/log/school-backups.log 2>&1"
+  } | sed '/^$/d' | crontab - || die "Could not save the schedule."
+  ok "school_vist schedule: backups 3:15 AM and restore test 4:00 AM on the 1st (Pakistan time); console requests every minute"
+  exit 0
+fi
+
 # seed-sample <name>: loads the sample school (AMS School, 2 campuses, 15 classes...) on a DEMO site. Adds only what is
 # missing; never removes anything. Refused on a site that is not a demo.
 if [ "${1:-}" = seed-sample ]; then
@@ -88,7 +231,8 @@ fi
 [ "${1:-}" = deploy ] || die 'Use: school_site.sh deploy <name> <domain> "<School name>" [--demo]
      or   school_site.sh reset-2fa <name> <username>
      or   school_site.sh console-link <name>
-     or   school_site.sh seed-sample <name>'
+     or   school_site.sh seed-sample <name>
+     or   school_site.sh backups-setup|backup|verify <name>,  backup-all, verify-all [--now], jobs, schedule'
 NAME="${2:-}"; DOMAIN="${3:-}"; TITLE="${4:-}"; DEMO=0; [ "${5:-}" = "--demo" ] && DEMO=1
 grep -Eq '^[a-z][a-z0-9]{1,19}$' <<<"$NAME" || die "The short name must be 2-20 lower-case letters/digits."
 grep -Eq '^([a-z0-9-]+\.)+[a-z]{2,}$' <<<"$DOMAIN" || die "That domain does not look right."
@@ -315,6 +459,9 @@ echo "$GEN" > "$DIR/generation"
 # old images of this site's own (never vist-lms): keep the newest 3
 docker images --format '{{.Repository}}:{{.Tag}} {{.CreatedAt}}' school-vist 2>/dev/null | grep -v ':latest ' | sort -k2 -r | tail -n +4 | awk '{print $1}' \
   | while read -r img; do [ "$img" = "$IMAGE" ] || docker rmi "$img" >/dev/null 2>&1 || true; done
+
+# school_vist's scheduled jobs (only its own crontab lines): console requests every minute, nightly backups, restore test
+$SUDO bash "$CODE_DIR/scripts/server/school_site.sh" schedule || warn "Could not set the schedule: run   school_site.sh schedule   as root."
 
 printf '\n\033[1;32m%s is up: https://%s (version %s)\033[0m\n' "$TITLE" "$DOMAIN" "$COMMIT"
 { [ "$NEW" = 1 ] || [ "$FRESH" = 1 ]; } && printf 'Administrator: username admin, with the password you saved as the GitHub secret SCHOOL_ADMIN_PASSWORD (change it after first sign-in).\n'

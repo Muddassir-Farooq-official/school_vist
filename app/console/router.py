@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.audit.models import AuditEvent
 from app.audit.service import record
 from app.auth.models import Role, User, UserRole
+from app.backups.models import BackupRun, Heartbeat, ServerJob
 from app.auth.usernames import normalize
 from app.console import licence as lic
 from app.console.models import Licence
@@ -72,6 +73,28 @@ async def _count_role(db: AsyncSession, roles: tuple[str, ...]) -> int:
     return (await db.execute(q)).scalar_one()
 
 
+def _run(r: BackupRun | None) -> dict | None:
+    return None if r is None else {"kind": r.kind, "ok": r.ok, "finished_at": r.finished_at.isoformat(), "detail": r.detail,
+                                   "db_bytes": r.db_bytes, "files_bytes": r.files_bytes, "remote_bytes": r.remote_bytes}
+
+
+async def _backups(db: AsyncSession) -> dict:
+    async def one(*where):
+        return (await db.execute(select(BackupRun).where(*where).order_by(BackupRun.finished_at.desc()).limit(1))).scalar_one_or_none()
+
+    month = datetime.now(timezone.utc) - timedelta(days=30)
+    failed = (await db.execute(select(func.count()).select_from(BackupRun).where(BackupRun.ok.is_(False), BackupRun.finished_at > month))).scalar_one()
+    jobs = (await db.execute(select(ServerJob).order_by(ServerJob.created_at.desc()).limit(5))).scalars().all()
+    helper = await db.get(Heartbeat, "server-jobs")
+    return {
+        "backups": {"last": _run(await one(BackupRun.kind != "VERIFY")), "last_ok": _run(await one(BackupRun.kind != "VERIFY", BackupRun.ok.is_(True))),
+                    "verify": _run(await one(BackupRun.kind == "VERIFY")), "failed_last_30_days": failed},
+        "helper_last_seen": helper.last_seen_at.isoformat() if helper else None,
+        "jobs": [{"id": str(j.id), "kind": j.kind, "status": j.status, "created_at": j.created_at.isoformat(),
+                  "finished_at": j.finished_at.isoformat() if j.finished_at else None, "detail": j.detail} for j in jobs],
+    }
+
+
 @internal.get("/status")
 async def status(db: AsyncSession = Depends(get_db)) -> dict:
     from app.school.router import overview
@@ -92,8 +115,8 @@ async def status(db: AsyncSession = Depends(get_db)) -> dict:
                    "staff": await _count_role(db, (Role.ADMIN, Role.PRINCIPAL, Role.CAMPUS_HEAD, Role.ACCOUNTS, Role.TEACHER)),
                    "users": (await db.execute(select(func.count()).select_from(User).where(User.is_active))).scalar_one(),
                    "signed_in_last_7_days": signed_in},
-        "backups": {"last": None, "last_ok": None, "verify": None, "failed_last_30_days": 0},   # nightly backups: next update (0d-2)
-        "helper_last_seen": None, "server": None, "jobs": [],
+        **await _backups(db),
+        "server": None,
         "licence": lic.out(row),
         "closure": None,
         "setup": {"done": sum(1 for s in done if s["done"]), "total": len(done), "steps": done},
@@ -133,6 +156,24 @@ async def set_licence(body: LicenceIn, request: Request, db: AsyncSession = Depe
                          + (", read-only" if body.read_only else ""), request=request)
     lic.forget()
     return lic.out(row)
+
+
+class JobIn(BaseModel):
+    kind: str = Field(pattern="^(BACKUP_NOW|VERIFY)$")
+
+
+@internal.post("/jobs")
+async def ask_server(body: JobIn, request: Request, db: AsyncSession = Depends(get_db)) -> dict:
+    """A backup now, or a restore test now: the server's helper does it within a minute. One of each kind at a time."""
+    open_ = (await db.execute(select(ServerJob).where(ServerJob.kind == body.kind, ServerJob.status.in_(("PENDING", "RUNNING"))).limit(1))).scalar_one_or_none()
+    if open_ is not None:
+        return {"id": str(open_.id), "status": open_.status, "already": True}
+    job = ServerJob(kind=body.kind, status="PENDING", detail="Asked for from the owner console.")
+    db.add(job)
+    await db.flush()
+    await record(db, "console.job", actor_name=BY, entity_type="server_job", entity_id=str(job.id),
+                 summary="Backup now asked for by the owner" if body.kind == "BACKUP_NOW" else "Restore test asked for by the owner", request=request)
+    return {"id": str(job.id), "status": job.status, "already": False}
 
 
 @internal.get("/admins")
