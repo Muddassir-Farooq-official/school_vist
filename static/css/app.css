@@ -158,3 +158,4 @@ tr.cut td { border-bottom: 3px solid var(--navy); }
 .slip-body dl { display: grid; grid-template-columns: 130px 1fr; gap: 6px 10px; margin: 0; }
 .slip-body dt { color: var(--muted); } .slip-body dd { margin: 0; font-weight: 600; }
 .test-slip footer { display: flex; justify-content: space-between; margin-top: 46px; } .test-slip footer span { border-top: 1px solid #333; padding-top: 4px; min-width: 160px; text-align: center; font-size: .85rem; }
+@media print { .print-page { page-break-after: always; } .print-page:last-child { page-break-after: auto; } }

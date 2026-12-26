@@ -12,7 +12,7 @@ from __future__ import annotations
 import uuid
 from datetime import date
 
-from sqlalchemy import CheckConstraint, Date, ForeignKey, Index, Integer, String, UniqueConstraint, text
+from sqlalchemy import Boolean, CheckConstraint, Date, ForeignKey, Index, Integer, String, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.db import Base, IdMixin, TimeMixin
@@ -57,9 +57,9 @@ class Student(IdMixin, TimeMixin, Base):
                       Index("uq_students_roll", "section_id", "roll_no", unique=True, postgresql_where=text("status = 'ACTIVE'")),
                       Index("ix_students_name", "full_name"))
 
-    admission_no: Mapped[str] = mapped_column(String(20), nullable=False, unique=True)     # 2026-001
-    admission_year: Mapped[int] = mapped_column(Integer, nullable=False)
-    admission_serial: Mapped[int] = mapped_column(Integer, nullable=False)
+    admission_no: Mapped[str] = mapped_column(String(20), nullable=False, unique=True)     # 2026-001, or the school's old number (uploaded)
+    admission_year: Mapped[int | None] = mapped_column(Integer, nullable=True)            # None for an uploaded student with an old number
+    admission_serial: Mapped[int | None] = mapped_column(Integer, nullable=True)
     admitted_on: Mapped[date] = mapped_column(Date, nullable=False)
     full_name: Mapped[str] = mapped_column(String(120), nullable=False)
     gender: Mapped[str] = mapped_column(String(1), nullable=False)
@@ -74,6 +74,7 @@ class Student(IdMixin, TimeMixin, Base):
     previous_result: Mapped[str] = mapped_column(String(150), nullable=False, default="")   # e.g. board roll no. and marks
     photo: Mapped[str] = mapped_column(String(80), nullable=False, default="")               # file name in <storage>/photos/
     status: Mapped[str] = mapped_column(String(12), nullable=False, default=Status.ACTIVE)
+    uploaded: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")   # came from the spreadsheet upload
 
     family_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("families.id", ondelete="RESTRICT"), nullable=False, index=True)
     campus_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("campuses.id", ondelete="RESTRICT"), nullable=False, index=True)

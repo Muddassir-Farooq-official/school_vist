@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Upload students{% endblock %}
+{% block heading %}Upload students{% endblock %}
+{% block content %}
+<section class="card no-print" id="up-start">
+  <h2>1. Fill the template</h2>
+  <p class="hint">One row per student. Keep the school's own admission numbers. Brothers and sisters get the same father's / guardian's CNIC. Photos are added later on each student's page.</p>
+  <div class="row wrap"><a class="btn small" href="/api/v1/students/upload/template?format=xlsx">Download the Excel template</a><a class="btn small" href="/api/v1/students/upload/template?format=csv">CSV template</a></div>
+  <h2 style="margin-top:22px">2. Upload it</h2>
+  <p class="hint">Every row is checked first. Nothing is saved until every row is right.</p>
+  <div class="row wrap"><input id="up-file" type="file" accept=".xlsx,.csv" /><button type="button" class="btn" id="up-check">Check the file</button></div>
+</section>
+<section class="card no-print" id="up-report" hidden>
+  <h2 id="up-title"></h2>
+  <p id="up-text"></p>
+  <div class="table-wrap" id="up-problems-box" hidden><table class="table stack"><thead><tr><th>Row</th><th>Student</th><th>To fix</th></tr></thead><tbody id="up-problems"></tbody></table></div>
+  <div class="table-wrap" id="up-classes-box" hidden><table class="table"><thead><tr><th>Section</th><th>Students</th></tr></thead><tbody id="up-classes"></tbody></table></div>
+  <button type="button" class="btn primary" id="up-save" hidden>Save these students</button>
+</section>
+<section id="up-logins" hidden>
+  <div class="row wrap no-print" style="margin-bottom:12px"><button type="button" class="btn primary" id="up-print" style="margin-top:0">Print the sign-ins</button><a class="btn" href="/students">Open the students</a></div>
+  <p class="notice no-print">Print these now: the first passwords are shown only once. Each parent chooses their own password at the first sign-in.</p>
+  <div id="up-pages"></div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="/static/js/students_upload.js"></script>{% endblock %}

@@ -18,6 +18,7 @@ from app.auth.router import router as auth_router
 from app.school.router import info as school_info_router
 from app.school.router import router as setup_router
 from app.students.router import router as students_router
+from app.students.upload import router as upload_router
 from app.admissions.router import router as admissions_router
 from app.core import errors, ratelimit
 from app.core.config import settings
@@ -87,6 +88,7 @@ app.include_router(auth_router)
 app.include_router(audit_router)
 app.include_router(setup_router)
 app.include_router(school_info_router)
+app.include_router(upload_router)
 app.include_router(students_router)
 app.include_router(admissions_router)
 app.include_router(console_internal)

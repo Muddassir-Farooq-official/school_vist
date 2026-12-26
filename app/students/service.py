@@ -60,9 +60,13 @@ def clean(v: str) -> str:
 
 # ------------------------------------------------------------------ admission numbers: 2026-001, one serial for the school
 async def next_admission_no(db: AsyncSession, year: int) -> tuple[str, int]:
-    n: int = (await db.execute(text("INSERT INTO admission_counters (year, last) VALUES (:y, 1) ON CONFLICT (year) DO UPDATE "
-                               "SET last = admission_counters.last + 1 RETURNING last"), {"y": year})).scalar_one()
-    return f"{year}-{n:03d}", n
+    """The next number of the year; one an uploaded student already has (their old number) is passed over."""
+    while True:
+        n: int = (await db.execute(text("INSERT INTO admission_counters (year, last) VALUES (:y, 1) ON CONFLICT (year) DO UPDATE "
+                                        "SET last = admission_counters.last + 1 RETURNING last"), {"y": year})).scalar_one()
+        no = f"{year}-{n:03d}"
+        if not (await db.execute(select(Student.id).where(Student.admission_no == no))).first():
+            return no, n
 
 
 async def next_roll(db: AsyncSession, section_id: uuid.UUID) -> int:

@@ -9,6 +9,8 @@ os.environ.setdefault("COOKIE_SECURE", "false")
 
 import httpx  # noqa: E402
 import pytest  # noqa: E402
+
+pytest_plugins = ["tests.school_fixtures"]
 from sqlalchemy import create_engine, text  # noqa: E402
 
 import app.models  # noqa: E402,F401

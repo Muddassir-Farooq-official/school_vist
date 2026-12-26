@@ -1,5 +1,38 @@
 [
   {
+    "version": "4.7.0",
+    "date": "2026-12-26",
+    "title": "Upload existing students from Excel",
+    "summary": "A school joining with students already enrolled uploads them from an Excel or CSV sheet. Every row is checked first, the school's own admission numbers are kept, brothers and sisters become families, and parents' sign-ins come on a printable list.",
+    "changes": [
+      {
+        "kind": "new",
+        "for": "School admins, principal, accounts, campus heads",
+        "text": "Students → Upload from Excel: download the template (Excel or CSV), fill one row per student, and check it. Every wrong row is listed with what to fix, and nothing is saved until every row is right."
+      },
+      {
+        "kind": "new",
+        "for": "School admins, principal, accounts, campus heads",
+        "text": "Uploaded students keep the school's own admission numbers (e.g. 1456). New admissions go on in the 2026-001 style and pass over any number already taken."
+      },
+      {
+        "kind": "new",
+        "for": "School admins, principal, accounts, campus heads",
+        "text": "Brothers and sisters with the same father's / guardian's CNIC become one family, also with a family already in the portal."
+      },
+      {
+        "kind": "new",
+        "for": "Parents",
+        "text": "Their sign-ins are made at the upload, with a printable list for each class of usernames and first passwords."
+      },
+      {
+        "kind": "new",
+        "for": "School admins, principal, accounts, campus heads",
+        "text": "Uploaded students may be without a photo: tick 'Photo missing' on the student list to find them, and add the photo on each student's page."
+      }
+    ]
+  },
+  {
     "version": "4.6.0",
     "date": "2026-12-26",
     "title": "Admissions and the Class 11 merit list",
