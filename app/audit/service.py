@@ -25,6 +25,7 @@ LABELS = {
     "fees.rules": "Fee rules", "fees.head": "Kinds of fee", "fees.amounts": "Fee amounts", "fees.student": "Student fee terms",
     "fees.challans": "Challans made", "fees.challan_cancel": "Challan cancelled",
     "fees.payment": "Fee received", "fees.payment_cancel": "Payment cancelled",
+    "attendance.roll_call": "Roll call", "attendance.class_teacher": "Class teacher", "attendance.holiday": "Holiday",
 }
 
 

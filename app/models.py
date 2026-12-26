@@ -7,3 +7,4 @@ from app.students.models import AdmissionCounter, CertCounter, Certificate, Fami
 from app.admissions.models import AdmissionClass, Applicant, AppCounter, Examiner, Seats  # noqa: F401
 from app.school.models import Campus, ClassGroup, School, SchoolClass, Section, Session, Subject  # noqa: F401
 from app.fees.models import Challan, ChallanCounter, ChallanLine, FeeAmount, FeeHead, FeeSettings, Payment, ReceiptCounter, StudentFee  # noqa: F401
+from app.attendance.models import Attendance, Holiday, RollCall  # noqa: F401

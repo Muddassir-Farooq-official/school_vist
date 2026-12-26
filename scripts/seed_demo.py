@@ -381,6 +381,63 @@ async def seed_fees(s) -> str:
     return f"{len(classes)} classes x {len(campuses)} campuses of fees, {made} monthly challans over {len(months)} months, {paid} payments"
 
 
+async def seed_attendance(s) -> str:
+    """Class teachers, the school's holidays, and a roll call for every section on every school day so far
+    (today only some sections are taken, so 'not taken yet' shows too)."""
+    import random
+
+    from sqlalchemy import func, insert
+
+    from app.attendance.models import Attendance, Holiday, RollCall
+    from app.attendance.router import school_days
+    from app.students.models import Status, Student
+    from app.students.router import today as real_today
+
+    if (await s.execute(select(func.count()).select_from(RollCall))).scalar_one():
+        return "attendance was already there"
+    cur = (await s.execute(select(Session).where(Session.is_current))).scalar_one_or_none()
+    if cur is None:
+        return "no current session"
+    y = cur.starts_on.year
+    for name, a, b in (("Labour Day", date(y, 5, 1), None), ("Eid ul Adha", date(y, 5, 27), date(y, 5, 29)), ("Summer vacation", date(y, 6, 1), date(y, 7, 31)),
+                       ("Independence Day", date(y, 8, 14), None), ("Iqbal Day", date(y, 11, 9), None), ("Quaid-e-Azam Day", date(y, 12, 25), None),
+                       ("Kashmir Day", date(y + 1, 2, 5), None), ("Pakistan Day", date(y + 1, 3, 23), None)):
+        s.add(Holiday(name=name, starts_on=a, ends_on=b or a))
+    await s.flush()
+    teachers = {u.username: u for u in (await s.execute(select(User).where(User.username.in_(("EMP-0003", "EMP-0004"))))).scalars()}
+    secs = (await s.execute(select(Section).join(SchoolClass, SchoolClass.id == Section.class_id).where(Section.session_id == cur.id)
+                            .order_by(SchoolClass.position, Section.letter))).scalars().all()
+    for i, sec in enumerate(secs):
+        if i == 0 and "EMP-0003" in teachers:
+            sec.class_teacher_id = teachers["EMP-0003"].id          # Nadia: Playgroup A
+        elif i in (5, 9) and "EMP-0004" in teachers:
+            sec.class_teacher_id = teachers["EMP-0004"].id          # Bilal: two sections
+    today = real_today()
+    days = await school_days(s, cur.starts_on, min(today, cur.ends_on))
+    kids = (await s.execute(select(Student.id, Student.section_id).where(Student.status == Status.ACTIVE, Student.section_id.isnot(None)))).all()
+    rnd = random.Random(26)
+    away_often = {sid for sid, _ in kids[::17]}                    # a few students are away more often
+    rows, calls = [], []
+    for d in days:
+        for sec in secs:
+            if d == today and secs.index(sec) % 3 == 2:
+                continue                                           # not taken yet today
+            mine = [sid for sid, sec_id in kids if sec_id == sec.id]
+            if not mine:
+                continue
+            calls.append({"section_id": sec.id, "on": d, "taken_by": sec.class_teacher_id})
+            for sid in mine:
+                x = rnd.random() * (0.45 if sid in away_often else 1)
+                mark = "A" if x < 0.035 else "L" if x < 0.055 else "V" if x < 0.065 else "P"
+                rows.append({"student_id": sid, "on": d, "section_id": sec.id, "mark": mark, "note": "Fever" if mark == "V" and rnd.random() < .5 else "",
+                             "marked_by": sec.class_teacher_id})
+    for k in range(0, len(calls), 2000):
+        await s.execute(insert(RollCall), calls[k:k + 2000])
+    for k in range(0, len(rows), 5000):
+        await s.execute(insert(Attendance), rows[k:k + 5000])
+    return f"8 holidays, 3 class teachers, {len(calls)} roll calls over {len(days)} school days"
+
+
 async def seed_leaving(s) -> str:
     """A few students who left (with their certificates) and one struck off, so those screens have something in them."""
     from sqlalchemy import func
@@ -431,6 +488,8 @@ async def main() -> int:
         await s.flush()
         fees = await seed_fees(s)
         await s.flush()
+        att = await seed_attendance(s)
+        await s.flush()
         left = await seed_leaving(s)
         await s.commit()
     print(f"Sample data ready: {made} people.")
@@ -439,6 +498,7 @@ async def main() -> int:
     print(f"Sample admissions: {apps}.")
     print(f"Sample leaving: {left}.")
     print(f"Sample fees: {fees}.")
+    print(f"Sample attendance: {att}.")
     print(f"Sample logins (password {PW} for all; the administrator keeps their own password):")
     for username, name, roles in PEOPLE:
         print(f"    {username:<14} {name} ({', '.join(Role.LABELS[r] for r in roles)})")

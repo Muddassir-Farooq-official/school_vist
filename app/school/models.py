@@ -124,3 +124,4 @@ class Section(IdMixin, TimeMixin, Base):
     letter: Mapped[str] = mapped_column(String(1), nullable=False)
     capacity: Mapped[int | None] = mapped_column(Integer, nullable=True)
     room: Mapped[str] = mapped_column(String(40), nullable=False, default="")
+    class_teacher_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)   # takes the roll call (7.0)

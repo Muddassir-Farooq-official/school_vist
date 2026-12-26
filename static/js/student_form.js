@@ -281,7 +281,7 @@
   });
 
   // ---------------------------------------------------------------- one student: tabs (the address keeps the tab: /students/<id>#family)
-  const TABS = ["profile", "family", "logins", "fees", "leaving"];
+  const TABS = ["profile", "family", "logins", "attendance", "fees", "leaving"];
   function showTab(t, quiet) {
     tab = TABS.indexOf(t) >= 0 ? t : "profile";
     const editable = !student || student.status === "ACTIVE";
@@ -296,6 +296,7 @@
     $("sf-bar").hidden = !(editable && (tab === "profile" || tab === "family"));
     $("sf-gone-note").hidden = editable || !(tab === "profile" || tab === "family");
     if (tab === "fees" && student) drawFees();
+    if (tab === "attendance" && student) drawAttendance();
     if (!quiet && location.hash !== "#" + tab) history.replaceState(null, "", tab === "profile" ? location.pathname : "#" + tab);
   }
   $("sf-tabs").addEventListener("click", function (e) { const b = e.target.closest(".ss-tab"); if (b) showTab(b.getAttribute("data-tab")); });
@@ -329,6 +330,18 @@
     $("sf-terms-card").querySelectorAll("input, button").forEach(function (el) { el.disabled = !f.can_change; });
     $("fe-save").hidden = !f.can_change;
     drawChallans();
+  }
+  async function drawAttendance() {
+    const r = await S.api("/api/v1/attendance/students/" + ID);
+    if (!r.ok) { $("sf-att-kpis").textContent = S.message(r.body, "Could not load."); return; }
+    const a = r.body, pc = function (x) { return x && x.percent != null ? x.percent + "%" : "-"; };
+    const tile = function (label, value, sub) { return '<div class="kpi"><span class="kpi-label">' + esc(label) + '</span><strong class="kpi-value">' + esc(value) + '</strong><span class="kpi-sub">' + esc(sub) + "</span></div>"; };
+    $("sf-att-kpis").innerHTML = tile("Today", a.today_label || "Not taken", "") + tile(a.month_name, pc(a.month), a.month.marked + " days marked, " + a.month.absent + " absent") +
+      (a.session ? tile("This session", pc(a.session), a.session.marked + " days, " + a.session.absent + " absent, " + a.session.late + " late, " + a.session.leave + " leave") : "");
+    $("sf-att-away").innerHTML = a.away.length ? '<ul class="hm-list">' + a.away.map(function (x) {
+      return "<li><span>" + esc(S.dates.dmy(x.on)) + (x.note ? "<small>" + esc(x.note) + "</small>" : "") + '</span><span class="status-pill ' + (x.mark === "A" ? "dropped" : "cancelled") + '">' + esc(x.label) + "</span></li>";
+    }).join("") + "</ul>" : '<p class="hint">Never absent so far.</p>';
+    if (student.section_id) $("sf-att-register").href = "/attendance/register?section=" + student.section_id;
   }
   const CHIP = { OPEN: "pending", PART: "suspended", PAID: "paid", CARRIED: "cancelled", CANCELLED: "dropped" };
   function printChallans(ids) {
@@ -436,7 +449,7 @@
       await load();
     } else {
       $("sf-head").hidden = true; $("sf-steps").hidden = false;
-      document.querySelectorAll("#sf-sibs-card, #sf-logins-card, #sf-leave-card, #sf-cert-card, #sf-fee-card, #sf-terms-card, #sf-challans-card").forEach(function (el) { el.remove(); });
+      document.querySelectorAll("#sf-sibs-card, #sf-logins-card, #sf-leave-card, #sf-cert-card, #sf-fee-card, #sf-terms-card, #sf-challans-card, #sf-att-card").forEach(function (el) { el.remove(); });
       if (!opts.sections.length) { $("sf-none").hidden = false; $("sf-form").hidden = true; $("sf-steps").hidden = true; }
       onPlace(); onRelation();
       showStep(1);
