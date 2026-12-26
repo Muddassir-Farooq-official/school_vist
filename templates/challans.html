@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "_icons.html" import nav_icon %}
+{% block title %}Challans{% endblock %}
+{% block heading %}Challans{% endblock %}
+{% block subtitle %}<div class="content-subtitle">Make the month's fee challans, print them in three copies (bank, school, parent), and see what is still unpaid.</div>{% endblock %}
+{% block content %}
+<section class="card" id="ch-make-card" hidden>
+  <h2>Make challans</h2>
+  <p class="hint">One challan for every studying student who does not have one for the month yet. What is unpaid on their last challan goes on the new one as arrears.</p>
+  <div class="grid3">
+    <div><label for="mk-month">Month</label><select id="mk-month"></select></div>
+    <div id="mk-campus-box"><label for="mk-campus">Campus</label><select id="mk-campus"><option value="">Every campus</option></select></div>
+    <div><label for="mk-class">Class</label><select id="mk-class"><option value="">Every class</option></select></div>
+  </div>
+  <div class="row wrap fx-actions"><button type="button" class="role-btn" id="mk-go">Make the challans</button></div>
+  <div class="notice ok" id="mk-result" hidden></div>
+</section>
+
+<section class="panel sd-panel">
+  <div class="sd-toolbar">
+    <label class="sd-search" for="ch-q">{{ nav_icon("search") }}<span class="sr-only">Search</span>
+      <input id="ch-q" type="search" placeholder="Name, admission no. or challan no." autocomplete="off" /></label>
+    <div class="sd-tools">
+      <select id="ch-month" aria-label="Month" class="ch-sel"></select>
+      <select id="ch-status" aria-label="Status" class="ch-sel"><option value="">Every challan</option><option value="UNPAID">Not paid yet</option><option value="PAID">Paid</option><option value="CARRIED">Moved to next challan</option><option value="CANCELLED">Cancelled</option></select>
+      <button type="button" class="secondary-btn" id="ch-print-all" hidden>{{ nav_icon("printer") }} Print these</button>
+    </div>
+  </div>
+  <div class="ch-sums" id="ch-sums"></div>
+  <div class="sd-table-wrap">
+    <table class="sd-table ch-table">
+      <thead><tr><th class="ch-tick"><input type="checkbox" id="ch-all" aria-label="Choose all" /></th><th>Student</th><th>Challan</th><th class="sd-session">Month</th><th class="num">Asked</th><th class="num">Paid</th><th>Status</th><th class="sd-act"></th></tr></thead>
+      <tbody id="ch-rows"></tbody>
+    </table>
+  </div>
+  <div class="empty-state" id="ch-empty" hidden><strong>No challans</strong><p id="ch-empty-text"></p></div>
+  <div class="pager" id="ch-pager" hidden><button type="button" class="btn" id="ch-prev">Previous</button><span class="hint" id="ch-page"></span><button type="button" class="btn" id="ch-next">Next</button></div>
+</section>
+<div class="ch-selbar" id="ch-selbar" hidden><span id="ch-selcount"></span><button type="button" class="role-btn" id="ch-print-sel">{{ nav_icon("printer") }} Print chosen</button></div>
+{% endblock %}
+{% block scripts %}<script src="/static/js/challans.js?v={{ version }}"></script>{% endblock %}
