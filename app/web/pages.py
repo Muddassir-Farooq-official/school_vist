@@ -11,16 +11,34 @@ from fastapi.templating import Jinja2Templates
 from app.auth.models import Role, User
 from app.core.config import settings
 from app.core.deps import optional_user
-from app.web.nav import menu_for
+from app.web.nav import groups, menu_for, portal_label
 
 ROOT = Path(__file__).resolve().parents[2]
 templates = Jinja2Templates(directory=str(ROOT / "templates"))
 templates.env.globals.update(app_name=settings.app_name, school_name=settings.institute_name, demo_site=settings.demo_site)
+
+
+def _version() -> str:
+    import json
+
+    try:
+        return json.loads((ROOT / "app" / "releases.json").read_text(encoding="utf-8"))[0]["version"]
+    except (OSError, ValueError, KeyError, IndexError):
+        return "dev"
+
+
+templates.env.globals.update(version=_version())
 router = APIRouter(include_in_schema=False)
 
 
 def _page(request: Request, name: str, user: User | None, active: str = "", **extra):
-    ctx = {"user": user, "active": active, "menu": menu_for(user.role_codes) if user else [],
+    from app.web.brand import _initials
+
+    menu = menu_for(user.role_codes) if user else []
+    brand = getattr(request.state, "brand", None) or {"name": settings.institute_name, "short_name": settings.institute_name, "initials": "S",
+                                                      "has_logo": False, "logo_url": "", "is_demo": settings.demo_site, "theme_color": "#0b1f4d"}
+    ctx = {"user": user, "active": active, "menu": menu, "menu_groups": groups(menu), "brand": brand,
+           "portal_label": portal_label(user.role_codes) if user else "", "user_initials": _initials(user.full_name) if user else "",
            "role_labels": [Role.LABELS.get(r, r) for r in user.role_codes] if user else [], **extra}
     response = templates.TemplateResponse(request, name, ctx)
     response.headers["Cache-Control"] = "no-store"
@@ -122,7 +140,7 @@ async def students_page(request: Request, user: User | None = Depends(optional_u
 
 @router.get("/students/upload")
 async def upload_page(request: Request, user: User | None = Depends(optional_user)):
-    return await _staff_page(request, user, "students_upload.html", "students")
+    return await _staff_page(request, user, "students_upload.html", "upload")
 
 
 @router.get("/students/new")
@@ -157,12 +175,12 @@ async def applicant_new_page(request: Request, user: User | None = Depends(optio
 
 @router.get("/admissions/merit")
 async def merit_page(request: Request, user: User | None = Depends(optional_user)):
-    return await _staff_page(request, user, "merit.html", "admissions")
+    return await _staff_page(request, user, "merit.html", "merit")
 
 
 @router.get("/admissions/settings")
 async def admission_settings_page(request: Request, user: User | None = Depends(optional_user)):
-    return await _roles_page(request, user, (Role.ADMIN,), "admission_settings.html", "admissions")
+    return await _roles_page(request, user, (Role.ADMIN,), "admission_settings.html", "admission-settings")
 
 
 @router.get("/admissions/marking")
@@ -189,3 +207,67 @@ async def certificate_page(cert_id: uuid.UUID, request: Request, user: User | No
 async def verify_page(code: str, request: Request):
     """Public: opened from a certificate's QR code."""
     return _page(request, "verify.html", None, code=code[:24])
+
+
+def error_page(request: Request, status: int, title: str, text: str):
+    """A wrong address or a fault, as a page in the school's look (not raw JSON)."""
+    response = _page(request, "error.html", None, status_code=status, title=title, text=text)
+    response.status_code = status
+    return response
+
+
+# ------------------------------------------------------------------ installable as an app (owner's decision: a web app installed from the browser)
+@router.get("/manifest.webmanifest")
+async def manifest(request: Request):
+    from fastapi.responses import JSONResponse as _J
+
+    b = getattr(request.state, "brand", None) or {}
+    name = b.get("name") or settings.institute_name
+    return _J({"name": name, "short_name": (b.get("short_name") or name)[:12], "start_url": "/", "scope": "/", "display": "standalone",
+               "background_color": "#f4f7fb", "theme_color": "#0b1f4d",
+               "icons": [{"src": "/app-icon-192.png", "sizes": "192x192", "type": "image/png"},
+                         {"src": "/app-icon-512.png", "sizes": "512x512", "type": "image/png"},
+                         {"src": "/app-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}]},
+              media_type="application/manifest+json", headers={"Cache-Control": "no-cache"})
+
+
+@router.get("/app-icon-{size}.png")
+async def app_icon(size: int, request: Request):
+    """The school's logo on a white square (or its initials on navy), at the size a phone asks for."""
+    import io
+
+    from fastapi.responses import Response
+    from PIL import Image, ImageDraw, ImageFont
+
+    if size not in (180, 192, 512):
+        from fastapi import HTTPException
+
+        raise HTTPException(404)
+    b = getattr(request.state, "brand", None) or {}
+    from app.students.leaving import _logo_dir
+    from app.web.brand import current
+
+    b = b or await current()
+    logo = None
+    if b.get("has_logo"):
+        name = b["logo_url"].split("v=", 1)[-1]
+        p = _logo_dir() / name
+        if p.is_file():
+            logo = Image.open(p).convert("RGBA")
+    if logo is not None:
+        img = Image.new("RGBA", (size, size), (255, 255, 255, 255))
+        logo.thumbnail((int(size * 0.78), int(size * 0.78)))
+        img.alpha_composite(logo, ((size - logo.width) // 2, (size - logo.height) // 2))
+    else:
+        img = Image.new("RGBA", (size, size), (11, 31, 77, 255))
+        d = ImageDraw.Draw(img)
+        try:
+            font = ImageFont.truetype("DejaVuSans-Bold.ttf", int(size * 0.38))
+        except OSError:
+            font = ImageFont.load_default(size=int(size * 0.38))   # Pillow 10.1+: a real-size font when DejaVu is not installed
+        t = b.get("initials") or "S"
+        box = d.textbbox((0, 0), t, font=font)
+        d.text(((size - (box[2] - box[0])) / 2 - box[0], (size - (box[3] - box[1])) / 2 - box[1]), t, fill=(245, 180, 0, 255), font=font)
+    out = io.BytesIO()
+    img.convert("RGB").save(out, "PNG")
+    return Response(out.getvalue(), media_type="image/png", headers={"Cache-Control": "public, max-age=3600"})

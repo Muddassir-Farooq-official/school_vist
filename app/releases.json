@@ -1,5 +1,48 @@
 [
   {
+    "version": "4.9.0",
+    "date": "2026-12-26",
+    "title": "A new look, the same as vist_lms",
+    "summary": "The school portal now looks and works like vist_lms: the same font and colours, a grouped menu with icons and a search box, a top bar with each page's explanation and your account menu, the school's own name and logo everywhere, a new sign-in page, and a bar of main pages at the bottom on phones.",
+    "changes": [
+      {
+        "kind": "new",
+        "for": "Everyone",
+        "text": "A new look, the same as vist_lms: the menu is grouped (Students, Admissions, School) with an icon for each page, and a search box: type part of a page's name, or press / to jump to it."
+      },
+      {
+        "kind": "new",
+        "for": "Everyone",
+        "text": "The school's own name and logo (School setup → The school) on the sign-in page, in the menu and as the tab's icon."
+      },
+      {
+        "kind": "new",
+        "for": "Everyone",
+        "text": "A new sign-in page with Show password."
+      },
+      {
+        "kind": "new",
+        "for": "Everyone",
+        "text": "On a phone: the main pages in a bar at the bottom of the screen; More opens the whole menu."
+      },
+      {
+        "kind": "new",
+        "for": "Everyone",
+        "text": "Your name and role at the top right, with Change password and Sign out."
+      },
+      {
+        "kind": "new",
+        "for": "Everyone",
+        "text": "Install the portal as an app: in Chrome, the menu → Install app (or Add to Home screen). It opens like an app, with the school's logo."
+      },
+      {
+        "kind": "change",
+        "for": "Everyone",
+        "text": "A wrong address now shows a page that says so, with a way back home."
+      }
+    ]
+  },
+  {
     "version": "4.8.1",
     "date": "2026-12-26",
     "title": "The owner console can set a school admin's password",

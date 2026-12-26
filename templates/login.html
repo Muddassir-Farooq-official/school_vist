@@ -1,29 +1,61 @@
 {% extends "base.html" %}
 {% block title %}Sign in{% endblock %}
-{% block body_class %}auth{% endblock %}
+{% block body_class %}signin-body{% endblock %}
 {% block shell %}
-<main class="auth-box">
-  <div class="auth-brand"><span class="logo-dot big" aria-hidden="true">{{ school_name[:1] }}</span><h1>{{ school_name }}</h1></div>
-  <form id="login-form" class="card" novalidate>
-    <h2>Sign in</h2>
-    <label for="username">Username</label>
-    <input id="username" name="username" autocomplete="username" autocapitalize="characters" spellcheck="false" required />
-    <p class="hint">Staff: your employee code. Parents: your mobile number. Students: your admission number.</p>
-    <label for="password">Password</label>
-    <input id="password" name="password" type="password" autocomplete="current-password" required />
-    <p class="error" id="login-error" role="alert" hidden></p>
-    <button type="submit" class="btn primary wide" id="login-btn">Sign in</button>
-    <p class="hint">Forgot your password? Ask the school office to reset it.</p>
-  </form>
-  <form id="code-form" class="card" novalidate hidden>
-    <h2>Two-step sign-in</h2>
-    <p>Open your authenticator app and type the 6-digit code for {{ school_name }}.</p>
-    <label for="code">Code</label>
-    <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" pattern="[0-9 ]*" required />
-    <p class="error" id="code-error" role="alert" hidden></p>
-    <button type="submit" class="btn primary wide" id="code-btn">Continue</button>
-    <p class="hint">Lost the phone with the app? Ask the school's system owner to reset your two-step sign-in.</p>
-  </form>
-</main>
+<div class="signin">
+  <aside class="signin-panel">
+    <div class="signin-brand">
+      <span class="signin-chip{% if brand.has_logo %} has-logo{% endif %}" aria-hidden="true">{% if brand.has_logo %}<img src="{{ brand.logo_url }}" alt="" />{% else %}{{ brand.initials }}{% endif %}</span>
+      <span class="signin-brand-text"><strong>{{ brand.short_name }}</strong><small>{{ brand.name }}</small></span>
+    </div>
+    <div class="signin-pitch">
+      <h2>Your school,<br />one sign-in.</h2>
+      <p>Admissions, students and families, certificates &mdash; and soon fees, attendance and results &mdash; for staff and parents.</p>
+      <ul class="signin-points">
+        <li><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><span>Every child of the family under one parent sign-in</span></li>
+        <li><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><span>Admissions, test slips and merit lists</span></li>
+        <li><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><span>Certificates anyone can check with a QR code</span></li>
+      </ul>
+    </div>
+  </aside>
+
+  <main class="signin-main">
+    <section class="signin-card" aria-labelledby="auth-title">
+      <div class="signin-card-top"><h1 id="auth-title">Sign in</h1></div>
+      <p class="auth-sub">Staff use their employee code, parents their mobile number, students their admission number.</p>
+
+      <form id="login-form" novalidate>
+        <div class="auth-field">
+          <label for="username">Username</label>
+          <input class="auth-input" type="text" id="username" name="username" autocomplete="username" autocapitalize="characters"
+                 autocorrect="off" spellcheck="false" enterkeyhint="next" required autofocus />
+        </div>
+        <div class="auth-field">
+          <div class="signin-label-row"><label for="password">Password</label></div>
+          <div class="auth-pw">
+            <input class="auth-input" type="password" id="password" name="password" autocomplete="current-password" enterkeyhint="go" required />
+            <button type="button" class="auth-pw-toggle" id="pw-toggle" aria-controls="password" aria-pressed="false">Show</button>
+          </div>
+        </div>
+        <p class="auth-error" id="login-error" role="alert" hidden></p>
+        <button type="submit" class="auth-submit" id="login-btn"><span class="auth-spinner" aria-hidden="true"></span><span>Sign in</span></button>
+      </form>
+
+      <form id="code-form" class="tfa-step" novalidate hidden>
+        <p class="auth-sub">Open the authenticator app on your phone and type the 6-digit code for {{ brand.short_name }}.</p>
+        <div class="auth-field">
+          <label for="code">Code from your authenticator app</label>
+          <input class="auth-input tfa-code" type="text" id="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]*" maxlength="7" enterkeyhint="go" />
+        </div>
+        <p class="auth-error" id="code-error" role="alert" hidden></p>
+        <button type="submit" class="auth-submit" id="code-btn"><span class="auth-spinner" aria-hidden="true"></span><span>Verify and sign in</span></button>
+        <p class="signin-note">Lost the phone with the app? Ask the school's system owner to reset your two-step sign-in.</p>
+      </form>
+
+      <p class="signin-note">First time here? Use the first password the school office gave you; you will choose your own right after. Forgot it? Ask the school office to give you a new one.</p>
+      <p class="signin-foot">&copy; {{ brand.name }}</p>
+    </section>
+  </main>
+</div>
 {% endblock %}
-{% block scripts %}<script src="/static/js/login.js"></script>{% endblock %}
+{% block scripts %}<script src="/static/js/login.js?v={{ version }}"></script>{% endblock %}

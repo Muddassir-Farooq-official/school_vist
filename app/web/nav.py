@@ -1,21 +1,63 @@
-"""Each role's menu: only what that person does (at most about 8 items). Phases add their pages here."""
+"""Each role's menu, grouped as in vist_lms (one group per kind of work, with icons). `mobile` marks the few pages
+on the phone's bottom bar (owner's decision, December 2026: a bottom bar on phones, the full menu behind More).
+Phases add their pages here."""
 from __future__ import annotations
 
 from app.auth.models import Role
 
-# (key, label, path, roles that see it)
-ITEMS: list[tuple[str, str, str, tuple[str, ...]]] = [
-    ("home", "Home", "/home", Role.ALL),
-    ("students", "Students", "/students", (Role.ADMIN, Role.PRINCIPAL, Role.CAMPUS_HEAD, Role.ACCOUNTS)),
-    ("admissions", "Admissions", "/admissions", (Role.ADMIN, Role.PRINCIPAL, Role.CAMPUS_HEAD, Role.ACCOUNTS)),
-    ("marking", "Test marks", "/admissions/marking", (Role.ADMIN, Role.PRINCIPAL, Role.CAMPUS_HEAD, Role.TEACHER)),
-    ("setup", "School setup", "/admin/setup", (Role.ADMIN,)),
-    ("audit", "Audit log", "/admin/audit", (Role.ADMIN,)),
-    ("password", "Change password", "/account/password", Role.ALL),
-    ("two-step", "Two-step sign-in", "/account/two-step", (Role.ADMIN,)),
+STAFF = (Role.ADMIN, Role.PRINCIPAL, Role.CAMPUS_HEAD, Role.ACCOUNTS)
+MARKERS = (Role.ADMIN, Role.PRINCIPAL, Role.CAMPUS_HEAD, Role.TEACHER)
+
+# slug, label, path, roles, group ("" = top), icon (templates/_icons.html), on the phone's bottom bar, short label, search words
+ITEMS: list[dict] = [
+    {"slug": "home", "label": "Home", "href": "/home", "roles": Role.ALL, "group": "", "icon": "dashboard", "mobile": True},
+    {"slug": "students", "label": "Students", "href": "/students", "roles": STAFF, "group": "Students", "icon": "students", "mobile": True,
+     "keywords": "pupils list search family"},
+    {"slug": "admit", "label": "Admit a student", "href": "/students/new", "roles": STAFF, "group": "Students", "icon": "plus", "keywords": "new admission form"},
+    {"slug": "upload", "label": "Upload from Excel", "href": "/students/upload", "roles": STAFF, "group": "Students", "icon": "cloud-upload",
+     "keywords": "import csv sheet existing"},
+    {"slug": "admissions", "label": "Admissions", "href": "/admissions", "roles": STAFF, "group": "Admissions", "icon": "file", "mobile": True,
+     "keywords": "inquiry applicants application"},
+    {"slug": "merit", "label": "Class 11 merit list", "href": "/admissions/merit", "roles": STAFF, "group": "Admissions", "icon": "graduation-cap",
+     "short": "Merit", "keywords": "first year seats ranking"},
+    {"slug": "marking", "label": "Test marks", "href": "/admissions/marking", "roles": MARKERS, "group": "Admissions", "icon": "exams",
+     "mobile_for": (Role.TEACHER,), "short": "Marks", "keywords": "entry test interview examiner"},
+    {"slug": "admission-settings", "label": "Admission settings", "href": "/admissions/settings", "roles": (Role.ADMIN,), "group": "School",
+     "icon": "settings", "keywords": "test totals examiners seats"},
+    {"slug": "setup", "label": "School setup", "href": "/admin/setup", "roles": (Role.ADMIN,), "group": "School", "icon": "programs",
+     "keywords": "campuses sessions classes subjects sections logo"},
+    {"slug": "audit", "label": "Audit log", "href": "/admin/audit", "roles": (Role.ADMIN,), "group": "School", "icon": "shield",
+     "keywords": "history who changed sign-ins"},
+    {"slug": "two-step", "label": "Two-step sign-in", "href": "/account/two-step", "roles": (Role.ADMIN,), "group": "My account", "icon": "key",
+     "keywords": "authenticator code"},
 ]
 
 
 def menu_for(roles: list[str]) -> list[dict]:
+    """The items this person sees, in order, each marked for the phone's bottom bar or not."""
     mine = set(roles)
-    return [{"key": k, "label": label, "path": path} for k, label, path, who in ITEMS if mine & set(who)]
+    out = []
+    for it in ITEMS:
+        if not mine & set(it["roles"]):
+            continue
+        mobile = it.get("mobile", False) and bool(mine & set(it["roles"])) or bool(mine & set(it.get("mobile_for", ())))
+        out.append({**it, "mobile": mobile})
+    return out
+
+
+def groups(items: list[dict]) -> list[tuple[str, list[dict]]]:
+    out: list[tuple[str, list[dict]]] = []
+    for it in items:
+        if out and out[-1][0] == it["group"]:
+            out[-1][1].append(it)
+        else:
+            out.append((it["group"], [it]))
+    return out
+
+
+def portal_label(roles: list[str]) -> str:
+    """The word under the school's name in the menu: the person's main role."""
+    for r in (Role.ADMIN, Role.PRINCIPAL, Role.CAMPUS_HEAD, Role.ACCOUNTS, Role.TEACHER, Role.PARENT, Role.STUDENT):
+        if r in roles:
+            return Role.LABELS.get(r, r)
+    return ""

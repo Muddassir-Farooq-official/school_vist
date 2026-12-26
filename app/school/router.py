@@ -108,6 +108,9 @@ async def save_school(body: SchoolIn, request: Request, db: AsyncSession = Depen
         db.add(s)
     for k, v in body.model_dump().items():
         setattr(s, k, clean(v) if isinstance(v, str) else v)
+    from app.web import brand
+
+    brand.forget()
     if s.email and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", s.email):
         raise ValidationFailed("The email address does not look right.")
     await record(db, "setup.school", actor=user, entity_type="school", entity_id="1", summary=f"School details saved: {s.name}", request=request)

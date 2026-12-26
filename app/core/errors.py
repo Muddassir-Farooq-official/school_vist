@@ -46,6 +46,18 @@ def _body(code: str, message: str, details: Any = None) -> dict:
     return {"error": {"code": code, "message": message, "details": details}}
 
 
+def _wants_page(request: Request) -> bool:
+    """A person opening an address in the browser gets a page; the portal's own scripts and the console get JSON."""
+    p = request.url.path
+    return request.method == "GET" and not p.startswith(("/api/", "/internal/", "/static/", "/health/")) and "text/html" in request.headers.get("accept", "")
+
+
+def _page(request: Request, status: int, title: str, text: str):
+    from app.web.pages import error_page
+
+    return error_page(request, status, title, text)
+
+
 def install(app: FastAPI) -> None:
     @app.exception_handler(AppError)
     async def _app(request: Request, exc: AppError):
@@ -62,6 +74,8 @@ def install(app: FastAPI) -> None:
     @app.exception_handler(StarletteHTTPException)
     async def _http(request: Request, exc: StarletteHTTPException):
         msg = {404: "Not found.", 405: "Not allowed here."}.get(exc.status_code, str(exc.detail))
+        if _wants_page(request) and exc.status_code in (404, 405):
+            return _page(request, 404, "This page is not here", "The address may be mistyped, or the page has moved.")
         return JSONResponse(_body("HTTP_" + str(exc.status_code), msg), status_code=exc.status_code)
 
     @app.exception_handler(Exception)
@@ -69,4 +83,6 @@ def install(app: FastAPI) -> None:
         import logging
 
         logging.getLogger("app").exception("unhandled error on %s %s", request.method, request.url.path)
+        if _wants_page(request):
+            return _page(request, 500, "Something went wrong", "The school system could not open this page. Try again in a minute; if it keeps happening, tell the school office.")
         return JSONResponse(_body("INTERNAL_ERROR", "Something went wrong. Please try again."), status_code=500)

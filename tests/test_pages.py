@@ -30,3 +30,33 @@ async def test_health(client):
     assert (await client.get("/health/live")).json()["status"] == "ok"
     r = await client.get("/health/ready")
     assert r.status_code == 200 and r.json()["version"]
+
+
+async def test_wrong_address_is_a_page_for_people_and_json_for_scripts(client):
+    page = await client.get("/no-such-page", headers={"Accept": "text/html"})
+    assert page.status_code == 404 and "text/html" in page.headers["content-type"] and "This page is not here" in page.text
+    api = await client.get("/api/v1/no-such-thing", headers={"Accept": "text/html"})
+    assert api.status_code == 404 and api.json()["error"]["code"] == "HTTP_404"
+
+
+async def test_installable_app_and_the_schools_own_name(client, make_user, monkeypatch):
+    from app.core.config import settings
+    from app.web import brand
+    from tests.conftest import sign_in
+
+    monkeypatch.setattr(settings, "two_factor_for_admins", False)
+    m = (await client.get("/manifest.webmanifest")).json()
+    assert m["display"] == "standalone" and {i["sizes"] for i in m["icons"]} == {"192x192", "512x512"}
+    icon = await client.get("/app-icon-192.png")
+    assert icon.status_code == 200 and icon.headers["content-type"] == "image/png"
+    assert (await client.get("/app-icon-77.png")).status_code == 404
+    await make_user(username="ADMIN", roles=("ADMIN",))
+    await sign_in(client, "admin")
+    await client.put("/api/v1/setup/school", json={"name": "Green Valley School", "short_name": "GVS"})
+    brand.forget()
+    await client.post("/api/v1/auth/logout")
+    login = await client.get("/login")
+    assert "Green Valley School" in login.text and "GVS" in login.text and 'id="pw-toggle"' in login.text
+    await sign_in(client, "admin")
+    home = (await client.get("/home")).text
+    assert "GVS" in home and 'class="drawer-section' in home and "Search the menu" in home and 'class="bottom-nav"' in home

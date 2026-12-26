@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Two-step sign-in{% endblock %}
 {% block heading %}Two-step sign-in{% endblock %}
+{% block subtitle %}<div class=\"content-subtitle\">A code from an authenticator app on your phone, asked after your password. Required for school admins.</div>{% endblock %}
 {% block content %}
 {% if user.two_factor_on %}
 <section class="card narrow">
@@ -11,7 +12,7 @@
 {% else %}
 <section class="card narrow" id="ts-start">
   {% if required %}<p class="notice">As a school admin, you must turn on two-step sign-in before you continue. It keeps the school's data safe even if someone learns your password.</p>{% endif %}
-  <ol class="steps">
+  <ol class="tfa-list">
     <li>Install an authenticator app on your phone: <b>Google Authenticator</b> or <b>Microsoft Authenticator</b> (free).</li>
     <li>In the app, add an account and scan the QR code.</li>
     <li>Type the 6-digit code the app shows.</li>
