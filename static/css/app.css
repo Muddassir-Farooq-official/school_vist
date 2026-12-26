@@ -100,3 +100,6 @@ h3 { font-size: 1rem; margin: 20px 0 4px; }
   .table.stack td[data-label]::before { content: attr(data-label); display: block; font-size: .78rem; font-weight: 600; color: var(--muted); margin-bottom: 2px; }
   .table.stack input.num { width: 100%; }
 }
+.licence-bar { padding: 10px 20px; font-weight: 600; font-size: .92rem; }
+.licence-bar.warn { background: var(--warn-bg); color: #7c2d12; }
+.licence-bar.bad { background: var(--bad-bg); color: var(--bad); }
