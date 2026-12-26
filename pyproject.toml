@@ -21,6 +21,8 @@ dependencies = [
     "python-multipart>=0.0.9",
     "jinja2>=3.1.4",
     "httpx>=0.27.0",
+    "cryptography>=44.0",       # the authenticator-app key, stored encrypted (app/auth/totp.py)
+    "segno==1.6.6",             # the QR code for setting up two-step sign-in; pure Python
 ]
 
 [project.optional-dependencies]

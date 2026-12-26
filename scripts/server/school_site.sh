@@ -33,7 +33,17 @@ die()  { printf '\n\033[1;31mSTOPPED: %s\033[0m\n' "$*" >&2; exit 1; }
 rnd()  { openssl rand -base64 48 | tr -d '/+=\n' | cut -c1-"$1"; }
 val()  { grep -E "^$1=" "$2" 2>/dev/null | tail -1 | cut -d= -f2-; }
 
-[ "${1:-}" = deploy ] || die 'Use: school_site.sh deploy <name> <domain> "<School name>" [--demo]'
+# reset-2fa <name> <username>: the owner resets someone's two-step sign-in (a lost phone). Changes nothing else.
+if [ "${1:-}" = reset-2fa ]; then
+  NAME="${2:-}"; WHO="${3:-}"
+  grep -Eq '^[a-z][a-z0-9]{1,19}$' <<<"$NAME" || die "Use: school_site.sh reset-2fa <site short name> <username>"
+  grep -Eq '^[A-Za-z0-9+ -]{1,40}$' <<<"$WHO" || die "Give the person's username, e.g. admin."
+  DIR="$SITES_DIR/$NAME"; [ -f "$DIR/.ready" ] || die "There is no site '$NAME' here."
+  docker compose -p "school-$NAME" -f "$CODE_DIR/deploy/school-compose.yml" --env-file "$DIR/compose.env" exec -T app \
+    python scripts/reset_two_factor.py --username "$WHO"
+  exit $?
+fi
+[ "${1:-}" = deploy ] || die 'Use: school_site.sh deploy <name> <domain> "<School name>" [--demo]   or   school_site.sh reset-2fa <name> <username>'
 NAME="${2:-}"; DOMAIN="${3:-}"; TITLE="${4:-}"; DEMO=0; [ "${5:-}" = "--demo" ] && DEMO=1
 grep -Eq '^[a-z][a-z0-9]{1,19}$' <<<"$NAME" || die "The short name must be 2-20 lower-case letters/digits."
 grep -Eq '^([a-z0-9-]+\.)+[a-z]{2,}$' <<<"$DOMAIN" || die "That domain does not look right."

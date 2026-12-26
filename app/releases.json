@@ -1,12 +1,38 @@
 [
   {
+    "version": "4.1.0",
+    "date": "2026-12-26",
+    "title": "Two-step sign-in for school admins, and the audit log",
+    "summary": "School admins now sign in with their password and a code from an authenticator app on their phone. Every sign-in, failed try and password change is kept in an audit log that school admins can read.",
+    "changes": [
+      {
+        "kind": "new",
+        "for": "School admins",
+        "text": "Two-step sign-in: at your next sign-in you are asked to scan a QR code with Google Authenticator or Microsoft Authenticator; after that each sign-in asks for the 6-digit code. Lost the phone? The system owner resets it."
+      },
+      {
+        "kind": "new",
+        "for": "School admins",
+        "text": "Audit log (menu → Audit log): every sign-in, failed try, sign-out, password change and two-step change, with who, when and which device; filter by what, who and dates. Records are kept forever."
+      }
+    ]
+  },
+  {
     "version": "4.0.0",
     "date": "2026-12-25",
     "title": "A new school system, built from scratch",
     "summary": "school_vist starts again, designed for schools, Intermediate colleges and O / A Level schools rather than adapted from a university portal. This first step brings signing in, roles and the new look; each part of the school's work follows in its own update.",
     "changes": [
-      {"kind": "new", "for": "Everyone", "text": "Sign in with your employee code (staff), your mobile number (parents) or your admission number (students), and choose your own password the first time."},
-      {"kind": "new", "for": "Everyone", "text": "A new, simpler look made for phones first, with a short menu showing only what your role uses."}
+      {
+        "kind": "new",
+        "for": "Everyone",
+        "text": "Sign in with your employee code (staff), your mobile number (parents) or your admission number (students), and choose your own password the first time."
+      },
+      {
+        "kind": "new",
+        "for": "Everyone",
+        "text": "A new, simpler look made for phones first, with a short menu showing only what your role uses."
+      }
     ]
   }
 ]

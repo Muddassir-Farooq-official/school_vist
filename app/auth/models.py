@@ -37,10 +37,33 @@ class User(IdMixin, TimeMixin, Base):
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     roles: Mapped[list["UserRole"]] = relationship(back_populates="user", cascade="all, delete-orphan", lazy="selectin")
+    two_factor: Mapped["TwoFactor | None"] = relationship(cascade="all, delete-orphan", lazy="selectin", uselist=False)
+
+    @property
+    def two_factor_on(self) -> bool:
+        return self.two_factor is not None and self.two_factor.enabled_at is not None
+
+    @property
+    def needs_two_factor(self) -> bool:
+        """School admins must use two-step sign-in (owner's decision, December 2026)."""
+        from app.core.config import settings
+
+        return settings.two_factor_for_admins and Role.ADMIN in self.role_codes
 
     @property
     def role_codes(self) -> list[str]:
         return sorted({r.role for r in self.roles})
+
+
+class TwoFactor(Base):
+    """A person's authenticator app. School admins must have one (owner's decision, December 2026); if they lose the
+    phone, the owner resets it (scripts/reset_two_factor.py, and the owner console)."""
+    __tablename__ = "user_two_factor"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    secret_sealed: Mapped[str] = mapped_column(String(200), nullable=False)
+    enabled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)   # None = being set up
+    last_step: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
 
 class UserRole(IdMixin, Base):

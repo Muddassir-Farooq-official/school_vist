@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Two-step sign-in{% endblock %}
+{% block heading %}Two-step sign-in{% endblock %}
+{% block content %}
+{% if user.two_factor_on %}
+<section class="card narrow">
+  <p class="ok-line">Two-step sign-in is on.</p>
+  <p>Each time you sign in, after your password you type the 6-digit code from your authenticator app.</p>
+  <p class="hint">Lost the phone or changed it? Ask the system owner to reset it, then set it up again here.</p>
+</section>
+{% else %}
+<section class="card narrow" id="ts-start">
+  {% if required %}<p class="notice">As a school admin, you must turn on two-step sign-in before you continue. It keeps the school's data safe even if someone learns your password.</p>{% endif %}
+  <ol class="steps">
+    <li>Install an authenticator app on your phone: <b>Google Authenticator</b> or <b>Microsoft Authenticator</b> (free).</li>
+    <li>In the app, add an account and scan the QR code.</li>
+    <li>Type the 6-digit code the app shows.</li>
+  </ol>
+  <button type="button" class="btn primary" id="ts-begin">Show the QR code</button>
+  <p class="error" id="ts-error" role="alert" hidden></p>
+</section>
+<section class="card narrow" id="ts-scan" hidden>
+  <div class="qr" id="ts-qr" aria-label="QR code for your authenticator app"></div>
+  <p class="hint">Can't scan? In the app choose "enter a key" and type: <code id="ts-secret"></code></p>
+  <label for="ts-code">The 6-digit code from the app</label>
+  <input id="ts-code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" />
+  <p class="error" id="ts-code-error" role="alert" hidden></p>
+  <button type="button" class="btn primary" id="ts-enable">Turn on two-step sign-in</button>
+</section>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="/static/js/two_step.js"></script>{% endblock %}
