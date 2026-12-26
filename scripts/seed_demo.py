@@ -226,6 +226,160 @@ async def seed_admissions(s) -> str:
     return f"{len(people) + 1} applicants"
 
 
+# ------------------------------------------------------------------ sample fees (Phase 2): setup, terms, a challan every month, payments
+class Clock:
+    """Runs the app's own fee and leaving code as if it were a given day (so challans, due dates, fines and receipts
+    come out as they would have on that day)."""
+    def __init__(self) -> None:
+        import app.fees.challans as ch
+        import app.fees.payments as pm
+        import app.fees.router as fr
+        import app.students.router as sr
+        self.mods = [(ch, "school_today"), (pm, "school_today"), (fr, "school_today"), (sr, "today")]
+        self.real = [getattr(m, n) for m, n in self.mods]
+
+    def set(self, d: date) -> None:
+        for m, n in self.mods:
+            setattr(m, n, lambda d=d: d)
+
+    def restore(self) -> None:
+        for (m, n), f in zip(self.mods, self.real):
+            setattr(m, n, f)
+
+
+async def seed_fees(s) -> str:
+    from datetime import timedelta
+
+    from sqlalchemy import func
+
+    from app.fees import challans as ch
+    from app.fees import payments as pm
+    from app.fees import service as fs
+    from app.fees.models import Challan, FeeAmount, FeeHead, Kind, Method, StudentFee
+    from app.students.models import Status, Student
+    from app.students.router import today as real_today
+
+    if (await s.execute(select(func.count()).select_from(FeeAmount))).scalar_one():
+        return "fees were already set up"
+    cur = (await s.execute(select(Session).where(Session.is_current))).scalar_one_or_none()
+    if cur is None:
+        return "no current session"
+    accounts = (await s.execute(select(User).where(User.username == "EMP-0002"))).scalar_one()
+
+    # the rules and the kinds of fee
+    rules = await fs.settings_row(s)
+    rules.due_day, rules.fine_per_day, rules.fine_cap, rules.sibling_percent, rules.staff_child_percent = 10, 50, 1000, 10, 50
+    rules.bank_name, rules.bank_branch, rules.account_title, rules.account_no = "HBL", "Mansehra Road, Abbottabad", "AMS School", "0123-4567890-01"
+    rules.challan_note = "Fee once paid is not refundable. Keep this copy until the end of the session."
+    await s.flush()
+    s.add(FeeHead(name="Computer lab charges", kind=Kind.MONTHS, months="4,10", position=10))
+    await s.flush()
+    heads = {h.name: h for h in (await s.execute(select(FeeHead))).scalars()}
+
+    # the amounts: each class, each campus (the Girls Campus a little more)
+    classes = (await s.execute(select(SchoolClass).order_by(SchoolClass.position))).scalars().all()
+    campuses = (await s.execute(select(Campus).order_by(Campus.position))).scalars().all()
+    for c in classes:
+        tuition = 2500 + 250 * c.position
+        admission = 5000 if c.stage == "EARLY" else 8000 if c.stage in ("PRIMARY", "MIDDLE") else 10000
+        for k, cp in enumerate(campuses):
+            more = 300 * k
+            for head, amount in (("Tuition fee", tuition + more), ("Admission fee", admission), ("Annual charges", 2500 + 500 * (c.position > 10)),
+                                 ("Exam charges", 1000), ("Computer lab charges", 0 if c.stage == "EARLY" else 1500)):
+                if amount:
+                    s.add(FeeAmount(session_id=cur.id, class_id=c.id, campus_id=cp.id, head_id=heads[head].id, amount=amount))
+    await s.flush()
+
+    # each student's own terms: transport for some, a few scholarships, the teacher's child, a fixed discount
+    students = (await s.execute(select(Student).where(Student.status == Status.ACTIVE).order_by(Student.admission_no))).scalars().all()
+    bilal = (await s.execute(select(User).where(User.username == "EMP-0004"))).scalar_one_or_none()
+    for i, st in enumerate(students):
+        t = StudentFee(student_id=st.id, transport=2500 if i % 6 == 0 else 0)
+        if i in (5, 41):
+            t.scholarship_percent, t.note = (50 if i == 5 else 25), "Scholarship: 1st position in the annual exam"
+        if i == 17:
+            t.fixed_discount, t.note = 1000, "Principal's approval: father's job loss"
+        if bilal is not None and st.family_id and st.full_name.endswith("Bilal"):
+            t.staff_child, t.note = True, "Father teaches here (Bilal Khan)"
+        s.add(t)
+    await s.flush()
+
+    # a challan every month from the start of the session, and how each family pays
+    clock = Clock()
+    today = real_today()
+    first = cur.starts_on.replace(day=1)
+    months, d = [], first
+    while d <= today.replace(day=1) and d <= cur.ends_on:
+        months.append(d)
+        d = date(d.year + (d.month == 12), d.month % 12 + 1, 1)
+    order = {st.id: i for i, st in enumerate(students)}
+    made = paid = 0
+    try:
+        for m in months:
+            clock.set(m)
+            if m == first:                                   # ten students joined this month: their admission challan
+                for st in students[::11]:
+                    await ch.admission_challan(st.id, None, s, accounts)
+            r = await ch.make(ch.MakeIn(month=m.strftime("%Y-%m")), None, s, accounts)
+            made += r["made"]
+            open_now = (await s.execute(select(Challan).where(Challan.month == m, Challan.status.in_(ch.LIVE)))).scalars().all()
+            last = m == months[-1]
+            for c in open_now:
+                i = order.get(c.student_id, 0)
+                kind = i % 10
+                if kind == 9 and m >= months[-3]:
+                    continue                                 # these families have not paid for the last three months
+                if kind == 5 and last:
+                    continue                                 # not paid yet this month
+                day = c.due_on - timedelta(days=1 + i % 6) if kind < 7 else c.due_on + timedelta(days=4 + i % 9)
+                if kind == 6 and last:
+                    day = today                              # some came to the counter today
+                day = max(day, c.issued_on)
+                if day > today:
+                    continue
+                clock.set(day)
+                fine = pm.fine_for(c, day)
+                amount = c.balance // 2 if kind == 8 else c.balance              # part payments: half now, the rest moves on
+                waive = "Paid at the bank on time; the stamp was late" if fine and i % 2 else ""
+                body = pm.PayIn(challan_id=c.id, amount=amount, fine=0 if waive else fine, waive_reason=waive,
+                                method=Method.BANK if i % 3 == 0 else Method.CASH, reference=f"SCR-{1000 + i}" if i % 3 == 0 else "", paid_on=day)
+                await pm.pay(body, None, s, accounts)
+                paid += 1
+            await s.flush()
+    finally:
+        clock.restore()
+    return f"{len(classes)} classes x {len(campuses)} campuses of fees, {made} monthly challans over {len(months)} months, {paid} payments"
+
+
+async def seed_leaving(s) -> str:
+    """A few students who left (with their certificates) and one struck off, so those screens have something in them."""
+    from sqlalchemy import func
+
+    from app.students import leaving as lv
+    from app.students.models import Certificate, Status, Student
+    from app.students.router import today as real_today
+
+    if (await s.execute(select(func.count()).select_from(Certificate))).scalar_one():
+        return "certificates were already there"
+    admin = (await s.execute(select(User).join(UserRole, UserRole.user_id == User.id).where(UserRole.role.in_((Role.ADMIN, Role.PRINCIPAL))).limit(1))).scalar_one()
+    kids = (await s.execute(select(Student).where(Student.status == Status.ACTIVE).order_by(Student.admission_no.desc()).limit(6))).scalars().all()
+    if len(kids) < 4:
+        return "not enough students"
+    clock = Clock()
+    day = real_today() - __import__("datetime").timedelta(days=20)
+    clock.set(day)
+    try:
+        await lv.leave(kids[0].id, lv.LeaveIn(status=Status.LEFT, on=day, reason="Family moved to Islamabad", conduct="Good", last_exam="First term 2026, 81%"), None, s, admin)
+        await lv.issue(kids[0].id, lv.CertIn(kind="SLC", conduct="Good"), None, s, admin)
+        await lv.issue(kids[0].id, lv.CertIn(kind="CC", conduct="Good"), None, s, admin)
+        await lv.leave(kids[1].id, lv.LeaveIn(status=Status.LEFT, on=day, reason="Admission in a boarding school", conduct="Very good", last_exam="First term 2026, 74%"), None, s, admin)
+        await lv.leave(kids[2].id, lv.LeaveIn(status=Status.STRUCK_OFF, on=day, reason="Absent for more than a month"), None, s, admin)
+        await lv.issue(kids[3].id, lv.CertIn(kind="CC", conduct="Excellent"), None, s, admin)
+    finally:
+        clock.restore()
+    return "2 left (one with a School Leaving and a Character Certificate), 1 struck off, 1 Character Certificate"
+
+
 async def main() -> int:
     if not settings.demo_site and settings.app_env == "production":
         raise SystemExit("Not a demo site (DEMO_SITE is not true): no sample data added.")
@@ -244,11 +398,17 @@ async def main() -> int:
         kids = await seed_students(s)
         await s.flush()
         apps = await seed_admissions(s)
+        await s.flush()
+        fees = await seed_fees(s)
+        await s.flush()
+        left = await seed_leaving(s)
         await s.commit()
     print(f"Sample data ready: {made} people.")
     print(f"Sample school: {school}.")
     print(f"Sample students: {kids}.")
     print(f"Sample admissions: {apps}.")
+    print(f"Sample leaving: {left}.")
+    print(f"Sample fees: {fees}.")
     print(f"Sample logins (password {PW} for all; the administrator keeps their own password):")
     for username, name, roles in PEOPLE:
         print(f"    {username:<14} {name} ({', '.join(Role.LABELS[r] for r in roles)})")
