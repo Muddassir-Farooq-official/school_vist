@@ -1,5 +1,33 @@
 [
   {
+    "version": "4.3.0",
+    "date": "2026-12-26",
+    "title": "The owner console link and the licence",
+    "summary": "The owner console can now watch each school and set its licence. School admins are warned before the licence ends; after it ends the portal becomes read-only until it is renewed.",
+    "changes": [
+      {
+        "kind": "new",
+        "for": "School admins",
+        "text": "A yellow bar at the top of every page from 15 days before the school's licence ends, with whom to contact to renew it."
+      },
+      {
+        "kind": "new",
+        "for": "Everyone",
+        "text": "After the licence ends the portal is read-only: everything can still be seen, and signing in, signing out and changing your own password still work, but nothing new can be added or changed until it is renewed."
+      },
+      {
+        "kind": "new",
+        "for": "The owner",
+        "text": "The owner console links to a school with a key (Institutes → Add with a key): it shows the version, the counts, how far setup has gone, and sets the plan and the licence."
+      },
+      {
+        "kind": "new",
+        "for": "The owner",
+        "text": "From the console the owner can see a school's administrators, set a new password for one, or reset their two-step sign-in. Each of these goes in the school's audit log as 'Owner console'."
+      }
+    ]
+  },
+  {
     "version": "4.2.0",
     "date": "2026-12-26",
     "title": "School setup: campuses, sessions, classes, subjects and sections",

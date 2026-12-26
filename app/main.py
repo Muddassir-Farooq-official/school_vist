@@ -11,6 +11,9 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 
 from app.audit.router import router as audit_router
+from app.console import licence
+from app.console.router import internal as console_internal
+from app.console.router import public as licence_router
 from app.auth.router import router as auth_router
 from app.school.router import router as setup_router
 from app.core import errors, ratelimit
@@ -40,6 +43,21 @@ async def security_headers(request: Request, call_next):
     return response
 
 
+# Read-only (the licence ended, or the owner switched it): every change is refused except signing in and out, a person's
+# own password and two-step sign-in, and the owner console. Reading stays open.
+READ_ONLY_OK = ("/api/v1/auth/", "/internal/console/")
+
+
+@app.middleware("http")
+async def licence_read_only(request: Request, call_next):
+    if request.method in ("POST", "PUT", "PATCH", "DELETE") and request.url.path.startswith("/api/") and not request.url.path.startswith(READ_ONLY_OK):
+        row = await licence.current()
+        if licence.state_of(row)["state"] == "READ_ONLY":
+            b = licence.banner(row) or {}
+            return JSONResponse({"error": {"code": "READ_ONLY", "message": b.get("text", "The portal is read-only."), "details": None}}, status_code=403)
+    return await call_next(request)
+
+
 @app.get("/health/live", include_in_schema=False)
 async def live() -> dict:
     return {"status": "ok", "version": VERSION}
@@ -65,5 +83,7 @@ async def ready():
 app.include_router(auth_router)
 app.include_router(audit_router)
 app.include_router(setup_router)
+app.include_router(console_internal)
+app.include_router(licence_router)
 app.include_router(pages_router)
 app.mount("/static", StaticFiles(directory=str(ROOT / "static")), name="static")

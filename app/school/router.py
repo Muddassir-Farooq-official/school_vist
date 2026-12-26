@@ -52,20 +52,22 @@ async def overview(session_id: uuid.UUID | None = None, db: AsyncSession = Depen
     shown = next((s for s in sessions if s.id == session_id), cur)
     sections = (await db.execute(select(Section).where(Section.session_id == shown.id))).scalars().all() if shown else []
     out_classes = [_class_out(c, [g for g in groups if g.class_id == c.id], [s for s in subjects if s.class_id == c.id]) for c in classes]
-    missing = []
+    gaps: list[tuple[str, str]] = []
     if school is None or not school.name:
-        missing.append("the school's name")
+        gaps.append(("school", "the school's name"))
     if not campuses:
-        missing.append("at least one campus")
+        gaps.append(("campus", "at least one campus"))
     if cur is None:
-        missing.append("the current session")
+        gaps.append(("session", "the current session"))
     if not classes:
-        missing.append("the classes")
+        gaps.append(("classes", "the classes"))
     no_subjects = [c["name"] for c in out_classes if not c["subjects"]]
     if no_subjects:
-        missing.append("subjects for " + ", ".join(no_subjects[:4]) + (" and more" if len(no_subjects) > 4 else ""))
-    if cur and classes and not sections and shown == cur:
-        missing.append("sections for the current session")
+        gaps.append(("subjects", "subjects for " + ", ".join(no_subjects[:4]) + (" and more" if len(no_subjects) > 4 else "")))
+    has_sections = bool(sections) if shown == cur else bool(cur and (await db.execute(select(Section.id).where(Section.session_id == cur.id).limit(1))).first())
+    if cur and classes and not has_sections:
+        gaps.append(("sections", "sections for the current session"))
+    missing = [text for _, text in gaps]
     return {
         "school": None if school is None else {k: getattr(school, k) for k in ("name", "short_name", "registration_no", "board", "address", "city",
                                                                               "phone", "email", "website", "principal_name")},
@@ -79,6 +81,7 @@ async def overview(session_id: uuid.UUID | None = None, db: AsyncSession = Depen
         "stages": [{"code": k, "label": v} for k, v in STAGES.items()],
         "suggested_groups": SUGGESTED_GROUPS,
         "missing": missing,
+        "missing_keys": [k for k, _ in gaps],
     }
 
 

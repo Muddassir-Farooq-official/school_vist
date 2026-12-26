@@ -15,6 +15,10 @@
 #                files are MOVED aside (pgdata-v3-<time>, storage-v3-<time>), never deleted, and come back if the new
 #                version does not start. A site that is not a demo is never rebuilt: the deploy stops instead.
 #
+#   bash scripts/server/school_site.sh console-link <name>    the address and key for the owner console (asks before a restart)
+#   bash scripts/server/school_site.sh seed-sample <name>     the sample school on a demo site (adds what is missing)
+#   bash scripts/server/school_site.sh reset-2fa <name> <username>
+#
 # Never touches: /opt/vist-lms, /opt/lms-*, vist_lms's containers, images, database, nginx sites or scheduled jobs.
 # Never prints a password or key.
 set -uo pipefail
@@ -43,7 +47,48 @@ if [ "${1:-}" = reset-2fa ]; then
     python scripts/reset_two_factor.py --username "$WHO"
   exit $?
 fi
-[ "${1:-}" = deploy ] || die 'Use: school_site.sh deploy <name> <domain> "<School name>" [--demo]   or   school_site.sh reset-2fa <name> <username>'
+# console-link <name>: the internal address and key to paste into the owner console (Institutes -> Add with a key).
+# Makes the key the first time (it goes in the site's .env) and then restarts the school's app once, after asking,
+# so it reads the key: about 10 seconds in which the school's pages do not open. Afterwards it only prints the same key.
+if [ "${1:-}" = console-link ]; then
+  NAME="${2:-}"
+  grep -Eq '^[a-z][a-z0-9]{1,19}$' <<<"$NAME" || die "Use: school_site.sh console-link <site short name>"
+  DIR="$SITES_DIR/$NAME"; [ -f "$DIR/.ready" ] || die "There is no site '$NAME' here."
+  PORT="$(val SV_PORT "$DIR/compose.env")"
+  KEY="$(val CONSOLE_TOKEN "$DIR/.env")"
+  if [ "${#KEY}" -lt 32 ]; then
+    if [ -t 0 ]; then
+      printf 'This makes a console key for %s and restarts its app (about 10 seconds offline). Type yes to go on: ' "$NAME"
+      read -r answer; [ "$answer" = yes ] || die "Nothing was changed."
+    elif [ "${3:-}" != "--yes" ]; then die "Run it in a terminal (it asks first), or add --yes. Nothing was changed."; fi
+    KEY="$(rnd 48)"
+    sed -i '/^CONSOLE_TOKEN=/d' "$DIR/.env" && echo "CONSOLE_TOKEN=$KEY" >> "$DIR/.env" && chmod 600 "$DIR/.env"
+    docker compose -p "school-$NAME" -f "$CODE_DIR/deploy/school-compose.yml" --env-file "$DIR/compose.env" up -d --no-build app >/dev/null 2>&1 \
+      || die "Could not restart the app; the key is saved, run this again."
+    for _ in $(seq 1 45); do curl -fsS "http://127.0.0.1:$PORT/health/ready" >/dev/null 2>&1 && break; sleep 2; done
+    curl -fsS "http://127.0.0.1:$PORT/health/ready" >/dev/null 2>&1 || die "The app did not come back healthy. Check: docker logs school-$NAME-app-1"
+    ok "key made, app restarted and healthy"
+  fi
+  curl -fsS -H "X-Console-Token: $KEY" "http://127.0.0.1:$PORT/internal/console/status" >/dev/null 2>&1 \
+    && ok "the school answers with this key" || warn "The school did not answer with this key yet (is it on version 4.3 or newer?)."
+  printf '\nIn the owner console: Institutes -> Add with a key\n  Address:  http://127.0.0.1:%s\n  Key:      %s\n\nThe key is like a password: paste it only into the console, never into a chat or email.\n' "$PORT" "$KEY"
+  exit 0
+fi
+
+# seed-sample <name>: loads the sample school (AMS School, 2 campuses, 15 classes...) on a DEMO site. Adds only what is
+# missing; never removes anything. Refused on a site that is not a demo.
+if [ "${1:-}" = seed-sample ]; then
+  NAME="${2:-}"
+  grep -Eq '^[a-z][a-z0-9]{1,19}$' <<<"$NAME" || die "Use: school_site.sh seed-sample <site short name>"
+  DIR="$SITES_DIR/$NAME"; [ -f "$DIR/.ready" ] || die "There is no site '$NAME' here."
+  [ "$(val DEMO "$DIR/compose.env")" = 1 ] || die "'$NAME' is not a demo site: sample data goes only on demo sites. Nothing was changed."
+  docker compose -p "school-$NAME" -f "$CODE_DIR/deploy/school-compose.yml" --env-file "$DIR/compose.env" exec -T app python scripts/seed_demo.py
+  exit $?
+fi
+[ "${1:-}" = deploy ] || die 'Use: school_site.sh deploy <name> <domain> "<School name>" [--demo]
+     or   school_site.sh reset-2fa <name> <username>
+     or   school_site.sh console-link <name>
+     or   school_site.sh seed-sample <name>'
 NAME="${2:-}"; DOMAIN="${3:-}"; TITLE="${4:-}"; DEMO=0; [ "${5:-}" = "--demo" ] && DEMO=1
 grep -Eq '^[a-z][a-z0-9]{1,19}$' <<<"$NAME" || die "The short name must be 2-20 lower-case letters/digits."
 grep -Eq '^([a-z0-9-]+\.)+[a-z]{2,}$' <<<"$DOMAIN" || die "That domain does not look right."
