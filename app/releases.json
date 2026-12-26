@@ -1,5 +1,28 @@
 [
   {
+    "version": "4.4.0",
+    "date": "2026-12-26",
+    "title": "Nightly encrypted backups and a monthly restore test",
+    "summary": "Each school's database and uploaded files are backed up every night to its own encrypted folder, and once a month the newest backup is restored into an empty database to prove it works. The owner console shows the results.",
+    "changes": [
+      {
+        "kind": "new",
+        "for": "The owner",
+        "text": "Nightly backups at 3:15 AM (Pakistan time) of each school's database and uploaded files, to its own encrypted folder on the backup account: 3 copies on the server, 14 daily and 8 weekly copies off the server."
+      },
+      {
+        "kind": "new",
+        "for": "The owner",
+        "text": "A restore test at 4:00 AM on the 1st of each month: the newest backup is downloaded and restored into an empty database."
+      },
+      {
+        "kind": "new",
+        "for": "The owner",
+        "text": "The owner console shows each school's last backup and restore test, and a failure as a problem. Its Back up now and Test restore buttons work for schools too."
+      }
+    ]
+  },
+  {
     "version": "4.3.0",
     "date": "2026-12-26",
     "title": "The owner console link and the licence",

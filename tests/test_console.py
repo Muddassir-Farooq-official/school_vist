@@ -114,3 +114,33 @@ async def test_admin_list_and_resets(client, console, make_user):
     r = await client.post("/internal/console/admin-two-step-reset", headers=console, json={"username": "admin"})
     assert r.json() == {"ok": True, "username": "ADMIN", "was_on": False}
     assert (await client.get("/api/v1/auth/me")).status_code == 401                            # the reset signs them out
+
+
+async def test_backups_and_requests_in_status(client, console):
+    from datetime import datetime, timezone
+
+    from app.backups.models import BackupRun, Heartbeat
+    from app.core.db import SessionLocal
+
+    s = (await client.get("/internal/console/status", headers=console)).json()
+    assert s["backups"] == {"last": None, "last_ok": None, "verify": None, "failed_last_30_days": 0} and s["helper_last_seen"] is None
+    now = datetime.now(timezone.utc)
+    async with SessionLocal() as db:
+        db.add_all([BackupRun(kind="NIGHTLY", ok=True, finished_at=now - timedelta(days=1), detail="database 2.1M + files (5M)", db_bytes=2100000),
+                    BackupRun(kind="NIGHTLY", ok=False, finished_at=now, detail="upload of the database copy failed"),
+                    BackupRun(kind="VERIFY", ok=True, finished_at=now - timedelta(hours=2), detail="restored fine"),
+                    Heartbeat(name="server-jobs", last_seen_at=now)])
+        await db.commit()
+    b = (await client.get("/internal/console/status", headers=console)).json()
+    assert b["backups"]["last"]["ok"] is False and b["backups"]["last_ok"]["db_bytes"] == 2100000
+    assert b["backups"]["verify"]["detail"] == "restored fine" and b["backups"]["failed_last_30_days"] == 1
+    assert b["helper_last_seen"]
+
+    assert (await client.post("/internal/console/jobs", headers=console, json={"kind": "DELETE_ALL"})).status_code == 422
+    one = (await client.post("/internal/console/jobs", headers=console, json={"kind": "BACKUP_NOW"})).json()
+    again = (await client.post("/internal/console/jobs", headers=console, json={"kind": "BACKUP_NOW"})).json()
+    assert one["already"] is False and again == {"id": one["id"], "status": "PENDING", "already": True}
+    assert (await client.post("/internal/console/jobs", headers=console, json={"kind": "VERIFY"})).json()["already"] is False
+    jobs = (await client.get("/internal/console/status", headers=console)).json()["jobs"]
+    assert sorted(j["kind"] for j in jobs) == ["BACKUP_NOW", "VERIFY"]
+    assert (await client.post("/internal/console/jobs", json={"kind": "BACKUP_NOW"})).status_code == 404      # no key

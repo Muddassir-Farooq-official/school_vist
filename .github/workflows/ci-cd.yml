@@ -269,6 +269,41 @@ jobs:
           if bash scripts/server/school_site.sh seed-sample rehearsal > /tmp/out 2>&1; then echo "it put sample data on a real site"; exit 1; fi
           grep -q "sample data goes only on demo sites" /tmp/out && echo "sample data refused, as it must"
           echo "sample student still signs in after the update"
+      - name: Backups (a plain folder stands in for Backblaze)
+        run: |
+          set -e
+          sudo mkdir -p /tmp/rc /tmp/bkstore
+          printf '[teststore]\ntype = local\n\n[vistbackup]\ntype = local\nnote = stands for vist_lms entries, must stay as it is\n' | sudo tee /tmp/rc/rclone.conf >/dev/null
+          echo 'BASE=teststore:/tmp/bkstore' | sudo tee /tmp/store.conf >/dev/null
+          sudo cp /tmp/rc/rclone.conf /tmp/rclone-before.conf
+          run() { sudo env SV_SITES_DIR=/tmp/school-sites SV_RCLONE_DIR=/tmp/rc SV_STORE_CONF=/tmp/store.conf SV_RCLONE_MOUNT=/tmp/bkstore bash scripts/server/school_site.sh "$@"; }
+          key="$(grep 'Key:' /tmp/link | awk '{print $2}')"; port="$(grep '^SV_PORT=' /tmp/school-sites/rehearsal/compose.env | cut -d= -f2)"
+          status() { curl -fsS -H "X-Console-Token: $key" "http://127.0.0.1:$port/internal/console/status"; }
+
+          sudo sed -i 's/^DEMO=0$/DEMO=1/' /tmp/school-sites/rehearsal/compose.env
+          if run backups-setup rehearsal > /tmp/out 2>&1; then echo "it backed up a demo"; exit 1; fi
+          grep -q "demo sites are not backed up" /tmp/out; echo "demo refused, as it must"
+          sudo sed -i 's/^DEMO=1$/DEMO=0/' /tmp/school-sites/rehearsal/compose.env
+
+          printf 'WROTE\n' | run backups-setup rehearsal | tee /tmp/setup | grep -v "backup password"
+          grep -q "Backup OK (rehearsal)" /tmp/setup
+          grep -q "Restore test OK (rehearsal)" /tmp/setup
+          test -n "$(sudo find /tmp/bkstore/school-rehearsal -type f)"
+          test "$(grep -c 'backup password [12]:' /tmp/setup)" = 2
+          echo "encrypted on the account (no readable names):"; sudo find /tmp/bkstore/school-rehearsal -type f | head -5
+          if sudo find /tmp/bkstore -name '*.dump' | grep -q .; then echo "names are not encrypted"; exit 1; fi
+          sudo python3 -c "
+          import configparser; a = configparser.RawConfigParser(); a.read('/tmp/rclone-before.conf'); b = configparser.RawConfigParser(); b.read('/tmp/rc/rclone.conf')
+          assert all(dict(a[s]) == dict(b[s]) for s in a.sections()), 'an existing rclone entry changed'
+          assert b['schoolbk-rehearsal']['type'] == 'crypt'; print('other rclone entries untouched')"
+          status | python3 -c "import json,sys; b=json.load(sys.stdin)['backups']; print(b); assert b['last_ok']['ok'] and b['verify']['ok'] and b['failed_last_30_days'] == 0"
+
+          curl -fsS -X POST -H "X-Console-Token: $key" -H 'Content-Type: application/json' -d '{"kind":"BACKUP_NOW"}' "http://127.0.0.1:$port/internal/console/jobs"; echo
+          run jobs
+          status | python3 -c "import json,sys; d=json.load(sys.stdin); print(d['jobs'][0]); assert d['jobs'][0]['status'] == 'DONE' and d['helper_last_seen'] and d['backups']['last']['kind'] == 'MANUAL'"
+          run verify-all --now
+          run backup-all
+          crontab_out="$(sudo crontab -l 2>/dev/null || true)"; echo "$crontab_out" | grep school_site.sh || echo "(no cron on this machine)"
       - name: Logs if it failed
         if: failure()
         run: |
