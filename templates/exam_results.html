@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% from "_icons.html" import nav_icon %}
+{% block title %}Results{% endblock %}
+{% block heading %}Results{% endblock %}
+{% block content %}
+<div id="er" data-exam="{{ exam_id }}">
+<p class="stx-back no-print"><a href="/exams/{{ exam_id }}" id="er-back">{{ nav_icon("chevron-left") }} The exam</a></p>
+<section class="card ex-head no-print"><div><h2 id="er-title"></h2><p class="hint" id="er-sub"></p></div>
+  <div class="row wrap"><button type="button" class="role-btn" id="er-cards">{{ nav_icon("printer") }} Print report cards</button></div></section>
+<section class="panel"><div class="table-wrap"><table class="dash-table no-stack er-table" id="er-table"></table></div></section>
+<p class="hint no-print">Positions are given to students who passed every subject, by %; equal % share a position.</p>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/js/exam_results.js?v={{ version }}"></script>{% endblock %}

@@ -1,5 +1,43 @@
 [
   {
+    "version": "8.0.0",
+    "date": "2026-12-26",
+    "title": "Exams and report cards",
+    "summary": "Create the session's exams, let each subject teacher enter the marks, then publish: report cards with grades and positions, printed or seen by parents on their phone.",
+    "changes": [
+      {
+        "kind": "new",
+        "for": "School admins",
+        "text": "Subject teachers: choose who teaches each subject in each section. They (and the class teacher) enter that subject's marks."
+      },
+      {
+        "kind": "new",
+        "for": "School admins",
+        "text": "Exams: create any exam (First term, Mid term, Final ...) for the classes that sit it; its papers come from each class's subjects, and each paper's total, pass marks, day and whether it counts can be changed. Then Open for marks, and Publish the results."
+      },
+      {
+        "kind": "new",
+        "for": "Teachers",
+        "text": "Exam marks (on the phone's bottom bar): your papers in each section, and each student's marks, saved box by box; tick Absent for a student who missed the paper."
+      },
+      {
+        "kind": "new",
+        "for": "Office staff, teachers",
+        "text": "Results of a section: every subject, the total, %, grade, pass or fail and the position in the section; the class teacher writes a remark for each student. Print every report card of a section, one A4 page each."
+      },
+      {
+        "kind": "new",
+        "for": "School admins",
+        "text": "Grade scale: A+ 80%, A 70%, B 60%, C 50%, D 40%, E 33%, F below, to start; change the grades, their %, and their remarks."
+      },
+      {
+        "kind": "new",
+        "for": "Parents",
+        "text": "When the results are out, parents are told, and each child's card shows the %, grade and position with a link to the report card."
+      }
+    ]
+  },
+  {
     "version": "7.1.0",
     "date": "2026-12-26",
     "title": "Messages and notifications",

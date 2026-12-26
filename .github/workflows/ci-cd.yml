@@ -228,6 +228,7 @@ jobs:
           grep -q "Sample fees: 15 classes x 2 campuses of fees" /tmp/school-sites/rehearsal/backups/demo-seed.log
           grep -q "Sample leaving: 2 left" /tmp/school-sites/rehearsal/backups/demo-seed.log
           grep -q "Sample attendance: 8 holidays, 3 class teachers" /tmp/school-sites/rehearsal/backups/demo-seed.log
+          grep -q "Sample exams: the First term" /tmp/school-sites/rehearsal/backups/demo-seed.log
           grep -q "Sample messages: 4 notices" /tmp/school-sites/rehearsal/backups/demo-seed.log
           test "$(sudo ls /tmp/school-sites/rehearsal/var/storage/photos | wc -l)" = 114
       - name: Second deploy (update) keeps the data and makes a backup

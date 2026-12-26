@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% from "_icons.html" import nav_icon %}
+{% block title %}Exam marks{% endblock %}
+{% block heading %}Exam marks{% endblock %}
+{% block subtitle %}<div class="content-subtitle">Choose the exam, then a section's paper. Each mark is saved when you leave its box.</div>{% endblock %}
+{% block content %}
+<section class="card"><div class="grid3"><div><label for="em-exam">Exam</label><select id="em-exam"></select></div></div><p class="notice" id="em-closed" hidden></p></section>
+<section id="em-list"><div class="rc-sections" id="em-papers"></div><p class="empty-state card" id="em-none" hidden>No papers for you in this exam. The school admin chooses subject teachers in Subject teachers.</p></section>
+<section id="em-sheet" hidden>
+  <div class="card rc-head"><div><h2 id="em-title"></h2><p class="hint" id="em-sub"></p></div><button type="button" class="btn small" id="em-back">{{ nav_icon("chevron-left") }} All papers</button></div>
+  <div class="panel"><div class="table-wrap"><table class="dash-table no-stack em-table"><thead><tr><th>Roll</th><th>Student</th><th>Marks</th><th>Absent</th><th></th></tr></thead><tbody id="em-rows"></tbody></table></div></div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="/static/js/exam_marks.js?v={{ version }}"></script>{% endblock %}

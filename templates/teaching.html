@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Subject teachers{% endblock %}
+{% block heading %}Subject teachers{% endblock %}
+{% block subtitle %}<div class="content-subtitle">Who teaches each subject in each section: they enter its exam marks, and the timetable uses it.</div>{% endblock %}
+{% block content %}
+<section class="card">
+  <div class="grid3"><div><label for="tg-section">Section</label><select id="tg-section"></select></div></div>
+  <p class="hint" id="tg-ct"></p>
+  <div class="table-wrap"><table class="dash-table"><thead><tr><th>Subject</th><th>Teacher</th></tr></thead><tbody id="tg-rows"></tbody></table></div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="/static/js/teaching.js?v={{ version }}"></script>{% endblock %}

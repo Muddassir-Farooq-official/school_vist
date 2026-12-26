@@ -9,3 +9,4 @@ from app.school.models import Campus, ClassGroup, School, SchoolClass, Section, 
 from app.fees.models import Challan, ChallanCounter, ChallanLine, FeeAmount, FeeHead, FeeSettings, Payment, ReceiptCounter, StudentFee  # noqa: F401
 from app.attendance.models import Attendance, Holiday, RollCall  # noqa: F401
 from app.messages.models import Notice, NoticeRead, PushDevice, PushKey  # noqa: F401
+from app.exams.models import Exam, ExamMark, ExamSettings, Paper, Remark, Teaching  # noqa: F401
