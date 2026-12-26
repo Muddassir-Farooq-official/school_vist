@@ -1,5 +1,48 @@
 [
   {
+    "version": "5.2.0",
+    "date": "2026-12-26",
+    "title": "Fees, part 3: payments and receipts",
+    "summary": "Take fee payments at the counter (all or part, cash or bank), with the late fine of the day, and give a receipt. See the day's collection, who has not paid, and parents see what they owe.",
+    "changes": [
+      {
+        "kind": "new",
+        "for": "Accounts, school admins",
+        "text": "Take a payment (menu: Fees): find the student or challan, see what is left and the late fine today, take all or part, in cash or at the bank (with the bank's scroll number and the day the bank received it). The rest stays on the challan."
+      },
+      {
+        "kind": "new",
+        "for": "Accounts, school admins",
+        "text": "The late fine is worked out for the day paid: so many rupees for each day after the due date, up to the most set in Fee setup. To take less or none, write why; it is on the receipt and in the audit log."
+      },
+      {
+        "kind": "new",
+        "for": "Accounts, school admins",
+        "text": "Numbered receipts (RC-2026-000001), two copies on one A4 (school and parent). A school admin can cancel a payment entered by mistake, with a reason."
+      },
+      {
+        "kind": "new",
+        "for": "Office staff",
+        "text": "Fees received: every payment between two days, with cash and bank totals and late fines, ready to print as the cash book."
+      },
+      {
+        "kind": "new",
+        "for": "Office staff",
+        "text": "Not paid: every student whose challan is past its due date, with the father's mobile, how late, what they owe and the fine today; take the payment from the row."
+      },
+      {
+        "kind": "new",
+        "for": "Office staff",
+        "text": "The home page shows fees received today and this month, what is still to come, and how many challans are late."
+      },
+      {
+        "kind": "new",
+        "for": "Parents",
+        "text": "Each child's card on the home page shows what is to pay and by when (or that fees are paid), with a button to print the challan to pay at the bank."
+      }
+    ]
+  },
+  {
     "version": "5.1.0",
     "date": "2026-12-26",
     "title": "Fees, part 2: challans",

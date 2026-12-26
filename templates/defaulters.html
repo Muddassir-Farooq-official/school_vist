@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "_icons.html" import nav_icon %}
+{% block title %}Not paid{% endblock %}
+{% block heading %}Not paid{% endblock %}
+{% block subtitle %}<div class="content-subtitle">Students whose challan is past its due date and not fully paid, with what they owe and the late fine today.</div>{% endblock %}
+{% block content %}
+<section class="kpi-row" id="df-kpis"></section>
+<section class="panel sd-panel">
+  <div class="sd-toolbar">
+    <label class="sd-search" for="df-q">{{ nav_icon("search") }}<span class="sr-only">Search</span><input id="df-q" type="search" placeholder="Name, admission no. or father" autocomplete="off" /></label>
+    <div class="sd-tools"><select id="df-class" class="ch-sel" aria-label="Class"><option value="">Every class</option></select>
+      <button type="button" class="secondary-btn" id="df-print">{{ nav_icon("printer") }} Print</button></div>
+  </div>
+  <div class="sd-table-wrap"><table class="sd-table"><thead><tr><th>Student</th><th>Class</th><th>Father</th><th class="sd-session">Challan</th><th class="num">Late</th><th class="num">Owes</th><th class="sd-act"></th></tr></thead><tbody id="df-rows"></tbody></table></div>
+  <div class="empty-state" id="df-empty" hidden><strong>Everyone has paid</strong><p>No challan is past its due date.</p></div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="/static/js/defaulters.js?v={{ version }}"></script>{% endblock %}

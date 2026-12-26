@@ -332,7 +332,7 @@
   }
   const CHIP = { OPEN: "pending", PART: "suspended", PAID: "paid", CARRIED: "cancelled", CANCELLED: "dropped" };
   function printChallans(ids) {
-    try { sessionStorage.setItem("challan_print_ids", JSON.stringify(ids)); } catch (e) { return; }
+    try { sessionStorage.setItem("challan_print_ids", JSON.stringify(ids)); sessionStorage.removeItem("challan_print_mine"); } catch (e) { return; }
     location.href = "/fees/challans/print";
   }
   async function drawChallans() {

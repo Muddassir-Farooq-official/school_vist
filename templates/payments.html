@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "_icons.html" import nav_icon %}
+{% block title %}Fees received{% endblock %}
+{% block heading %}Fees received{% endblock %}
+{% block subtitle %}<div class="content-subtitle">Every payment between two days: cash at school and at the bank, with the receipts. Print it as the day's cash book.</div>{% endblock %}
+{% block content %}
+<section class="card no-print">
+  <div class="grid3">
+    <div><label for="pm-from">From</label><input id="pm-from" type="date" /></div>
+    <div><label for="pm-to">To</label><input id="pm-to" type="date" /></div>
+    <div><label for="pm-method">Paid</label><select id="pm-method"><option value="">Cash and bank</option><option value="CASH">Cash at school</option><option value="BANK">At the bank</option></select></div>
+  </div>
+  <div class="row wrap fx-actions"><button type="button" class="btn small" data-range="today">Today</button><button type="button" class="btn small" data-range="month">This month</button><button type="button" class="secondary-btn" id="pm-print">{{ nav_icon("printer") }} Print</button></div>
+</section>
+<section class="kpi-row" id="pm-kpis"></section>
+<section class="panel sd-panel">
+  <div class="sd-table-wrap"><table class="sd-table no-click"><thead><tr><th>Receipt</th><th>Student</th><th class="sd-session">Challan</th><th>Paid</th><th class="num">Fees</th><th class="num">Fine</th><th class="num">Total</th></tr></thead><tbody id="pm-rows"></tbody></table></div>
+  <div class="empty-state" id="pm-empty" hidden><strong>No payments</strong><p>Nothing was received on these days.</p></div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="/static/js/payments.js?v={{ version }}"></script>{% endblock %}

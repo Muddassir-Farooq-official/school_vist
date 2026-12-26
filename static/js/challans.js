@@ -15,7 +15,7 @@
     sel.innerHTML = (first ? '<option value="">' + esc(first) + "</option>" : "") + items.map(function (i) { return '<option value="' + esc(i.id) + '">' + esc(i.name) + "</option>"; }).join("");
   }
   function printIds(ids) {
-    try { sessionStorage.setItem("challan_print_ids", JSON.stringify(ids)); } catch (e) { S.toast("This browser cannot keep the list to print."); return; }
+    try { sessionStorage.setItem("challan_print_ids", JSON.stringify(ids)); sessionStorage.removeItem("challan_print_mine"); } catch (e) { S.toast("This browser cannot keep the list to print."); return; }
     location.href = "/fees/challans/print";
   }
 
@@ -36,7 +36,8 @@
         '<td class="num">' + rs(c.total) + (c.arrears ? '<small class="ch-arr">incl. arrears ' + rs(c.arrears) + "</small>" : "") + "</td>" +
         '<td class="num">' + (c.paid ? rs(c.paid) : "-") + "</td>" +
         '<td class="sd-status"><span class="status-pill ' + (CHIP[c.status] || "") + '">' + esc(c.status_label) + "</span></td>" +
-        '<td class="sd-act">' + (c.status === "CANCELLED" || !opts.can_make ? "" : '<button type="button" class="sd-view" data-print="' + c.id + '">Print</button>') + "</td></tr>";
+        '<td class="sd-act">' + (c.status === "CANCELLED" || !opts.can_make ? "" : '<button type="button" class="sd-view" data-print="' + c.id + '">Print</button>' +
+          (c.status === "OPEN" || c.status === "PART" ? ' <a class="sd-view" href="/fees/pay?challan=' + c.id + '">Pay</a>' : "")) + "</td></tr>";
     }).join("");
     $("ch-empty").hidden = b.total > 0;
     $("ch-empty-text").textContent = opts.can_make ? "Make this month's challans above." : "None have been made for this month yet.";
@@ -102,6 +103,8 @@
     fill($("mk-month"), opts.months.filter(function (m) { return m.can_make; }).map(function (m) { return { id: m.value, name: m.name }; }));
     const here = opts.months.some(function (m) { return m.value === opts.this_month; });
     if (here) { $("ch-month").value = opts.this_month; $("mk-month").value = opts.this_month; }
+    const want = new URLSearchParams(location.search).get("status");
+    if (want) { $("ch-status").value = want; $("ch-month").value = ""; }
     fill($("mk-campus"), opts.campuses, opts.campuses.length > 1 ? "Every campus" : null);
     $("mk-campus-box").hidden = opts.campuses.length < 2;
     fill($("mk-class"), opts.classes, "Every class");

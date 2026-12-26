@@ -24,6 +24,7 @@ LABELS = {
     "admissions.settings": "Admission settings", "admissions.seats": "Class 11 seats",
     "fees.rules": "Fee rules", "fees.head": "Kinds of fee", "fees.amounts": "Fee amounts", "fees.student": "Student fee terms",
     "fees.challans": "Challans made", "fees.challan_cancel": "Challan cancelled",
+    "fees.payment": "Fee received", "fees.payment_cancel": "Payment cancelled",
 }
 
 

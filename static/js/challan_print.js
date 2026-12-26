@@ -58,7 +58,9 @@
     let ids = [];
     try { ids = JSON.parse(sessionStorage.getItem("challan_print_ids") || "[]"); } catch (e) { ids = []; }
     if (!ids.length) { $("cp-note").textContent = "Nothing chosen to print. Go back and choose the challans."; $("cp-print").disabled = true; return; }
-    const r = await S.api("/api/v1/fees/challans/print", { method: "POST", json: { ids: ids } });
+    let mine = false;
+    try { mine = sessionStorage.getItem("challan_print_mine") === "1"; } catch (e) { mine = false; }
+    const r = await S.api(mine ? "/api/v1/fees/my/print" : "/api/v1/fees/challans/print", { method: "POST", json: { ids: ids } });
     if (!r.ok) { $("cp-note").textContent = S.message(r.body, "Could not load the challans."); return; }
     $("cp-pages").innerHTML = r.body.items.map(function (c) {
       return '<article class="cp-page">' + COPIES.map(function (l) { return copy(c, l); }).join("") + "</article>";

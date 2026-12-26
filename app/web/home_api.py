@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.admissions.models import AdmissionClass, Applicant, Examiner, Seats, Step
 from app.audit.models import AuditEvent
+from app.fees.payments import child_fees, home_numbers
 from app.auth.models import Role, User
 from app.core.db import get_db
 from app.core.deps import ready_user
@@ -132,7 +133,7 @@ async def _child_card(db: AsyncSession, s: Student) -> dict:
     cp = await db.get(Campus, s.campus_id)
     return {"id": str(s.id), "name": s.full_name, "admission_no": s.admission_no, "status": s.status, "status_label": Status.LABELS[s.status],
             "class": (cls.name + (" " + g.name if g else "")) if cls else None, "section": sec.letter if sec else None, "roll_no": s.roll_no,
-            "campus": cp.name if cp else "", "has_photo": bool(s.photo), "gender": s.gender}
+            "campus": cp.name if cp else "", "has_photo": bool(s.photo), "gender": s.gender, "fees": await child_fees(db, s.id)}
 
 
 @router.get("", summary="What this person's home page shows")
@@ -146,6 +147,7 @@ async def home(db: AsyncSession = Depends(get_db), user: User = Depends(ready_us
     if staff:
         out["numbers"] = await _numbers(db, user)
         out["admissions"] = await _admissions(db, user)
+        out["fees"] = await home_numbers(db, user)
     if Role.TEACHER in roles:
         out["teacher"] = await _teacher(db, user)
     kids: list[Student] = []
