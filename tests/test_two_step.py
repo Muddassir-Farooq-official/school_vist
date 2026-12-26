@@ -89,3 +89,15 @@ async def test_audit_log_records_sign_ins_and_failed_tries_for_admins_only(clien
     assert only["total"] == 1
     page = await client.get("/admin/audit")
     assert page.status_code == 200 and "audit.js" in page.text
+
+
+def test_server_scripts_run_as_their_own_process():
+    """The deploy runs these as separate programs, so they must load every table themselves."""
+    import os
+    import subprocess
+    import sys
+
+    env = {**os.environ, "SV_PW": "Script#Admin-2026"}
+    for args in (["scripts/create_admin.py", "--username", "admin", "--password-env", "SV_PW"], ["scripts/reset_two_factor.py", "--username", "admin"]):
+        r = subprocess.run([sys.executable, *args], capture_output=True, text=True, env=env, timeout=120)
+        assert r.returncode == 0, r.stderr[-800:]
