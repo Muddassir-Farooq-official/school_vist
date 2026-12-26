@@ -460,3 +460,13 @@ async def edit_section(section_id: uuid.UUID, body: SectionEditIn, request: Requ
     await record(db, "setup.sections", actor=user, entity_type="section", entity_id=str(x.id),
                  summary=f"Section {x.letter}: room {x.room or 'none'}, places {x.capacity or 'any'}", request=request)
     return {"ok": True}
+
+
+# ------------------------------------------------------------------ the school's name and address, for printing (any member of staff)
+info = APIRouter(prefix="/api/v1/school", tags=["setup"])
+
+
+@info.get("", summary="The school's name, address and contact details (printed on slips, letters and vouchers)")
+async def school_info(db: AsyncSession = Depends(get_db), user: User = Depends(require(Role.ADMIN, Role.PRINCIPAL, Role.CAMPUS_HEAD, Role.ACCOUNTS, Role.TEACHER))) -> dict:
+    s = await db.get(School, 1)
+    return {k: getattr(s, k) if s else "" for k in ("name", "short_name", "address", "city", "phone", "email", "website", "board")}

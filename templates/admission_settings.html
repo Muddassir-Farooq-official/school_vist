@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Admission settings{% endblock %}
+{% block heading %}Admission settings{% endblock %}
+{% block content %}
+<section class="card">
+  <div class="filters"><div><label for="as-session">Session</label><select id="as-session"></select></div></div>
+  <p class="hint">For each class: whether it holds an entry test and an interview, out of how many marks, and which teachers mark them. The entry test needs 33% to pass. Leave the totals empty for a class that admits without a test.</p>
+</section>
+<section class="card">
+  <h2>Classes</h2>
+  <div id="as-classes"></div>
+</section>
+<section class="card" id="as-seats-card" hidden>
+  <h2>Class 11 seats</h2>
+  <p class="hint">The merit list offers this many seats in each group at each campus.</p>
+  <div class="table-wrap"><table class="table stack"><thead><tr><th>Campus</th><th>Group</th><th>Seats</th><th></th></tr></thead><tbody id="as-seats"></tbody></table></div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="/static/js/admission_settings.js"></script>{% endblock %}

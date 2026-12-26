@@ -169,15 +169,24 @@ def _check_family(f: FamilyIn) -> dict:
     return v
 
 
-async def _section(db: AsyncSession, user: User, section_id: uuid.UUID) -> tuple[Section, Session, SchoolClass]:
+async def next_session(db: AsyncSession) -> Session | None:
+    """The session after the current one, if the school has set it up (admissions can be made into it)."""
+    cur = (await db.execute(select(Session).where(Session.is_current))).scalar_one_or_none()
+    if cur is None:
+        return None
+    return (await db.execute(select(Session).where(Session.starts_on > cur.starts_on).order_by(Session.starts_on).limit(1))).scalar_one_or_none()
+
+
+async def _section(db: AsyncSession, user: User, section_id: uuid.UUID, *, allow_next: bool = False) -> tuple[Section, Session, SchoolClass]:
     sec = await db.get(Section, section_id)
     if sec is None:
         raise NotFound("That section is not there.")
     if not sv.in_scope(user, sec.campus_id):
         raise NotAllowed("That section is on a campus you do not look after.")
     sess = await db.get(Session, sec.session_id)
-    if sess is None or not sess.is_current:
-        raise ValidationFailed("Students are placed in sections of the current session.")
+    nxt = await next_session(db) if allow_next else None
+    if sess is None or not (sess.is_current or (nxt is not None and sess.id == nxt.id)):
+        raise ValidationFailed("Students are placed in sections of the current session" + (" or the next one." if allow_next else "."))
     cls = await db.get(SchoolClass, sec.class_id)
     assert cls is not None
     return sec, sess, cls
@@ -230,13 +239,19 @@ async def admit(body: AdmitIn, request: Request, db: AsyncSession = Depends(get_
     sec, sess, cls = await _section(db, user, body.section_id)
     v = _check_student(body.student, first_class=cls.id == await _first_class_id(db))
     fv = _check_family(body.family)
+    return await admit_checked(db, user, request, sec, sess, cls, v, fv, admitted_on=body.admitted_on, over_capacity=body.over_capacity)
+
+
+async def admit_checked(db: AsyncSession, user: User, request: Request, sec: Section, sess: Session, cls: SchoolClass, v: dict, fv: dict, *,
+                        admitted_on: date | None, over_capacity: bool, note: str = "") -> dict:
+    """Admit a student whose details were checked: used by the admission form and by admissions (Phase 1b)."""
     await _b_form_free(db, v["b_form"])
     full = await _full(db, sec)
-    if full and not body.over_capacity:
+    if full and not over_capacity:
         raise Conflict(full + " Admit anyway?", details={"section_full": True})
     family, new_family = await _family_for(db, fv)
     adm_no, serial = await sv.next_admission_no(db, sess.starts_on.year)
-    st = Student(**v, admission_no=adm_no, admission_year=sess.starts_on.year, admission_serial=serial, admitted_on=body.admitted_on or today(),
+    st = Student(**v, admission_no=adm_no, admission_year=sess.starts_on.year, admission_serial=serial, admitted_on=admitted_on or today(),
                  family_id=family.id, campus_id=sec.campus_id, section_id=sec.id, roll_no=await sv.next_roll(db, sec.id), status=Status.ACTIVE)
     db.add(st)
     await db.flush()
@@ -250,7 +265,7 @@ async def admit(body: AdmitIn, request: Request, db: AsyncSession = Depends(get_
     g = await db.get(ClassGroup, sec.group_id) if sec.group_id else None
     await record(db, "students.admit", actor=user, entity_type="student", entity_id=str(st.id),
                  summary=f"Admitted {adm_no} {st.full_name} to {_label(cls, g, sec)}" + (" (over the section's capacity)" if full else "")
-                 + ("" if new_family else f", family of {family.father_name}"), request=request)
+                 + ("" if new_family else f", family of {family.father_name}") + note, request=request)
     return {"id": str(st.id), "admission_no": adm_no, "roll_no": st.roll_no, "section": _label(cls, g, sec), "new_family": new_family,
             "siblings": [a + " " + n for a, n in (await db.execute(select(Student.admission_no, Student.full_name)
                                                                     .where(Student.family_id == family.id, Student.id != st.id))).all()],

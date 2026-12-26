@@ -132,3 +132,29 @@ label.check input { width: auto; }
 }
 [hidden] { display: none !important; }
 .nowrap { white-space: nowrap; }
+/* admissions */
+.steps { display: flex; flex-wrap: wrap; gap: 6px; }
+.steps button { font: 600 .85rem var(--font); border: 1.5px solid var(--line); background: #fff; border-radius: 999px; padding: 6px 12px; cursor: pointer; color: var(--ink); }
+.steps button[aria-selected="true"] { background: var(--navy); border-color: var(--navy); color: #fff; }
+.steps button span { opacity: .7; margin-left: 2px; }
+.pill { display: inline-block; font-size: .78rem; font-weight: 700; border-radius: 999px; padding: 3px 9px; background: #e2e8f0; color: var(--ink); white-space: nowrap; }
+.step-form { background: #dbeafe; color: #1e3a8a; } .step-tested { background: #fef3c7; color: #78350f; }
+.step-admitted { background: var(--ok-bg); color: #14532d; } .step-closed { background: #f1f5f9; color: var(--muted); }
+.btn.primary-small { background: var(--navy); color: #fff; }
+.missing { background: var(--warn-bg); color: #7c2d12; border-radius: 10px; padding: 10px 12px; }
+.result-box { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 10px 0; }
+.result-box div { background: #f8fafc; border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+.result-box b { display: block; font-size: 1.2rem; }
+.marks-input { width: 90px; }
+tr.cut td { border-bottom: 3px solid var(--navy); }
+.checks { display: flex; flex-wrap: wrap; gap: 0 18px; }
+.checks label.check { margin: 6px 0; }
+.bad-input { border-color: var(--bad) !important; }
+.result-box .bad { background: var(--bad-bg); color: var(--bad); }
+.test-slip { max-width: 640px; border: 2px solid var(--navy); }
+.test-slip header { text-align: center; border-bottom: 1px solid var(--line); padding-bottom: 10px; margin-bottom: 14px; }
+.test-slip header h2 { margin: 0; } .test-slip header p { margin: 4px 0; color: var(--muted); } .test-slip header h3 { margin: 10px 0 0; letter-spacing: .06em; text-transform: uppercase; font-size: .95rem; }
+.slip-body { display: grid; grid-template-columns: 130px 1fr; gap: 18px; }
+.slip-body dl { display: grid; grid-template-columns: 130px 1fr; gap: 6px 10px; margin: 0; }
+.slip-body dt { color: var(--muted); } .slip-body dd { margin: 0; font-weight: 600; }
+.test-slip footer { display: flex; justify-content: space-between; margin-top: 46px; } .test-slip footer span { border-top: 1px solid #333; padding-top: 4px; min-width: 160px; text-align: center; font-size: .85rem; }

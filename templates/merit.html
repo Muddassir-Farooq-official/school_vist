@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Class 11 merit list{% endblock %}
+{% block heading %}Class 11 merit list{% endblock %}
+{% block content %}
+<section class="card no-print">
+  <div class="filters">
+    <div><label for="mr-session">Session</label><select id="mr-session"></select></div>
+    <div><label for="mr-campus">Campus</label><select id="mr-campus"></select></div>
+    <div><label for="mr-group">Group</label><select id="mr-group"></select></div>
+  </div>
+  <p class="hint">Merit = Matric 50% + entry test 30% + interview 20%. Needs 33% in the test and a Matric pass. A tie goes to the higher Matric marks, then the older candidate. Close the application of anyone who does not come: the next candidate moves into the seats.</p>
+</section>
+<section class="card">
+  <div class="item-head"><h2 id="mr-title"></h2><button type="button" class="btn small no-print" id="mr-print">Print</button></div>
+  <p class="hint" id="mr-meta"></p>
+  <div class="table-wrap"><table class="table stack">
+    <thead><tr><th>Rank</th><th>App. no.</th><th>Name</th><th>Father</th><th>Matric</th><th>Test</th><th>Interview</th><th>Score</th><th></th></tr></thead>
+    <tbody id="mr-rows"></tbody>
+  </table></div>
+  <h3 id="mr-others-title" hidden>Not on the list</h3>
+  <div class="table-wrap"><table class="table stack"><tbody id="mr-others"></tbody></table></div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="/static/js/merit.js"></script>{% endblock %}

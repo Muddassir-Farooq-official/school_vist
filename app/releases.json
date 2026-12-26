@@ -1,5 +1,48 @@
 [
   {
+    "version": "4.6.0",
+    "date": "2026-12-26",
+    "title": "Admissions and the Class 11 merit list",
+    "summary": "Applicants are followed from the first inquiry to admission: the form filled bit by bit, an application number and a printable test slip, entry test and interview marks, and a Class 11 merit list per campus and group.",
+    "changes": [
+      {
+        "kind": "new",
+        "for": "School admins, principal, accounts, campus heads",
+        "text": "Admissions: a new inquiry gets an application number (e.g. APP-2026-0001); the rest of the form can follow later. The steps are inquiry, form complete, tested, admitted (or closed with the reason)."
+      },
+      {
+        "kind": "new",
+        "for": "School admins, principal, accounts, campus heads",
+        "text": "A printable admission test slip with the photo, class, and the test's time and place."
+      },
+      {
+        "kind": "new",
+        "for": "School admins",
+        "text": "Admissions → Settings: for each class, whether it holds an entry test and an interview and out of how many marks, the test's time and place, the teachers who mark it, and the Class 11 seats for each group at each campus."
+      },
+      {
+        "kind": "new",
+        "for": "Teachers chosen as examiners, school admins, principal, campus heads",
+        "text": "Test marks: enter entry test and interview marks for the classes you mark. The entry test needs 33% to pass."
+      },
+      {
+        "kind": "new",
+        "for": "School admins, principal, accounts, campus heads",
+        "text": "Class 11 merit list per campus and group: Matric 50% + entry test 30% + interview 20%. A tie goes to the higher Matric marks, then the older candidate. Those within the seats are offered a seat; when someone does not come, closing their application moves the next candidate up."
+      },
+      {
+        "kind": "new",
+        "for": "School admins, principal, accounts, campus heads",
+        "text": "The school's own students can apply (e.g. Class 10 to Class 11): their admission number fills the form from their record."
+      },
+      {
+        "kind": "new",
+        "for": "School admins, principal, accounts, campus heads",
+        "text": "Applicants can be admitted into the current session or the next one (once it is set up with its sections)."
+      }
+    ]
+  },
+  {
     "version": "4.5.0",
     "date": "2026-12-26",
     "title": "Students and families",

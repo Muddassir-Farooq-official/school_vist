@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Admissions{% endblock %}
+{% block heading %}Admissions{% endblock %}
+{% block content %}
+<section class="card">
+  <div class="item-head">
+    <div class="steps" id="ad-steps" role="tablist" aria-label="Step"></div>
+    <div class="row wrap">
+      <a class="btn small" href="/admissions/merit" id="ad-merit-link">Class 11 merit list</a>
+      <a class="btn small" href="/admissions/settings" id="ad-settings-link" hidden>Settings</a>
+      <a class="btn small primary-small" href="/admissions/new">New inquiry</a>
+    </div>
+  </div>
+  <div class="filters">
+    <div class="wide"><label for="ad-q">Search</label><input id="ad-q" type="search" placeholder="Name, application no., father or mobile" autocomplete="off" /></div>
+    <div><label for="ad-session">Session</label><select id="ad-session"><option value="">Both</option></select></div>
+    <div><label for="ad-class">Class</label><select id="ad-class"><option value="">Every class</option></select></div>
+    <div><label for="ad-campus">Campus</label><select id="ad-campus"><option value="">Every campus</option></select></div>
+  </div>
+</section>
+<section class="card">
+  <p class="hint" id="ad-count" aria-live="polite"></p>
+  <div class="table-wrap"><table class="table stack">
+    <thead><tr><th>App. no.</th><th>Name</th><th>Father</th><th>Class</th><th>Campus</th><th>Mobile</th><th>Step</th></tr></thead>
+    <tbody id="ad-rows"></tbody>
+  </table></div>
+  <div class="pager"><button type="button" class="btn" id="ad-prev">Previous</button><button type="button" class="btn" id="ad-next">Next</button></div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="/static/js/admissions.js"></script>{% endblock %}

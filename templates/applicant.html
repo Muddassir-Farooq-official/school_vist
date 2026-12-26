@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}{% if applicant_id %}Applicant{% else %}New inquiry{% endif %}{% endblock %}
+{% block heading %}{% if applicant_id %}Applicant{% else %}New inquiry{% endif %}{% endblock %}
+{% block content %}
+<div id="ap" data-applicant="{{ applicant_id }}">
+<section class="card" id="ap-head" hidden>
+  <div class="profile-head">
+    <img id="ap-head-photo" class="photo" alt="" hidden />
+    <div><h2 id="ap-head-name"></h2><p class="hint" id="ap-head-meta"></p></div>
+  </div>
+  <div class="missing" id="ap-missing" hidden></div>
+  <div class="result-box" id="ap-result" hidden></div>
+  <div class="row wrap" id="ap-actions">
+    <button type="button" class="btn small" id="ap-complete" hidden>The form is complete</button>
+    <a class="btn small" id="ap-slip" hidden>Print test slip</a>
+    <a class="btn small" id="ap-student" hidden>Open the student</a>
+    <button type="button" class="btn small" id="ap-reopen" hidden>Open again</button>
+  </div>
+  <div class="row wrap" id="ap-close-box" hidden>
+    <input id="ap-close-reason" maxlength="200" placeholder="Why not admitted (e.g. withdrew, did not come)" style="flex:1;min-width:220px" />
+    <button type="button" class="btn small danger" id="ap-close">Close the application</button>
+  </div>
+</section>
+
+<section class="card" id="ap-marks-card" hidden>
+  <h2>Test marks</h2>
+  <div class="grid3">
+    <div id="ap-test-box"><label for="ap-test">Entry test <span id="ap-test-total"></span></label><input id="ap-test" type="number" min="0" step="0.5" inputmode="decimal" /></div>
+    <div id="ap-int-box"><label for="ap-int">Interview <span id="ap-int-total"></span></label><input id="ap-int" type="number" min="0" step="0.5" inputmode="decimal" /></div>
+    <div><button type="button" class="btn" id="ap-marks-save">Save marks</button></div>
+  </div>
+</section>
+
+<section class="card" id="ap-admit-card" hidden>
+  <h2>Admit</h2>
+  <div class="grid2">
+    <div><label for="ap-section">Section</label><select id="ap-section"></select><p class="hint" id="ap-section-hint"></p></div>
+  </div>
+  <p class="error" id="ap-admit-error" role="alert" hidden></p>
+  <div class="row wrap"><button type="button" class="btn primary" id="ap-admit">Admit</button><button type="button" class="btn primary" id="ap-admit-anyway" hidden>Admit anyway</button></div>
+</section>
+
+<section class="card slip" id="ap-done" hidden>
+  <h2 id="ap-done-title"></h2><p id="ap-done-text"></p><div id="ap-done-logins"></div>
+  <div class="row wrap no-print"><button type="button" class="btn" id="ap-print">Print</button><a class="btn" id="ap-done-open">Open the student</a></div>
+</section>
+
+<form id="ap-form" novalidate>
+<section class="card">
+  <h2>Applying for</h2>
+  <div class="grid2">
+    <div><label for="ap-session">Session</label><select id="ap-session"></select></div>
+    <div><label for="ap-class">Class</label><select id="ap-class"></select></div>
+    <div id="ap-group-box" hidden><label for="ap-group">Group</label><select id="ap-group"></select></div>
+    <div><label for="ap-campus">Campus</label><select id="ap-campus"></select></div>
+    <div><label for="ap-own">Already a student here? Admission no.</label><input id="ap-own" maxlength="20" placeholder="e.g. 2025-014 (their record fills the form)" /></div>
+    <div><label for="ap-heard">How they heard of the school</label><input id="ap-heard" maxlength="80" /></div>
+  </div>
+  <label for="ap-notes">Notes</label><input id="ap-notes" maxlength="500" />
+</section>
+
+<section class="card">
+  <h2>Student</h2>
+  <div class="with-photo">
+    <div class="photo-box">
+      <img id="ap-photo-img" class="photo" alt="Applicant's photo" hidden />
+      <span class="photo none" id="ap-photo-none" aria-hidden="true">Photo</span>
+      <label class="btn small" for="ap-photo">Choose photo</label>
+      <input id="ap-photo" type="file" accept="image/jpeg,image/png,image/webp" capture="user" class="sr-only" />
+    </div>
+    <div class="grid2">
+      <div><label for="ap-name">Full name</label><input id="ap-name" maxlength="120" required autocomplete="off" /></div>
+      <div><label for="ap-gender">Gender</label><select id="ap-gender"><option value="">Not known yet</option><option value="M">Male</option><option value="F">Female</option></select></div>
+      <div><label for="ap-dob">Date of birth</label><input id="ap-dob" type="date" /></div>
+      <div><label for="ap-bform">B-Form number</label><input id="ap-bform" inputmode="numeric" maxlength="15" placeholder="12345-1234567-1" /></div>
+      <div><label for="ap-religion">Religion</label><input id="ap-religion" maxlength="30" value="Islam" /></div>
+      <div><label for="ap-nationality">Nationality</label><input id="ap-nationality" maxlength="40" value="Pakistani" /></div>
+      <div><label for="ap-blood">Blood group</label><select id="ap-blood"><option value="">Not known</option></select></div>
+      <div><label for="ap-medical">Medical notes</label><input id="ap-medical" maxlength="500" /></div>
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Family</h2>
+  <div class="grid2">
+    <div><label for="ap-mobile">Mobile number</label><input id="ap-mobile" inputmode="tel" maxlength="15" placeholder="0300-1234567" required /></div>
+    <div><label for="ap-cnic">Father's / guardian's CNIC</label><input id="ap-cnic" inputmode="numeric" maxlength="15" placeholder="12345-1234567-1" /></div>
+    <div><label for="ap-father">Father's name</label><input id="ap-father" maxlength="120" /></div>
+    <div><label for="ap-relation">Guardian is the student's</label><select id="ap-relation"></select></div>
+    <div id="ap-gname-box" hidden><label for="ap-gname">Guardian's name</label><input id="ap-gname" maxlength="120" /></div>
+    <div><label for="ap-mobile2">Second contact number</label><input id="ap-mobile2" inputmode="tel" maxlength="15" /></div>
+    <div><label for="ap-mother">Mother's name</label><input id="ap-mother" maxlength="120" /></div>
+    <div><label for="ap-mcnic">Mother's CNIC</label><input id="ap-mcnic" inputmode="numeric" maxlength="15" /></div>
+  </div>
+  <div class="notice ok" id="ap-family-found" hidden></div>
+  <label for="ap-address">Home address</label><input id="ap-address" maxlength="250" />
+</section>
+
+<section class="card">
+  <h2>Previous school</h2>
+  <div class="grid3">
+    <div><label for="ap-pschool">School</label><input id="ap-pschool" maxlength="150" /></div>
+    <div><label for="ap-pclass">Last class there</label><input id="ap-pclass" maxlength="40" /></div>
+    <div><label for="ap-presult">Result / board roll no.</label><input id="ap-presult" maxlength="150" /></div>
+  </div>
+  <div class="grid3" id="ap-matric-box" hidden>
+    <div><label for="ap-mobt">Matric marks obtained</label><input id="ap-mobt" type="number" min="0" inputmode="numeric" /></div>
+    <div><label for="ap-mtot">Matric total marks</label><input id="ap-mtot" type="number" min="1" inputmode="numeric" placeholder="e.g. 1100 or 1200" /></div>
+  </div>
+</section>
+
+<section class="card">
+  <p class="error" id="ap-error" role="alert" hidden></p>
+  <button type="submit" class="btn primary" id="ap-save">Save the inquiry</button>
+</section>
+</form>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/js/applicant.js"></script>{% endblock %}

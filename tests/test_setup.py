@@ -106,6 +106,6 @@ async def test_demo_seed_builds_a_full_school(monkeypatch, tmp_path):
         assert ayesha.full_name == "Ayesha Tariq" and ayesha.user_id is not None
         tariq = await s.get(Family, ayesha.family_id)
         assert tariq and tariq.mobile == "03001234567" and tariq.parent_user_id is not None
-    assert len(list((tmp_path / "photos").iterdir())) == 106
+    assert len(list((tmp_path / "photos").iterdir())) == 106 + 8
     assert await main() == 0                                    # a second run adds nothing
     assert await main() == 0                                                                      # running it again adds nothing

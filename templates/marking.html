@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Test marks{% endblock %}
+{% block heading %}Test marks{% endblock %}
+{% block content %}
+<section class="card">
+  <p class="hint">Admission test and interview marks for the classes you mark. Each mark is saved when you leave the box, and kept in the audit log.</p>
+  <div class="filters"><div><label for="mk-class">Class</label><select id="mk-class"><option value="">Every class</option></select></div></div>
+</section>
+<section class="card">
+  <p class="hint" id="mk-count"></p>
+  <div class="table-wrap"><table class="table stack">
+    <thead><tr><th>App. no.</th><th>Name</th><th>Father</th><th>Class</th><th>Entry test</th><th>Interview</th></tr></thead>
+    <tbody id="mk-rows"></tbody>
+  </table></div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="/static/js/marking.js"></script>{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Test slip{% endblock %}
+{% block heading %}Test slip{% endblock %}
+{% block content %}
+<div id="sl" data-applicant="{{ applicant_id }}">
+  <div class="row wrap no-print" style="margin-bottom:12px"><button type="button" class="btn primary" id="sl-print" style="margin-top:0">Print</button><a class="btn" id="sl-back">Back</a></div>
+  <article class="card test-slip" id="sl-card" hidden>
+    <header><h2 id="sl-school"></h2><p id="sl-school-meta"></p><h3>Admission test slip</h3></header>
+    <div class="slip-body">
+      <img id="sl-photo" class="photo" alt="" />
+      <dl id="sl-rows"></dl>
+    </div>
+    <p class="hint">Bring this slip and a pencil, pen and clipboard on the test day. Arrive 15 minutes early.</p>
+    <footer><span>Candidate's signature</span><span>Office stamp</span></footer>
+  </article>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/js/slip.js"></script>{% endblock %}
