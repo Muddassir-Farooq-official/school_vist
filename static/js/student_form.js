@@ -325,7 +325,7 @@
     if (!r.ok) { $("fe-explain").textContent = S.message(r.body, "Could not load the fees."); return; }
     const f = r.body, t = f.terms;
     const first = f.months[0];
-    $("fe-explain").textContent = first.problem ? first.problem : !first.lines.length ? "No fees are set for this class yet (Fee setup)." :
+    $("fe-explain").textContent = first.problem ? first.problem : !first.lines.length ? "No fees are set for this class yet (Fees page, Amounts by class)." :
       "The rest of " + f.session + ". Due by the " + nth(f.rules.due_day) + " of each month." + (f.sibling_place > 0 && f.rules.sibling_percent ? " A younger brother or sister: the sibling discount applies." : "");
     $("fe-rows").innerHTML = f.months.map(function (m) {
       return "<tr><td>" + esc(m.name) + "</td><td>" + (m.lines.map(function (l) { return esc(l.name) + " " + rs(l.amount); }).join("<br>") || "-") + "</td><td>" +
@@ -334,7 +334,7 @@
     $("fe-admission").textContent = f.admission_fees.length ? "Charged once at admission: " + f.admission_fees.map(function (l) { return l.name + " " + rs(l.amount); }).join(", ") + "." : "";
     $("fe-transport").value = t.transport; $("fe-scholar").value = t.scholarship_percent; $("fe-fixed").value = t.fixed_discount;
     $("fe-staff").checked = t.staff_child; $("fe-nosib").checked = t.no_sibling_discount; $("fe-note").value = t.note;
-    $("fe-staff-pct").textContent = f.rules.staff_child_percent ? "(" + f.rules.staff_child_percent + "% off the tuition)" : "(no staff child discount is set in Fee setup)";
+    $("fe-staff-pct").textContent = f.rules.staff_child_percent ? "(" + f.rules.staff_child_percent + "% off the tuition)" : "(no staff child discount is set on the Fees page)";
     $("sf-terms-card").querySelectorAll("input, button").forEach(function (el) { el.disabled = !f.can_change; });
     $("fe-save").hidden = !f.can_change;
     drawChallans();

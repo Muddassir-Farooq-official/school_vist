@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% from "_icons.html" import nav_icon %}
+{% block title %}Fees{% endblock %}
+{% block heading %}Fees{% endblock %}
+{% block subtitle %}<div class="content-subtitle">Kinds of fee, how much each class pays, the rules, every student's fee account and their discounts: one place for the school's fees.</div>{% endblock %}
+{% block content %}
+<div id="fx">
+<section class="stat-grid" id="fee-stat-grid" aria-label="Fee overview">
+  <div class="stat-card stat-card--green"><div class="stat-icon-badge">{{ nav_icon("check-circle") }}</div>
+    <span class="stat-label">Collected this month</span><span class="stat-value" id="stat-collected">&mdash;</span><span class="stat-trend" id="stat-receipts"></span></div>
+  <div class="stat-card stat-card--blue"><div class="stat-icon-badge">{{ nav_icon("fees") }}</div>
+    <span class="stat-label">Billed this month</span><span class="stat-value" id="stat-billed">&mdash;</span><span class="stat-trend" id="stat-month"></span></div>
+  <div class="stat-card stat-card--orange"><div class="stat-icon-badge">{{ nav_icon("clock") }}</div>
+    <span class="stat-label">Outstanding</span><span class="stat-value" id="stat-outstanding">&mdash;</span><span class="stat-trend" id="stat-open"></span></div>
+  <a class="stat-card stat-card--red" href="/fees/defaulters"><div class="stat-icon-badge">{{ nav_icon("ban") }}</div>
+    <span class="stat-label">Overdue</span><span class="stat-value" id="stat-overdue">&mdash;</span><span class="stat-trend" id="stat-overdue-count"></span></a>
+  <div class="stat-card stat-card--teal"><div class="stat-icon-badge">{{ nav_icon("grid") }}</div>
+    <span class="stat-label">Kinds of fee charged</span><span class="stat-value" id="stat-kinds">&mdash;</span></div>
+</section>
+<div class="notice" id="fx-readonly" hidden>Only a school admin can change the fee setup. You can see it here.</div>
+
+<div class="portal-tabs" role="tablist" data-auto-tabs>
+  <button type="button" class="portal-tab active" data-tab="heads" role="tab" aria-selected="true">{{ nav_icon("fees") }}<span>Kinds of fee</span></button>
+  <button type="button" class="portal-tab" data-tab="amounts" role="tab" aria-selected="false">{{ nav_icon("grid") }}<span>Amounts by class</span></button>
+  <button type="button" class="portal-tab" data-tab="rules" role="tab" aria-selected="false">{{ nav_icon("settings") }}<span>Due date, fine &amp; bank</span></button>
+  <button type="button" class="portal-tab" data-tab="accounts" role="tab" aria-selected="false">{{ nav_icon("students") }}<span>Student accounts</span></button>
+  <button type="button" class="portal-tab" data-tab="discounts" role="tab" aria-selected="false">{{ nav_icon("graduation-cap") }}<span>Scholarships &amp; discounts</span></button>
+</div>
+
+<div class="portal-tab-panel" data-tab-panel="heads">{% include "_fee_heads.html" %}</div>
+<div class="portal-tab-panel" data-tab-panel="amounts" hidden>{% include "_fee_amounts.html" %}</div>
+<div class="portal-tab-panel" data-tab-panel="rules" hidden>{% include "_fee_rules.html" %}</div>
+
+<div class="portal-tab-panel" data-tab-panel="accounts" hidden>
+<section class="panel">
+  <div class="panel-header"><div class="panel-header-left"><div class="panel-icon-badge">{{ nav_icon("students") }}</div><h2>Student fee account</h2></div></div>
+  <p class="panel-hint">Find a student: open their account to see what they pay each month, their challans and payments, and set transport or a discount.</p>
+  <div class="sd-toolbar"><label class="sd-search" for="fa-q">{{ nav_icon("search") }}<span class="sr-only">Find a student</span>
+    <input id="fa-q" type="search" placeholder="Name, admission no., father's CNIC or mobile" autocomplete="off" /></label></div>
+  <div class="sd-table-wrap"><table class="sd-table"><thead><tr><th>Student</th><th>Class</th><th>Father &amp; mobile</th><th class="sd-act"><span class="sr-only">Open</span></th></tr></thead><tbody id="fa-rows"></tbody></table></div>
+  <div class="empty-state" id="fa-empty" hidden><strong>No students found</strong><p>Try another name or number.</p></div>
+</section>
+</div>
+
+<div class="portal-tab-panel" data-tab-panel="discounts" hidden>
+<section class="panel">
+  <div class="panel-header"><div class="panel-header-left"><div class="panel-icon-badge">{{ nav_icon("graduation-cap") }}</div><h2>Scholarships and discounts</h2></div>
+    <span class="panel-hint" id="fd-count"></span></div>
+  <p class="panel-hint">Studying students with a scholarship, a fixed discount, the staff child discount, the sibling discount turned off, or transport. The sibling discount itself is given by the rule on <b>Due date, fine &amp; bank</b>. To give or change one, open the student's account.</p>
+  <div class="sd-table-wrap"><table class="sd-table"><thead><tr><th>Student</th><th>Class</th><th>Discount</th><th class="num">Transport</th><th>Why</th><th class="sd-act"><span class="sr-only">Open</span></th></tr></thead><tbody id="fd-rows"></tbody></table></div>
+  <div class="empty-state" id="fd-empty" hidden><strong>No discounts given</strong><p>Give a scholarship or discount from a student's account.</p></div>
+</section>
+</div>
+
+<dialog class="ss sf-dialog" id="student-sheet" aria-label="Student fee account">
+  <iframe id="student-sheet-frame" title="Student fee account" src="about:blank"></iframe>
+</dialog>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/js/sheet_dialog.js?v={{ version }}"></script><script src="/static/js/fee_setup.js?v={{ version }}"></script><script src="/static/js/fees_hub.js?v={{ version }}"></script>{% endblock %}

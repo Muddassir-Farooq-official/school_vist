@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  // Fee setup over /api/v1/fees: the amounts grid (class x kind of fee), the rules, the kinds of fee.
+  // The Fees page's setup tabs over /api/v1/fees: the amounts grid (class x kind of fee), the rules, the kinds of fee.
   const S = window.School;
   const $ = function (id) { return document.getElementById(id); };
   const esc = function (v) { const d = document.createElement("div"); d.textContent = v == null ? "" : String(v); return d.innerHTML; };
@@ -13,16 +13,6 @@
 
   function rs(n) { return "Rs " + Number(n || 0).toLocaleString("en-PK"); }
   function key(c, h) { return c + "|" + h; }
-
-  // ---------------------------------------------------------------- tabs (#rules, #heads in the address)
-  function showTab(t) {
-    document.querySelectorAll("#fx-tabs .ss-tab").forEach(function (b) {
-      const on = b.getAttribute("data-tab") === t; b.classList.toggle("active", on); b.setAttribute("aria-selected", on ? "true" : "false");
-    });
-    document.querySelectorAll("[data-panel]").forEach(function (p) { p.hidden = p.getAttribute("data-panel") !== t || (p.id === "fx-copy-card" && !copyNeeded()); });
-    if (("#" + t) !== location.hash) history.replaceState(null, "", t === "amounts" ? location.pathname : "#" + t);
-  }
-  $("fx-tabs").addEventListener("click", function (e) { const b = e.target.closest(".ss-tab"); if (b) showTab(b.getAttribute("data-tab")); });
 
   // ---------------------------------------------------------------- amounts
   function heads() { return data.heads.filter(function (h) { return h.is_active; }); }
@@ -154,8 +144,7 @@
     $("fr-save").hidden = ro;
     S.form.marks(document.getElementById("fx"));
     drawGrid(); drawHeads();
-    const t = (location.hash || "").slice(1);
-    showTab(["rules", "heads"].indexOf(t) >= 0 ? t : document.querySelector("#fx-tabs .ss-tab.active").getAttribute("data-tab"));
+    $("fx-copy-card").hidden = !copyNeeded();      // the hub's tabs (app.js) show and hide the panels
   }
   load(null);
 })();

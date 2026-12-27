@@ -1,0 +1,17 @@
+{# ---------------------------------------------------------------- kinds of fee #}
+<section class="card" data-panel="heads">
+  <h2>Kinds of fee</h2>
+  <p class="hint">A fee that is not charged any more can be turned off; it stays on old challans.</p>
+  <div class="table-wrap"><table class="dash-table"><thead><tr><th>Fee</th><th>Charged</th><th>Discounts</th><th>On</th><th></th></tr></thead><tbody id="fh-rows"></tbody></table></div>
+</section>
+<section class="card" data-panel="heads" id="fh-form-card">
+  <h2 id="fh-form-title">Add a kind of fee</h2>
+  <div class="grid3">
+    <div><label for="fh-name">Name</label><input id="fh-name" maxlength="60" required placeholder="e.g. Computer lab charges" /></div>
+    <div><label for="fh-kind">Charged</label><select id="fh-kind" required></select></div>
+    <div id="fh-months-box" hidden><span class="label">In these months</span><div class="fh-months" id="fh-months"></div></div>
+  </div>
+  <label class="check"><input type="checkbox" id="fh-tuition" /> This is the tuition fee (discounts come off it)</label>
+  <label class="check"><input type="checkbox" id="fh-active" checked /> Charged now</label>
+  <div class="row wrap fx-actions"><button type="button" class="role-btn" id="fh-save">Add</button><button type="button" class="btn" id="fh-cancel" hidden>Cancel</button></div>
+</section>

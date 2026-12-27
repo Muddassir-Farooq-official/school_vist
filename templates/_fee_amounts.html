@@ -1,0 +1,22 @@
+{# ---------------------------------------------------------------- amounts #}
+<section class="card" data-panel="amounts">
+  <div class="fx-head">
+    <div><label for="fx-session">Session</label><select id="fx-session"></select></div>
+  </div>
+  <p class="hint">Rupees for each class. Leave a box empty if that class does not pay it. Discounts come off the tuition fee only.</p>
+  <div class="table-wrap"><table class="dash-table fx-grid" id="fx-grid"></table></div>
+  <div class="row wrap fx-actions" id="fx-amount-actions">
+    <button type="button" class="role-btn" id="fx-save-amounts">Save the amounts</button>
+    <span class="hint" id="fx-dirty" hidden>Not saved yet.</span>
+  </div>
+</section>
+<section class="card" data-panel="amounts" id="fx-copy-card" hidden>
+  <h2>Copy from another session</h2>
+  <p class="hint">This session has no amounts yet. Copy last session's, with an increase if the fees went up; then change any that differ.</p>
+  <div class="grid3">
+    <div><label for="fx-copy-from">Copy from</label><select id="fx-copy-from"></select></div>
+    <div><label for="fx-copy-pct">Increase (%)</label><input id="fx-copy-pct" type="number" min="0" max="100" value="0" inputmode="numeric" /><p class="hint">Rounded to the nearest 10 rupees.</p></div>
+    <div class="stx-end"><button type="button" class="btn" id="fx-copy">Copy the amounts</button></div>
+  </div>
+</section>
+

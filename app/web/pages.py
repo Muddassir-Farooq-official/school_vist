@@ -367,9 +367,15 @@ async def receipt_page(payment_id: uuid.UUID, request: Request, user: User | Non
     return await _roles_page(request, user, Role.ALL, "receipt.html", "received", payment_id=str(payment_id))
 
 
+@router.get("/fees")
+async def fees_page(request: Request, user: User | None = Depends(optional_user)):
+    return await _roles_page(request, user, (Role.ADMIN, Role.ACCOUNTS, Role.PRINCIPAL), "fees.html", "fees")
+
+
 @router.get("/fees/setup")
-async def fee_setup_page(request: Request, user: User | None = Depends(optional_user)):
-    return await _roles_page(request, user, (Role.ADMIN, Role.ACCOUNTS, Role.PRINCIPAL), "fee_setup.html", "fee-setup")
+async def fee_setup_page():
+    """Fee setup became the Fees page's tabs (11.4): old links and bookmarks land on its amounts."""
+    return RedirectResponse("/fees#amounts", status_code=302)
 
 
 @router.get("/admissions/marking")
