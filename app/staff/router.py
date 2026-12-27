@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.access.models import OfficeRoleMember
 from app.students.completeness import staff_profile
 from app.attendance.models import Mark
 from app.attendance.router import current_session, holidays_between, off_reason
@@ -67,14 +68,43 @@ async def staff_list(q: str = "", show: str = "active", db: AsyncSession = Depen
     t = sv.clean(q).lower()
     if t:
         rows = [(u, p) for u, p in rows if t in u.full_name.lower() or t in u.username.lower() or (p and (t in p.designation.lower() or t in p.mobile))]
-    return {"items": [_row(u, p) for u, p in rows], "counts": counts, "can_add": Role.ADMIN in user.role_codes,
+    from app.access.models import OfficeRole
+
+    rn = {r.id: r.name for r in (await db.execute(select(OfficeRole))).scalars()}
+    mem: dict = {}
+    for m in (await db.execute(select(OfficeRoleMember))).scalars():
+        mem.setdefault(m.user_id, []).append(rn.get(m.role_id, ""))
+    return {"items": [{**_row(u, p), "office_roles": sorted(mem.get(u.id, []))} for u, p in rows], "counts": counts, "can_add": Role.ADMIN in user.role_codes,
             "roles": {r: Role.LABELS[r] for r in STAFF_ROLES}}
 
 
 @router.get("/options", summary="What the staff form needs")
 async def options(db: AsyncSession = Depends(get_db), user: User = Depends(require(*OFFICE))) -> dict:
+    from app.access.models import OfficeRole
+
+    office = (await db.execute(select(OfficeRole).order_by(OfficeRole.name))).scalars().all()
     return {"next_code": await next_code(db),
-            "roles": [{"code": r, "name": Role.LABELS[r]} for r in STAFF_ROLES], "can_change": Role.ADMIN in user.role_codes}
+            "roles": [{"code": r, "name": Role.LABELS[r]} for r in STAFF_ROLES], "can_change": Role.ADMIN in user.role_codes,
+            "office_roles": [{"id": str(r.id), "name": r.name, "description": r.description} for r in office]}
+
+
+async def _office_roles(db: AsyncSession, u: User, body: StaffIn, user: User, request: Request) -> None:
+    """The custom roles ticked on the employee form (Access control keeps them, with history)."""
+    if body.office_roles is None or Role.ADMIN in u.base_role_codes or u.id == user.id:
+        return
+    from app.access.models import AccessChange, OfficeRoleMember
+    from app.access.router import set_members_of
+
+    before = sorted(str(m.role_id) for m in (await db.execute(select(OfficeRoleMember).where(OfficeRoleMember.user_id == u.id))).scalars())
+    names_before, names_after = await set_members_of(db, u.id, body.office_roles if body.signs_in else [])
+    after = sorted(str(i) for i in set(body.office_roles if body.signs_in else []))
+    if before != after:
+        from app.access.models import PersonAccess
+
+        own = {pa.area: {"level": pa.level, "until": pa.until.isoformat() if pa.until else None, "note": pa.note}
+               for pa in (await db.execute(select(PersonAccess).where(PersonAccess.user_id == u.id))).scalars()}
+        db.add(AccessChange(actor_id=user.id, kind="person", target=str(u.id), before={"office_roles": before, "own": own},
+                            after={"office_roles": after, "own": own}, summary=f"{u.full_name}: roles " + (", ".join(names_after) or "none")))
 
 
 class StaffIn(BaseModel):
@@ -90,6 +120,7 @@ class StaffIn(BaseModel):
     roles: list[str] = Field(default_factory=list, max_length=5)
     leave_quota: int = Field(default=10, ge=0, le=60)
     signs_in: bool = True
+    office_roles: list[uuid.UUID] | None = None          # custom roles (Access control); None = leave them as they are
 
 
 def _apply(p: StaffProfile, body: StaffIn) -> None:
@@ -104,11 +135,11 @@ def _apply(p: StaffProfile, body: StaffIn) -> None:
 def _roles(body: StaffIn) -> list[UserRole]:
     roles = sorted(set(body.roles))
     if not body.signs_in:
-        if roles:
+        if roles or body.office_roles:
             raise ValidationFailed("Support staff without a sign-in have no roles.")
         return []
-    if not roles:
-        raise ValidationFailed("Choose at least one role.")
+    if not roles and not body.office_roles:
+        raise ValidationFailed("Choose at least one role (a built-in one, or a custom one from Access control).")
     if any(r not in STAFF_ROLES for r in roles):
         raise ValidationFailed("That is not a staff role.")
     return [UserRole(role=r) for r in roles]
@@ -130,6 +161,8 @@ async def add_staff(body: StaffIn, request: Request, db: AsyncSession = Depends(
     p = StaffProfile(user_id=u.id, signs_in=body.signs_in)
     _apply(p, body)
     db.add(p)
+    await db.flush()
+    await _office_roles(db, u, body, user, request)
     await record(db, "staff.add", actor=user, entity_type="user", entity_id=str(u.id), request=request,
                  summary=f"Staff added: {u.full_name} ({code}), " + (", ".join(Role.LABELS[r.role] for r in roles) or "support staff, no sign-in"))
     return {"id": str(u.id), "code": code, "password": pw if body.signs_in else None}
@@ -153,7 +186,8 @@ async def staff_one(uid: uuid.UUID, db: AsyncSession = Depends(get_db), user: Us
                 "qualification": p.qualification if p else "", "leave_quota": p.leave_quota if p else 10,
                 "left_reason": p.left_reason if p else "", "must_change_password": u.must_change_password,
                 "class_teacher_of": len([s for s in secs if cur and s.session_id == cur.id]),
-                "attendance": await person_summary(db, u, p), "is_me": u.id == user.id, "can_change": Role.ADMIN in user.role_codes})
+                "attendance": await person_summary(db, u, p), "is_me": u.id == user.id, "can_change": Role.ADMIN in user.role_codes,
+                "office_roles": [str(m.role_id) for m in (await db.execute(select(OfficeRoleMember).where(OfficeRoleMember.user_id == u.id))).scalars()]})
     return out
 
 
@@ -196,6 +230,7 @@ async def staff_change(uid: uuid.UUID, body: StaffIn, request: Request, db: Asyn
         u.token_version += 1
     if before != sorted({r.role for r in u.roles}):
         u.token_version += 1                                             # new roles take effect at the next sign-in
+    await _office_roles(db, u, body, user, request)
     await record(db, "staff.change", actor=user, entity_type="user", entity_id=str(u.id), request=request,
                  summary=f"Staff record changed: {u.full_name} ({u.username})", details={"roles_before": before, "roles": sorted({r.role for r in u.roles})})
     return {"ok": True, "code": u.username, "password": pw}

@@ -14,3 +14,4 @@ from app.timetable.models import DiaryEntry, Period, Slot, SubjectLoad, TeacherB
 from app.staff.models import StaffDay, StaffProfile, StaffRegister  # noqa: F401
 from app.payroll.models import Advance, Allowance, PayRun, PaySlip, SalaryTerms  # noqa: F401
 from app.choices.models import ChoiceItem  # noqa: F401
+from app.access.models import AccessChange, OfficeRole, OfficeRoleMember, PersonAccess  # noqa: F401

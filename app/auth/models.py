@@ -48,11 +48,17 @@ class User(IdMixin, TimeMixin, Base):
         """School admins must use two-step sign-in (owner's decision, December 2026)."""
         from app.core.config import settings
 
-        return settings.two_factor_for_admins and Role.ADMIN in self.role_codes
+        return settings.two_factor_for_admins and Role.ADMIN in self.base_role_codes
+
+    @property
+    def base_role_codes(self) -> list[str]:
+        """The built-in roles the person was given (never what Access control adds on one page)."""
+        return sorted({r.role for r in self.roles})
 
     @property
     def role_codes(self) -> list[str]:
-        return sorted({r.role for r in self.roles})
+        """The built-in roles, and on the pages of an area Access control gave them, the role that does that work."""
+        return sorted({r.role for r in self.roles} | set(getattr(self, "extra_roles", ())))
 
 
 class TwoFactor(Base):

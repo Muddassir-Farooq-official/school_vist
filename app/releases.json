@@ -1,5 +1,38 @@
 [
   {
+    "version": "11.8.0",
+    "date": "2026-12-27",
+    "title": "Access control: office roles and one person's own access",
+    "summary": "System → Access control, as in vist_lms: make office roles such as Fee clerk or Admission desk from the parts of the portal (each View or Change), give one person a little more or less (until a date if you like), see who can do what, and undo any change.",
+    "changes": [
+      {
+        "kind": "new",
+        "for": "School admins",
+        "text": "Roles: custom office roles from 12 areas (admissions, students, attendance, exams, subjects and timetable, fee collection, fee setup, employees, payroll, notices, setup and lists, audit log), each None, View or Change. Start from a ready-made role: Fee clerk, Admission desk, Receptionist, Exam coordinator, Timetable in-charge, Attendance officer, HR officer."
+      },
+      {
+        "kind": "new",
+        "for": "School admins",
+        "text": "People: give a staff member custom roles and their own access to an area (or take one away), optionally until a date, e.g. exam week. Every area shows where their access comes from."
+      },
+      {
+        "kind": "new",
+        "for": "School admins",
+        "text": "Who can…: everyone who can open or change an area, and why. History: every access change with Undo."
+      },
+      {
+        "kind": "new",
+        "for": "School admins",
+        "text": "An employee can now have only a custom role (e.g. a receptionist): tick it under Job, status & access. Their menu shows just those pages; View lets them read, Change lets them work there."
+      },
+      {
+        "kind": "changed",
+        "for": "Everyone",
+        "text": "Nothing changes for anyone until a school admin gives access. Access control, View as and Other offices stay with school admins."
+      }
+    ]
+  },
+  {
     "version": "11.7.0",
     "date": "2026-12-27",
     "title": "View as a person, and Other offices",

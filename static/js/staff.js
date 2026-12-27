@@ -22,7 +22,7 @@
     $("sf-count").textContent = rows.length ? rows.length + (rows.length === 1 ? " employee" : " employees") : "";
     $("sf-empty").hidden = rows.length > 0;
     $("sf-rows").innerHTML = rows.map(function (x) {
-      const roles = x.roles.map(function (r) { return roleNames[r] || r; }).join(", ") || "Support staff";
+      const roles = x.roles.map(function (r) { return roleNames[r] || r; }).concat(x.office_roles || []).join(", ") || (x.signs_in ? "No role yet" : "Support staff");
       return '<tr data-href="/staff/' + x.id + '" tabindex="0"><td class="sd-who"><div><span class="sd-avatar" data-tone="' + (x.code.length % 8) + '">' + esc(ini(x.name)) + '</span><span class="sd-name"><strong><a href="/staff/' + x.id + '">' + esc(x.name) +
         "</a></strong><small>" + esc(x.code + (x.joined_on ? " · joined " + S.dates.dmy(x.joined_on) : "")) + "</small></span></div></td>" +
         '<td class="sd-prog"><div><strong>' + esc(x.designation || "-") + "</strong><small>" + esc((roles === x.designation ? "" : roles) + (x.parent_too ? (roles === x.designation ? "" : " · ") + "also a parent" : "")) + "</small></div></td>" +

@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% from "_icons.html" import nav_icon %}
+{% block title %}Access control{% endblock %}
+{% block heading %}Access control{% endblock %}
+{% block subtitle %}<div class="content-subtitle">Who can open and change each part of the portal. Make office roles such as Fee clerk or Admission desk, give one person a little more (or less), and see who can do what. Every change works at once and can be undone.</div>{% endblock %}
+{% block content %}
+<div class="portal-tabs" role="tablist" data-auto-tabs>
+  <button type="button" class="portal-tab active" data-tab="roles" role="tab" aria-selected="true">{{ nav_icon("shield") }}<span>Roles</span></button>
+  <button type="button" class="portal-tab" data-tab="people" role="tab" aria-selected="false">{{ nav_icon("employees") }}<span>People</span></button>
+  <button type="button" class="portal-tab" data-tab="who" role="tab" aria-selected="false">{{ nav_icon("search") }}<span>Who can…</span></button>
+  <button type="button" class="portal-tab" data-tab="history" role="tab" aria-selected="false">{{ nav_icon("clock") }}<span>History</span></button>
+</div>
+
+<div class="portal-tab-panel" data-tab-panel="roles">
+<div class="ac-split">
+  <section class="panel ac-list">
+    <div class="panel-header"><div class="panel-header-left"><h2>Roles</h2></div><button type="button" class="role-btn small-btn" id="ac-new">{{ nav_icon("plus") }} New role</button></div>
+    <p class="panel-hint">Built-in roles come with the portal and are not changed here. Custom roles give the areas you choose.</p>
+    <h3 class="ss-h">Built-in</h3><ul class="ac-roles" id="ac-builtin"></ul>
+    <h3 class="ss-h">Custom</h3><ul class="ac-roles" id="ac-custom"></ul>
+  </section>
+  <section class="panel ac-edit" id="ac-edit" hidden>
+    <div class="panel-header"><div class="panel-header-left"><div class="panel-icon-badge">{{ nav_icon("shield") }}</div><h2 id="ac-edit-title">New role</h2></div></div>
+    <div class="ac-templates" id="ac-templates"><span class="hint">Start from:</span></div>
+    <div class="grid2">
+      <div><label for="ac-name">Name</label><input id="ac-name" maxlength="60" required placeholder="e.g. Fee clerk" /></div>
+      <div><label for="ac-desc">What it is for</label><input id="ac-desc" maxlength="200" placeholder="e.g. Takes payments at the counter" /></div>
+    </div>
+    <div class="table-wrap"><table class="dash-table no-stack ac-grid"><thead><tr><th>Area</th><th>Access</th></tr></thead><tbody id="ac-areas"></tbody></table></div>
+    <div class="fx-actions"><button type="button" class="role-btn" id="ac-save">Save the role</button><button type="button" class="btn danger" id="ac-remove" hidden>Remove the role</button></div>
+    <div id="ac-members-box" hidden><h3 class="ss-h">People with this role</h3><ul class="hm-list" id="ac-members"></ul><p class="hint">Give the role to someone on the People tab, or on their employee record (Job, status &amp; access).</p></div>
+  </section>
+  <section class="panel ac-edit" id="ac-built" hidden>
+    <div class="panel-header"><div class="panel-header-left"><h2 id="ac-built-title"></h2></div></div>
+    <p class="panel-hint">A built-in role: it reaches these areas. To give less or more, make a custom role, or change one person's own access.</p>
+    <ul class="hm-list" id="ac-built-areas"></ul>
+  </section>
+</div>
+</div>
+
+<div class="portal-tab-panel" data-tab-panel="people" hidden>
+<div class="ac-split">
+  <section class="panel ac-list">
+    <div class="panel-header"><div class="panel-header-left"><h2>Staff with a sign-in</h2></div></div>
+    <div class="sd-toolbar"><label class="sd-search" for="ap-q">{{ nav_icon("search") }}<span class="sr-only">Find</span><input id="ap-q" type="search" placeholder="Name or code" autocomplete="off" /></label></div>
+    <ul class="ac-roles" id="ap-list"></ul>
+  </section>
+  <section class="panel ac-edit" id="ap-edit" hidden>
+    <div class="panel-header"><div class="panel-header-left"><div class="panel-icon-badge">{{ nav_icon("user") }}</div><h2 id="ap-name"></h2></div><span class="panel-hint" id="ap-roles"></span></div>
+    <div class="notice" id="ap-locked" hidden></div>
+    <div id="ap-form">
+      <h3 class="ss-h">Custom roles</h3><div class="ac-checks" id="ap-office"></div>
+      <h3 class="ss-h">Every area, and their own access</h3>
+      <p class="panel-hint">"From" shows where access comes from. <b>Own</b> gives or takes one area for this person only, optionally until a date (e.g. exam week).</p>
+      <div class="table-wrap"><table class="dash-table no-stack ac-grid"><thead><tr><th>Area</th><th>Now</th><th>From</th><th>Own</th><th>Until</th></tr></thead><tbody id="ap-areas"></tbody></table></div>
+      <div class="fx-actions"><button type="button" class="role-btn" id="ap-save">Save</button></div>
+    </div>
+  </section>
+</div>
+</div>
+
+<div class="portal-tab-panel" data-tab-panel="who" hidden>
+<section class="panel">
+  <div class="panel-header"><div class="panel-header-left"><div class="panel-icon-badge">{{ nav_icon("search") }}</div><h2>Who can…</h2></div></div>
+  <div class="grid3"><div><label for="aw-area">Area</label><select id="aw-area"></select></div></div>
+  <div class="sd-table-wrap"><table class="sd-table"><thead><tr><th>Person</th><th>Can</th><th>Because of</th></tr></thead><tbody id="aw-rows"></tbody></table></div>
+</section>
+</div>
+
+<div class="portal-tab-panel" data-tab-panel="history" hidden>
+<section class="panel">
+  <div class="panel-header"><div class="panel-header-left"><div class="panel-icon-badge">{{ nav_icon("clock") }}</div><h2>Every access change</h2></div></div>
+  <ul class="hm-list" id="ah-rows"></ul>
+</section>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/js/access.js?v={{ version }}"></script>{% endblock %}
