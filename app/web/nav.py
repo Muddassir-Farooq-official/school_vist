@@ -1,4 +1,6 @@
-"""Each role's menu, grouped as in vist_lms (one group per kind of work, with icons). `mobile` marks the few pages
+"""Each role's menu, grouped as in vist_lms (Students, Teaching & exams, Communication, Fees & accounts, HR & payroll,
+Store & assets, Reports, Other offices, System). A `hub` page is opened from a button on its main page: it stays out of
+the menu (shown only while open) but the menu's search finds it, as in vist_lms. Grouped (one group per kind of work, with icons). `mobile` marks the few pages
 on the phone's bottom bar (owner's decision, December 2026: a bottom bar on phones, the full menu behind More).
 Phases add their pages here."""
 from __future__ import annotations
@@ -15,62 +17,62 @@ ITEMS: list[dict] = [
      "mobile_for": (Role.PARENT, Role.STUDENT), "keywords": "notices inbox notifications announcements"},
     {"slug": "students", "label": "Students", "href": "/students", "roles": STAFF, "group": "Students", "icon": "students", "mobile": True,
      "keywords": "pupils list search family"},
-    {"slug": "admit", "label": "Admit a student", "href": "/students/new", "roles": STAFF, "group": "Students", "icon": "plus", "keywords": "new admission form"},
-    {"slug": "upload", "label": "Upload from Excel", "href": "/students/upload", "roles": STAFF, "group": "Students", "icon": "cloud-upload",
+    {"slug": "admit", "label": "Admit a student", "href": "/students/new", "roles": STAFF, "group": "Students", "icon": "plus", "hub": True, "keywords": "new admission form add student"},
+    {"slug": "upload", "label": "Upload from Excel", "href": "/students/upload", "roles": STAFF, "group": "Students", "icon": "cloud-upload", "hub": True,
      "keywords": "import csv sheet existing"},
-    {"slug": "admissions", "label": "Admissions", "href": "/admissions", "roles": STAFF, "group": "Admissions", "icon": "file", "mobile": True,
+    {"slug": "admissions", "label": "Admissions", "href": "/admissions", "roles": STAFF, "group": "Students", "icon": "file", "mobile": True,
      "keywords": "inquiry applicants application"},
-    {"slug": "merit", "label": "Class 11 merit list", "href": "/admissions/merit", "roles": STAFF, "group": "Admissions", "icon": "graduation-cap",
+    {"slug": "merit", "label": "Class 11 merit list", "href": "/admissions/merit", "roles": STAFF, "group": "Students", "icon": "graduation-cap",
      "short": "Merit", "keywords": "first year seats ranking"},
-    {"slug": "marking", "label": "Test marks", "href": "/admissions/marking", "roles": MARKERS, "group": "Admissions", "icon": "exams",
+    {"slug": "marking", "label": "Test marks", "href": "/admissions/marking", "roles": MARKERS, "group": "Students", "icon": "exams",
      "short": "Tests", "keywords": "entry test interview examiner"},
-    {"slug": "roll-call", "label": "Roll call", "href": "/attendance", "roles": (Role.ADMIN, Role.PRINCIPAL, Role.TEACHER), "group": "Attendance",
+    {"slug": "roll-call", "label": "Attendance", "href": "/attendance", "roles": (Role.ADMIN, Role.PRINCIPAL, Role.TEACHER), "group": "Teaching & exams",
      "icon": "attendance", "mobile_for": (Role.TEACHER,), "short": "Roll call", "keywords": "attendance absent present late leave daily"},
-    {"slug": "register", "label": "Registers", "href": "/attendance/register", "roles": (Role.ADMIN, Role.PRINCIPAL, Role.TEACHER), "group": "Attendance",
+    {"slug": "register", "label": "Registers", "href": "/attendance/register", "roles": (Role.ADMIN, Role.PRINCIPAL, Role.TEACHER), "group": "Teaching & exams",
      "icon": "file", "keywords": "monthly attendance register print"},
-    {"slug": "attendance-setup", "label": "Attendance setup", "href": "/attendance/setup", "roles": (Role.ADMIN, Role.PRINCIPAL), "group": "Attendance",
+    {"slug": "attendance-setup", "label": "Attendance setup", "href": "/attendance/setup", "roles": (Role.ADMIN, Role.PRINCIPAL), "group": "Teaching & exams",
      "icon": "settings", "keywords": "class teacher holidays calendar vacation"},
-    {"slug": "exams", "label": "Exams", "href": "/exams", "roles": (Role.ADMIN, Role.PRINCIPAL), "group": "Exams", "icon": "exams",
+    {"slug": "exams", "label": "Exams", "href": "/exams", "roles": (Role.ADMIN, Role.PRINCIPAL), "group": "Teaching & exams", "icon": "exams",
      "keywords": "term results report cards publish papers grades"},
-    {"slug": "exam-marks", "label": "Exam marks", "href": "/exams/marks", "roles": (Role.ADMIN, Role.PRINCIPAL, Role.TEACHER), "group": "Exams",
+    {"slug": "exam-marks", "label": "Exam marks", "href": "/exams/marks", "roles": (Role.ADMIN, Role.PRINCIPAL, Role.TEACHER), "group": "Teaching & exams",
      "icon": "file", "mobile_for": (Role.TEACHER,), "short": "Exam marks", "keywords": "enter marks subject paper"},
-    {"slug": "teaching", "label": "Subject teachers", "href": "/teaching", "roles": (Role.ADMIN, Role.PRINCIPAL), "group": "Exams", "icon": "employees",
+    {"slug": "teaching", "label": "Subject teachers", "href": "/teaching", "roles": (Role.ADMIN, Role.PRINCIPAL), "group": "Teaching & exams", "icon": "employees",
      "keywords": "teacher subject section assign"},
-    {"slug": "timetable", "label": "Timetable", "href": "/timetable", "roles": Role.ALL, "group": "Classes", "icon": "clock",
+    {"slug": "timetable", "label": "Timetable", "href": "/timetable", "roles": Role.ALL, "group": "Teaching & exams", "icon": "clock",
      "keywords": "periods week lessons schedule"},
-    {"slug": "diary", "label": "Diary", "href": "/diary", "roles": Role.ALL, "group": "Classes", "icon": "programs",
+    {"slug": "diary", "label": "Diary", "href": "/diary", "roles": Role.ALL, "group": "Teaching & exams", "icon": "programs",
      "mobile_for": (Role.PARENT, Role.STUDENT), "keywords": "homework daily notes"},
-    {"slug": "staff", "label": "Staff", "href": "/staff", "roles": (Role.ADMIN, Role.PRINCIPAL, Role.ACCOUNTS), "group": "Staff", "icon": "employees",
+    {"slug": "staff", "label": "Employees", "href": "/staff", "roles": (Role.ADMIN, Role.PRINCIPAL, Role.ACCOUNTS), "group": "HR & payroll", "icon": "employees",
      "keywords": "employees teachers sign-in roles password left"},
-    {"slug": "staff-attendance", "label": "Staff attendance", "href": "/staff/attendance", "roles": (Role.ADMIN, Role.PRINCIPAL, Role.ACCOUNTS), "group": "Staff", "icon": "attendance",
+    {"slug": "staff-attendance", "label": "Staff attendance", "href": "/staff/attendance", "roles": (Role.ADMIN, Role.PRINCIPAL, Role.ACCOUNTS), "group": "HR & payroll", "icon": "attendance",
      "keywords": "staff absent late leave daily"},
-    {"slug": "staff-register", "label": "Staff register", "href": "/staff/register", "roles": (Role.ADMIN, Role.PRINCIPAL, Role.ACCOUNTS), "group": "Staff", "icon": "file",
-     "keywords": "staff monthly attendance print"},
-    {"slug": "payroll", "label": "Payroll", "href": "/payroll", "roles": (Role.ADMIN, Role.ACCOUNTS), "group": "Staff", "icon": "payroll",
+    {"slug": "staff-register", "label": "Staff register", "href": "/staff/register", "roles": (Role.ADMIN, Role.PRINCIPAL, Role.ACCOUNTS), "group": "HR & payroll", "icon": "file",
+     "hub": True, "keywords": "staff monthly attendance print"},
+    {"slug": "payroll", "label": "Payroll", "href": "/payroll", "roles": (Role.ADMIN, Role.ACCOUNTS), "group": "HR & payroll", "icon": "payroll",
      "keywords": "salary pay sheet slips month"},
-    {"slug": "salaries", "label": "Salaries", "href": "/payroll/salaries", "roles": (Role.ADMIN, Role.ACCOUNTS), "group": "Staff", "icon": "fees",
-     "keywords": "basic allowances tax eobi provident fund"},
-    {"slug": "advances", "label": "Advances", "href": "/payroll/advances", "roles": (Role.ADMIN, Role.ACCOUNTS), "group": "Staff", "icon": "fees",
-     "keywords": "loan advance instalment"},
+    {"slug": "salaries", "label": "Salaries", "href": "/payroll/salaries", "roles": (Role.ADMIN, Role.ACCOUNTS), "group": "HR & payroll", "icon": "fees",
+     "hub": True, "keywords": "basic allowances tax eobi provident fund"},
+    {"slug": "advances", "label": "Advances", "href": "/payroll/advances", "roles": (Role.ADMIN, Role.ACCOUNTS), "group": "HR & payroll", "icon": "fees",
+     "hub": True, "keywords": "loan advance instalment"},
     {"slug": "my-pay", "label": "My pay slips", "href": "/my-pay", "roles": (Role.ADMIN, Role.PRINCIPAL, Role.ACCOUNTS, Role.TEACHER),
-     "group": "Staff", "icon": "payroll", "keywords": "my salary slip"},
-    {"slug": "pay", "label": "Take a payment", "href": "/fees/pay", "roles": (Role.ADMIN, Role.ACCOUNTS), "group": "Fees", "icon": "fees",
+     "group": "HR & payroll", "icon": "payroll", "keywords": "my salary slip"},
+    {"slug": "pay", "label": "Take a payment", "href": "/fees/pay", "roles": (Role.ADMIN, Role.ACCOUNTS), "group": "Fees & accounts", "icon": "fees",
      "mobile_for": (Role.ACCOUNTS,), "short": "Pay", "keywords": "receive cash bank receipt counter"},
-    {"slug": "challans", "label": "Challans", "href": "/fees/challans", "roles": STAFF, "group": "Fees", "icon": "printer",
+    {"slug": "challans", "label": "Challans", "href": "/fees/challans", "roles": STAFF, "group": "Fees & accounts", "icon": "printer",
      "keywords": "voucher monthly fee print bank arrears"},
-    {"slug": "received", "label": "Fees received", "href": "/fees/payments", "roles": STAFF, "group": "Fees", "icon": "file",
+    {"slug": "received", "label": "Fees received", "href": "/fees/payments", "roles": STAFF, "group": "Fees & accounts", "icon": "file",
      "keywords": "cash book daily collection receipts"},
-    {"slug": "defaulters", "label": "Not paid", "href": "/fees/defaulters", "roles": STAFF, "group": "Fees", "icon": "clock",
+    {"slug": "defaulters", "label": "Fee defaulters", "href": "/fees/defaulters", "roles": STAFF, "group": "Fees & accounts", "icon": "clock",
      "keywords": "defaulters late unpaid arrears"},
-    {"slug": "fee-setup", "label": "Fee setup", "href": "/fees/setup", "roles": (Role.ADMIN, Role.ACCOUNTS, Role.PRINCIPAL), "group": "Fees",
+    {"slug": "fee-setup", "label": "Fee setup", "href": "/fees/setup", "roles": (Role.ADMIN, Role.ACCOUNTS, Role.PRINCIPAL), "group": "Fees & accounts",
      "icon": "settings", "keywords": "tuition amounts discount sibling fine challan bank"},
-    {"slug": "admission-settings", "label": "Admission settings", "href": "/admissions/settings", "roles": (Role.ADMIN,), "group": "School",
+    {"slug": "admission-settings", "label": "Admission settings", "href": "/admissions/settings", "roles": (Role.ADMIN,), "group": "System",
      "icon": "settings", "keywords": "test totals examiners seats"},
-    {"slug": "setup", "label": "School setup", "href": "/admin/setup", "roles": (Role.ADMIN,), "group": "School", "icon": "programs",
+    {"slug": "setup", "label": "School setup", "href": "/admin/setup", "roles": (Role.ADMIN,), "group": "System", "icon": "programs",
      "keywords": "sessions classes subjects sections logo colour color theme brand"},
-    {"slug": "audit", "label": "Audit log", "href": "/admin/audit", "roles": (Role.ADMIN,), "group": "School", "icon": "shield",
+    {"slug": "audit", "label": "Audit log", "href": "/admin/audit", "roles": (Role.ADMIN,), "group": "System", "icon": "shield",
      "keywords": "history who changed sign-ins"},
-    {"slug": "two-step", "label": "Two-step sign-in", "href": "/account/two-step", "roles": (Role.ADMIN,), "group": "My account", "icon": "key",
+    {"slug": "two-step", "label": "Two-step sign-in", "href": "/account/two-step", "roles": (Role.ADMIN,), "group": "System", "icon": "key",
      "keywords": "authenticator code"},
 ]
 
@@ -87,14 +89,18 @@ def menu_for(roles: list[str]) -> list[dict]:
     return out
 
 
+ORDER = ("", "Students", "Teaching & exams", "Communication", "Fees & accounts", "HR & payroll", "Store & assets", "Reports",
+         "Other offices", "System")
+
+
 def groups(items: list[dict]) -> list[tuple[str, list[dict]]]:
-    out: list[tuple[str, list[dict]]] = []
+    """The menu as sections in vist_lms's order (app/nav.py nav_sections there): items without a group first, then
+    each group with its items together."""
+    by: dict[str, list[dict]] = {}
     for it in items:
-        if out and out[-1][0] == it["group"]:
-            out[-1][1].append(it)
-        else:
-            out.append((it["group"], [it]))
-    return out
+        by.setdefault(it["group"], []).append(it)
+    order = [g for g in ORDER if g in by] + [g for g in by if g not in ORDER]
+    return [(g, by[g]) for g in order]
 
 
 def portal_label(roles: list[str]) -> str:

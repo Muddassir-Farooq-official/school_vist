@@ -24,7 +24,7 @@
   // ------------------------------------------------------------ tabs
   document.querySelectorAll("[data-tab]").forEach(function (b) {
     b.addEventListener("click", function () {
-      document.querySelectorAll("[data-tab]").forEach(function (x) { x.setAttribute("aria-selected", x === b ? "true" : "false"); });
+      document.querySelectorAll("[data-tab]").forEach(function (x) { x.setAttribute("aria-selected", x === b ? "true" : "false"); x.classList.toggle("active", x === b); });
       document.querySelectorAll("[data-panel]").forEach(function (p) { p.hidden = p.getAttribute("data-panel") !== b.getAttribute("data-tab"); });
       if (history.replaceState) history.replaceState(null, "", "#" + b.getAttribute("data-tab"));
     });

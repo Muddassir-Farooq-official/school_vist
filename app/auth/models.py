@@ -5,6 +5,7 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, UniqueConstraint
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.db import Base, IdMixin, TimeMixin
@@ -33,6 +34,7 @@ class User(IdMixin, TimeMixin, Base):
     must_change_password: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     token_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)    # +1 signs the person out everywhere
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    shortcuts: Mapped[list] = mapped_column(JSONB, nullable=False, default=list, server_default="[]")   # menu slugs starred (My shortcuts)
 
     roles: Mapped[list["UserRole"]] = relationship(back_populates="user", cascade="all, delete-orphan", lazy="selectin")
     two_factor: Mapped["TwoFactor | None"] = relationship(cascade="all, delete-orphan", lazy="selectin", uselist=False)

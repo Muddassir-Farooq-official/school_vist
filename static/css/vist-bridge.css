@@ -1,0 +1,61 @@
+/* school_vist's own parts in vist_lms's look. vist-theme.css and vist-dashboard.css are copies of vist_lms's
+   static/css/theme.css and dashboard.css; this file only covers what school_vist has and vist_lms has not, using
+   vist_lms's own values, and settles the few places where school_vist's older styles still showed through. */
+
+html, body { font-family: var(--font); background: var(--bg-page); color: var(--text-primary); }
+.content-main { max-width: 1240px; }
+
+/* Buttons: vist_lms's yellow call to action (role-btn) and its white outline button for the rest. */
+.btn, .small-btn.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 16px; border-radius: 10px;
+  background: var(--surface); color: var(--text-primary); border: 1.5px solid var(--border-strong); font: 600 0.86rem/1.2 var(--font); cursor: pointer; }
+.btn:hover { background: var(--surface-alt); border-color: var(--blue-500); color: var(--text-primary); }
+.btn.small, .btn.small-btn { padding: 6px 12px; font-size: 0.8rem; border-radius: 9px; }
+.btn.danger, .role-btn.danger { color: var(--danger); border-color: var(--danger-border); background: var(--surface); }
+.btn.danger:hover, .role-btn.danger:hover { background: var(--danger-bg); border-color: var(--danger); }
+.btn svg, .role-btn svg, .secondary-btn svg { width: 16px; height: 16px; flex-shrink: 0; }
+.link-btn { background: none; border: 0; padding: 0; color: var(--blue-600); font: 600 0.86rem var(--font); cursor: pointer; }
+.link-btn:hover { color: var(--blue-700); text-decoration: underline; }
+
+/* Cards are vist_lms panels. */
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 20px; margin-bottom: 20px; box-shadow: var(--shadow-sm); }
+.card > h2:first-child, .panel > h2:first-child { margin-top: 0; }
+.card h2, .panel h2 { font-size: 1.02rem; font-weight: 700; color: var(--text-primary); }
+.card h3 { font-size: 0.92rem; font-weight: 700; margin: 18px 0 8px; }
+.item-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.item-head h2 { margin: 0; }
+.hint { color: var(--text-secondary); font-size: 0.82rem; }
+.grid2, .grid3 { display: grid; gap: 14px 18px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 700px) { .grid2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .grid3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.fx-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 16px; }
+label { font-weight: 600; font-size: 0.82rem; color: var(--text-secondary); }
+
+/* Tiles: room for the label at every width (vist_lms puts six in a row only on a wide screen without a long label). */
+.kpi-row { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)) !important; margin-bottom: 18px; }
+
+/* Tabs: school_vist's older tab bars use vist_lms's portal-tabs (added beside ss-tabs / tabs in the templates). */
+.portal-tabs.ss-tabs, .portal-tabs.tabs { background: none; padding: 0; border-radius: 0; box-shadow: none; }
+.portal-tab[aria-selected="true"] { color: var(--blue-600); border-bottom-color: var(--blue-600); }
+
+/* Chips used as filters (Working / Left, admission steps): vist_lms's pill filters. */
+.step-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.step-chips button { border: 1px solid var(--border); background: var(--surface); color: var(--text-secondary); border-radius: 999px; padding: 6px 12px;
+  font: 600 0.8rem var(--font); cursor: pointer; }
+.step-chips button[aria-selected="true"] { background: var(--blue-600); border-color: var(--blue-600); color: #fff; }
+.step-chips button span { opacity: .75; margin-left: 4px; }
+
+/* Wide grids scroll sideways on a phone instead of squeezing every column. */
+.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.tt-grid { min-width: 760px; }
+.py-sheet { min-width: 900px; }
+
+/* The demo label sits above the phone's bottom bar, as vist_lms's demo ribbon does. */
+@media (max-width: 899px) { .demo-pill { bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important; } }
+
+/* The drawer's search box in vist_lms's style on the coloured drawer. */
+.drawer-search { background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.18); }
+.drawer-search input { color: #fff; background: transparent; }
+.drawer-search input::placeholder { color: rgba(255, 255, 255, 0.7); }
+.drawer-search svg { color: rgba(255, 255, 255, 0.8); }
+.drawer-kbd { background: rgba(255, 255, 255, 0.16); color: #fff; border-color: rgba(255, 255, 255, 0.25); }
+.drawer-version { color: rgba(255, 255, 255, 0.65); font-size: 0.72rem; margin: 8px 12px 0; }
+body:has(.drawer.drawer-open) .demo-pill { display: none; }

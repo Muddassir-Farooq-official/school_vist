@@ -1,5 +1,33 @@
 [
   {
+    "version": "11.0.0",
+    "date": "2026-12-27",
+    "title": "The vist_lms look",
+    "summary": "school_vist now looks and works like vist_lms: the coloured menu with its groups, the star for your shortcuts, vist_lms's buttons, tiles, lists and tabs, on the computer and the phone.",
+    "changes": [
+      {
+        "kind": "changed",
+        "for": "Everyone",
+        "text": "The menu is vist_lms's: in the school's colour, grouped as Students, Teaching & exams, Fees & accounts, HR & payroll and System, with each group closed until you open it (the one you are in stays open)."
+      },
+      {
+        "kind": "new",
+        "for": "Everyone",
+        "text": "My shortcuts: press the star beside a page's title to keep it at the top of the menu, on every device you sign in on."
+      },
+      {
+        "kind": "changed",
+        "for": "Everyone",
+        "text": "Buttons, tiles, lists, tabs and forms look as they do in vist_lms; the phone's bottom bar and its tabs are vist_lms's too."
+      },
+      {
+        "kind": "changed",
+        "for": "Office staff",
+        "text": "Admit a student, Upload from Excel, the staff register, salaries and advances open from the buttons on their main pages; the menu's search still finds them."
+      }
+    ]
+  },
+  {
     "version": "10.0.0",
     "date": "2026-12-27",
     "title": "One campus per system",

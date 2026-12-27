@@ -27,7 +27,8 @@ async def test_school_colour_from_setup_and_logo(client, school, tmp_path):
     assert (await client.put("/api/v1/setup/school", json={**body, "brand_color": "teal"})).status_code == 422
     brand.forget()
     page = (await client.get("/students", headers={"Accept": "text/html"})).text
-    assert "--accent: #0f766e" in page and "/static/css/ui.css" in page and "dashboard.css" not in page
+    # vist_lms's look (11.0): its stylesheets, and the drawer and buttons in the school's colour as vist_lms does it
+    assert "--accent: #0f766e" in page and "/static/css/vist-dashboard.css" in page and "--drawer-top:#0f766e" in page
 
 
 def test_the_phone_menu_opens():
