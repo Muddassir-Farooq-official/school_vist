@@ -226,3 +226,15 @@ body:has(.sf-embed) .demo-pill { display: none; }
 .ac-grid .ac-lvls { flex-wrap: nowrap; }
 .ac-grid select { min-width: 150px; }
 .ac-grid input[type=date], .ac-grid input[data-dmy] { width: 140px; }
+
+/* ---------------------------------------------------------------- fines and charges, approvals (11.9) */
+.fc-find { position: relative; max-width: 420px; }
+.fc-hits { position: absolute; z-index: 5; left: 0; right: 0; top: 100%; margin: 4px 0 0; padding: 4px; list-style: none; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-md, 0 8px 24px rgba(0,0,0,.12)); }
+.fc-hits button { width: 100%; text-align: left; padding: 8px 10px; border: 0; background: none; font: inherit; border-radius: 8px; cursor: pointer; }
+.fc-hits button:hover { background: var(--blue-50); }
+.fc-hits small { color: var(--text-secondary); }
+.fc-chosen { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; }
+.fc-chip button { border: 0; background: none; cursor: pointer; padding: 0 0 0 4px; color: var(--text-secondary); }
+.fc-sub { display: block; font-weight: 400; }
+.fi-grid input:not([type=checkbox]), .fi-grid select { margin: 0; min-width: 0; }
+.fi-grid input[type=number] { width: 110px; text-align: right; }

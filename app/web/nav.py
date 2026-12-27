@@ -64,6 +64,8 @@ ITEMS: list[dict] = [
     {"slug": "defaulters", "label": "Fee defaulters", "href": "/fees/defaulters", "roles": STAFF, "group": "Fees & accounts", "icon": "clock",
      "keywords": "defaulters late unpaid arrears"},
 
+    {"slug": "approvals", "label": "Approvals", "href": "/fees/approvals", "roles": (Role.ADMIN,), "group": "Fees & accounts", "icon": "check-circle",
+     "keywords": "approve let off waiver fine refund waiting"},
     {"slug": "admission-settings", "label": "Admission settings", "href": "/admissions/settings", "roles": (Role.ADMIN,), "group": "System",
      "icon": "settings", "keywords": "test totals examiners seats"},
     {"slug": "setup", "label": "School setup", "href": "/admin/setup", "roles": (Role.ADMIN,), "group": "System", "icon": "programs",

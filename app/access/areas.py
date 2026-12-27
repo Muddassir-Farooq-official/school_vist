@@ -22,7 +22,7 @@ AREAS: dict[str, dict] = {
     "fees": {"label": "Fee collection", "hint": "Taking payments, challans, fees received, defaulters, student fee accounts", "acts_as": Role.ACCOUNTS,
              "paths": ["/fees", "/api/v1/fees"]},
     "fee_setup": {"label": "Fee setup", "hint": "Kinds of fee, amounts by class, due date, fine and bank", "acts_as": Role.ADMIN,
-                  "paths": ["/api/v1/fees/setup", "/api/v1/fees/rules", "/api/v1/fees/heads", "/api/v1/fees/amounts"]},
+                  "paths": ["/api/v1/fees/setup", "/api/v1/fees/rules", "/api/v1/fees/heads", "/api/v1/fees/amounts", "/api/v1/fees/charge-items"]},
     "staff": {"label": "Employees and staff attendance", "hint": "Employee records, sign-ins, staff attendance and register", "acts_as": Role.ADMIN,
               "paths": ["/staff", "/api/v1/staff", "/api/v1/staff-attendance"]},
     "payroll": {"label": "Payroll", "hint": "Salaries, advances, pay sheets", "acts_as": Role.ACCOUNTS,

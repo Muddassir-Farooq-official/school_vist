@@ -337,6 +337,16 @@
     $("sf-terms-card").querySelectorAll("input, button").forEach(function (el) { el.disabled = !f.can_change; });
     $("fe-save").hidden = !f.can_change;
     drawChallans();
+    drawCharges();
+  }
+  async function drawCharges() {
+    const r = await S.api("/api/v1/fees/charges?student_id=" + ID);
+    if (!r.ok) { $("sf-charges-card").hidden = true; return; }
+    const tone = { WAITING: "pending", ON_CHALLAN: "active", ASKED: "suspended", LET_OFF: "cancelled", CANCELLED: "dropped" };
+    $("sf-charges").innerHTML = r.body.items.length ? '<ul class="hm-list">' + r.body.items.map(function (x) {
+      return "<li><span><b>" + esc(x.name) + "</b> " + rs(x.amount) + "<small>" + esc([x.given_on ? S.dates.dmy(x.given_on) : "", x.batch, x.note].filter(Boolean).join(" · ")) + '</small></span><span class="status-pill ' + (tone[x.status] || "") + '">' + esc(x.status_label) + "</span></li>";
+    }).join("") + "</ul>" : '<p class="hint">None given. Fines (late coming, a lost ID card …) and charges (a trip, books, extra classes …) go on the next challan.</p>';
+    $("sf-charges-give").hidden = !r.body.can_change;
   }
   async function drawAttendance() {
     const r = await S.api("/api/v1/attendance/students/" + ID);
@@ -534,7 +544,7 @@
       await load();
     } else {
       $("sf-head").hidden = true; $("sf-steps").hidden = false;
-      document.querySelectorAll("#sf-sibs-card, #sf-overview, #sf-guardians-card, #sf-results-card, #sf-account, #sf-logins-card, #sf-leave-card, #sf-cert-card, #sf-fee-card, #sf-terms-card, #sf-challans-card, #sf-att-card").forEach(function (el) { el.remove(); });
+      document.querySelectorAll("#sf-sibs-card, #sf-overview, #sf-guardians-card, #sf-results-card, #sf-account, #sf-charges-card, #sf-logins-card, #sf-leave-card, #sf-cert-card, #sf-fee-card, #sf-terms-card, #sf-challans-card, #sf-att-card").forEach(function (el) { el.remove(); });
       if (!opts.sections.length) { $("sf-none").hidden = false; $("sf-form").hidden = true; $("sf-steps").hidden = true; }
       onPlace(); onRelation();
       showStep(1);

@@ -200,3 +200,54 @@ class Payment(IdMixin, TimeMixin, Base):
     received_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     cancelled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     cancel_reason: Mapped[str] = mapped_column(String(200), nullable=False, default="")
+
+
+# ------------------------------------------------------------------ fines and other charges (11.9)
+class ChargeKind:
+    FINE = "FINE"              # late coming, discipline, a lost ID card, damage …
+    CHARGE = "CHARGE"          # extra classes, a trip, the board's exam fee, books, uniform, lunch or van by the day
+    ALL = (FINE, CHARGE)
+    LABELS = {FINE: "Fine", CHARGE: "Charge"}
+
+
+class ChargeItem(IdMixin, Base):
+    """The school's list of fines and charges, with a usual amount (0 = typed each time) and whether it is by the day."""
+    __tablename__ = "fee_charge_items"
+
+    name: Mapped[str] = mapped_column(String(60), nullable=False, unique=True)
+    kind: Mapped[str] = mapped_column(String(8), nullable=False, default=ChargeKind.FINE)
+    amount: Mapped[int] = mapped_column(Integer, nullable=False, default=0)                # a day's amount when per_day
+    per_day: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    position: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+
+class ChargeStatus:
+    WAITING = "WAITING"        # goes on the student's next challan
+    ON_CHALLAN = "ON_CHALLAN"
+    ASKED = "ASKED"            # someone asked to let it off: waits for a school admin (Approvals)
+    LET_OFF = "LET_OFF"
+    CANCELLED = "CANCELLED"    # given by mistake
+    LABELS = {WAITING: "Waiting for the next challan", ON_CHALLAN: "On a challan", ASKED: "Let-off asked", LET_OFF: "Let off", CANCELLED: "Cancelled"}
+
+
+class StudentCharge(IdMixin, TimeMixin, Base):
+    """A fine or charge given to one student; it goes on their next challan (or on the open one, when asked)."""
+    __tablename__ = "fee_student_charges"
+    __table_args__ = (CheckConstraint("amount > 0", name="amount"),)
+
+    student_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("students.id", ondelete="CASCADE"), nullable=False, index=True)
+    kind: Mapped[str] = mapped_column(String(8), nullable=False)
+    name: Mapped[str] = mapped_column(String(60), nullable=False)
+    note: Mapped[str] = mapped_column(String(200), nullable=False, default="")
+    amount: Mapped[int] = mapped_column(Integer, nullable=False)
+    days: Mapped[int | None] = mapped_column(Integer, nullable=True)                      # by-the-day items: how many days
+    month: Mapped[date] = mapped_column(Date, nullable=False)                             # the first challan it may go on (1st of the month)
+    status: Mapped[str] = mapped_column(String(12), nullable=False, default=ChargeStatus.WAITING, index=True)
+    challan_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("fee_challans.id", ondelete="SET NULL"), nullable=True)
+    batch: Mapped[str] = mapped_column(String(80), nullable=False, default="")            # given to many at once: what for ("Trip to Murree")
+    given_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    let_off_reason: Mapped[str] = mapped_column(String(200), nullable=False, default="")
+    asked_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    decided_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    decision_note: Mapped[str] = mapped_column(String(200), nullable=False, default="")
