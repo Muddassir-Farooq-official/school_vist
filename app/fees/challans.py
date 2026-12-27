@@ -18,7 +18,7 @@ from app.core.db import get_db
 from app.core.deps import require
 from app.core.errors import Conflict, NotFound, ValidationFailed
 from app.fees import service as fs
-from app.fees.models import Challan, ChallanKind, ChallanLine, ChallanStatus as CS, FeeSettings
+from app.fees.models import Challan, ChallanKind, ChallanLine, ChallanStatus as CS, ChargeStatus, FeeSettings, StudentCharge
 from app.school.models import ClassGroup, School, SchoolClass, Section, Session
 from app.students import service as sv
 from app.students.models import Family, Status, Student
@@ -65,7 +65,10 @@ async def make_one(db: AsyncSession, user: User, s: Student, month: date, *, kin
         raise ValidationFailed(fee.problem)
     older = (await db.execute(select(Challan).where(Challan.student_id == s.id, Challan.status.in_(LIVE)).with_for_update())).scalars().all()
     arrears = sum(c.balance for c in older)
-    if not fee.lines and not arrears:
+    # fines and charges given to the student (11.9) that may go on this month's challan
+    extra = (await db.execute(select(StudentCharge).where(StudentCharge.student_id == s.id, StudentCharge.status == ChargeStatus.WAITING,
+                                                          StudentCharge.month <= month).order_by(StudentCharge.created_at))).scalars().all()
+    if not fee.lines and not arrears and not extra:
         return None
     rules = await fs.settings_row(db)
     sec = await db.get(Section, s.section_id) if s.section_id else None
@@ -74,7 +77,7 @@ async def make_one(db: AsyncSession, user: User, s: Student, month: date, *, kin
     number, serial = await next_number(db, issued.year)
     c = Challan(number=number, year=issued.year, serial=serial, kind=kind, student_id=s.id, session_id=sec.session_id,
                 section_id=sec.id, class_label=await class_label(db, sec), month=month, issued_on=issued, due_on=due_date(month, issued, rules),
-                fees=fee.total, arrears=arrears, fine_per_day=rules.fine_per_day, fine_cap=rules.fine_cap, created_by=user.id)
+                fees=fee.total + sum(x.amount for x in extra), arrears=arrears, fine_per_day=rules.fine_per_day, fine_cap=rules.fine_cap, created_by=user.id)
     db.add(c)
     await db.flush()
     pos = 0
@@ -82,12 +85,19 @@ async def make_one(db: AsyncSession, user: User, s: Student, month: date, *, kin
         db.add(ChallanLine(challan_id=c.id, name=name, amount=amount, position=pos)); pos += 1
     if fee.discount:
         db.add(ChallanLine(challan_id=c.id, name=fee.discount.label, amount=-fee.discount.amount, position=pos)); pos += 1
+    for x in extra:
+        db.add(ChallanLine(challan_id=c.id, name=charge_line(x), amount=x.amount, position=pos)); pos += 1
+        x.status, x.challan_id = ChargeStatus.ON_CHALLAN, c.id
     if arrears:
         months = ", ".join(fs.month_name(o.month) for o in sorted(older, key=lambda o: o.month))
         db.add(ChallanLine(challan_id=c.id, name=f"Arrears ({months})"[:80], amount=arrears, position=pos))
     for o in older:
         o.status, o.carried_to = CS.CARRIED, c.id
     return c
+
+
+def charge_line(x: StudentCharge) -> str:
+    return (f"{x.name}" + (f" ({x.days} days)" if x.days else "") + (f": {x.batch}" if x.batch else ""))[:80]
 
 
 # ------------------------------------------------------------------ reading
@@ -259,6 +269,8 @@ async def cancel(challan_id: uuid.UUID, body: CancelIn, request: Request, db: As
     for o in (await db.execute(select(Challan).where(Challan.carried_to == c.id))).scalars():
         o.status, o.carried_to = (CS.PART if o.paid else CS.OPEN), None
     c.status, c.cancel_reason = CS.CANCELLED, sv.clean(body.reason)
+    for x in (await db.execute(select(StudentCharge).where(StudentCharge.challan_id == c.id, StudentCharge.status == ChargeStatus.ON_CHALLAN))).scalars():
+        x.status, x.challan_id = ChargeStatus.WAITING, None                 # its fines and charges wait for the next challan again
     s = await db.get(Student, c.student_id)
     await record(db, "fees.challan_cancel", actor=user, entity_type="challan", entity_id=str(c.id), request=request,
                  summary=f"Challan {c.number} cancelled ({s.admission_no if s else ''}): {c.cancel_reason}")

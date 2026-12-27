@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% from "_icons.html" import nav_icon %}
+{% block title %}Approvals{% endblock %}
+{% block heading %}Approvals{% endblock %}
+{% block subtitle %}<div class="content-subtitle">Money actions waiting for a school admin: letting a fine or charge off. Nothing counts until it is approved.</div>{% endblock %}
+{% block content %}
+<section class="panel">
+  <div class="panel-header"><div class="panel-header-left"><div class="panel-icon-badge">{{ nav_icon("check-circle") }}</div><h2>Waiting</h2></div><span class="panel-hint" id="apv-count"></span></div>
+  <div class="sd-table-wrap"><table class="sd-table"><thead><tr><th>Student</th><th>What</th><th class="num">Amount</th><th>Asked by</th><th class="sd-act"></th></tr></thead><tbody id="apv-rows"></tbody></table></div>
+  <div class="empty-state" id="apv-empty" hidden><strong>Nothing waiting</strong><p>When someone asks to let a fine or charge off, it shows here.</p></div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="/static/js/approvals.js?v={{ version }}"></script>{% endblock %}

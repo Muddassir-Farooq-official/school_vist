@@ -411,6 +411,11 @@ async def fees_page(request: Request, user: User | None = Depends(optional_user)
     return await _roles_page(request, user, (Role.ADMIN, Role.ACCOUNTS, Role.PRINCIPAL), "fees.html", "fees")
 
 
+@router.get("/fees/approvals")
+async def approvals_page(request: Request, user: User | None = Depends(optional_user)):
+    return await _roles_page(request, user, (Role.ADMIN,), "approvals.html", "approvals")
+
+
 @router.get("/fees/setup")
 async def fee_setup_page():
     """Fee setup became the Fees page's tabs (11.4): old links and bookmarks land on its amounts."""

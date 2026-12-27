@@ -28,6 +28,7 @@ from app.web.home_api import router as home_router
 from app.attendance.router import router as attendance_router
 from app.exams.router import router as exams_router
 from app.fees.challans import router as challans_router
+from app.fees.charges import router as charges_router
 from app.access.router import router as access_router
 from app.auth.view_as import READ_ONLY_ALLOWED
 from app.auth.view_as import router as view_as_router
@@ -151,6 +152,7 @@ app.include_router(subjects_router)
 app.include_router(messages_router)
 app.include_router(payments_router)
 app.include_router(fees_router)
+app.include_router(charges_router)
 app.include_router(console_internal)
 app.include_router(licence_router)
 app.include_router(pages_router)

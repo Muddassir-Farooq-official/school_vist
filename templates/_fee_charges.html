@@ -1,0 +1,45 @@
+{% from "_icons.html" import nav_icon %}
+<section class="panel" id="fc-give-panel">
+  <div class="panel-header"><div class="panel-header-left"><div class="panel-icon-badge">{{ nav_icon("plus") }}</div><h2>Give a fine or a charge</h2></div></div>
+  <p class="panel-hint">It goes on the student's next challan, or on their open challan now. A trip or a board fee can be given to a whole section or class at once.</p>
+  <div class="grid3">
+    <div><label for="fc-to">To</label><select id="fc-to"><option value="students">Students I choose</option><option value="section">A whole section</option><option value="class">A whole class</option></select></div>
+    <div id="fc-sec-box" hidden><label for="fc-section">Section</label><select id="fc-section"></select></div>
+    <div id="fc-cls-box" hidden><label for="fc-class">Class</label><select id="fc-class"></select></div>
+  </div>
+  <div id="fc-pick-box">
+    <label for="fc-find">Find a student</label>
+    <div class="fc-find"><input id="fc-find" type="search" placeholder="Name or admission no." autocomplete="off" /><ul class="fc-hits" id="fc-hits" hidden></ul></div>
+    <div class="fc-chosen" id="fc-chosen"></div>
+  </div>
+  <div class="grid3">
+    <div><label for="fc-item">Fine or charge</label><select id="fc-item" required></select></div>
+    <div id="fc-name-box" hidden><label for="fc-name">What it is</label><input id="fc-name" maxlength="60" /></div>
+    <div id="fc-kind-box" hidden><label for="fc-kind">Kind</label><select id="fc-kind"><option value="FINE">Fine</option><option value="CHARGE">Charge</option></select></div>
+    <div><label for="fc-amount" id="fc-amount-label">Amount (Rs)</label><input id="fc-amount" type="number" min="1" inputmode="numeric" required /></div>
+    <div id="fc-days-box" hidden><label for="fc-days">Days</label><input id="fc-days" type="number" min="1" max="31" inputmode="numeric" /><p class="hint" id="fc-days-total"></p></div>
+    <div><label for="fc-month">First challan</label><select id="fc-month"></select></div>
+    <div><label for="fc-note">Why / note</label><input id="fc-note" maxlength="200" placeholder="e.g. Late 3 times this week" /></div>
+    <div><label for="fc-batch">Printed on the challan as</label><input id="fc-batch" maxlength="80" placeholder="e.g. Trip to Murree (optional)" /></div>
+  </div>
+  <label class="check"><input type="checkbox" id="fc-now" /> Put it on the open challan now (if there is one)</label>
+  <div class="fx-actions"><button type="button" class="role-btn" id="fc-give">Give it</button></div>
+</section>
+
+<section class="panel">
+  <div class="panel-header"><div class="panel-header-left"><div class="panel-icon-badge">{{ nav_icon("file") }}</div><h2>Fines and charges given</h2></div><span class="panel-hint" id="fc-waiting"></span></div>
+  <div class="sd-toolbar">
+    <label class="sd-search" for="fc-q">{{ nav_icon("search") }}<span class="sr-only">Search</span><input id="fc-q" type="search" placeholder="Student, admission no. or what for" autocomplete="off" /></label>
+    <div class="sd-tools"><select id="fc-status" class="sd-select"><option value="">Every status</option></select>
+      <select id="fc-kind-f" class="sd-select"><option value="">Fines and charges</option><option value="FINE">Fines</option><option value="CHARGE">Charges</option></select></div>
+  </div>
+  <div class="sd-table-wrap"><table class="sd-table"><thead><tr><th>Student</th><th>What</th><th class="num">Amount</th><th>Status</th><th class="sd-act"></th></tr></thead><tbody id="fc-rows"></tbody></table></div>
+  <div class="empty-state" id="fc-empty" hidden><strong>None yet</strong><p>Fines and charges given show here.</p></div>
+</section>
+
+<section class="panel" id="fi-panel">
+  <div class="panel-header"><div class="panel-header-left"><div class="panel-icon-badge">{{ nav_icon("settings") }}</div><h2>The school's list</h2></div></div>
+  <p class="panel-hint">The fines and charges to choose from, with the usual amount (0 = typed each time). "By the day" asks for the days and multiplies. Only a school admin changes the list.</p>
+  <div class="table-wrap"><table class="dash-table no-stack fi-grid"><thead><tr><th>Name</th><th>Kind</th><th class="num">Usual amount</th><th>By the day</th><th>In use</th></tr></thead><tbody id="fi-rows"></tbody></table></div>
+  <div class="fx-actions" id="fi-actions"><button type="button" class="secondary-btn" id="fi-add">{{ nav_icon("plus") }} Add one</button><button type="button" class="role-btn" id="fi-save">Save the list</button></div>
+</section>

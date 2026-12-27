@@ -1,5 +1,38 @@
 [
   {
+    "version": "11.9.0",
+    "date": "2026-12-27",
+    "title": "Fines and charges, and Approvals",
+    "summary": "Give a student a fine (late coming, discipline, a lost ID card, diary or book, damage) or a charge (extra classes, a trip, the board's exam fee, books, uniform, lunch or van by the day); it goes on their next challan. Letting one off waits for a school admin.",
+    "changes": [
+      {
+        "kind": "new",
+        "for": "School admins, accounts",
+        "text": "Fees → Fines & charges: give one to students you choose, a whole section or a whole class (e.g. a trip), with a note and what the challan prints. By-the-day items ask for the days. It goes on the next challan, or on the open challan at once."
+      },
+      {
+        "kind": "new",
+        "for": "School admins",
+        "text": "The school's list of fines and charges with usual amounts (0 = typed each time), by the day or not; ready-made names to start."
+      },
+      {
+        "kind": "new",
+        "for": "School admins",
+        "text": "Fees & accounts → Approvals: accounts ask to let a fine or charge off with a reason; a school admin approves (it comes off the challan) or turns it down. A school admin's own let-off counts at once."
+      },
+      {
+        "kind": "new",
+        "for": "The office",
+        "text": "A student's Fees tab lists their fines and charges and where each stands. Cancelling a challan puts its fines and charges back to wait for the next one."
+      },
+      {
+        "kind": "changed",
+        "for": "Accounts",
+        "text": "The automatic late-payment fine is as before (taken, or let off with a reason, at the counter)."
+      }
+    ]
+  },
+  {
     "version": "11.8.0",
     "date": "2026-12-27",
     "title": "Access control: office roles and one person's own access",

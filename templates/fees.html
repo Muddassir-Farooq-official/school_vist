@@ -25,6 +25,7 @@
   <button type="button" class="portal-tab" data-tab="rules" role="tab" aria-selected="false">{{ nav_icon("settings") }}<span>Due date, fine &amp; bank</span></button>
   <button type="button" class="portal-tab" data-tab="accounts" role="tab" aria-selected="false">{{ nav_icon("students") }}<span>Student accounts</span></button>
   <button type="button" class="portal-tab" data-tab="discounts" role="tab" aria-selected="false">{{ nav_icon("graduation-cap") }}<span>Scholarships &amp; discounts</span></button>
+  <button type="button" class="portal-tab" data-tab="charges" role="tab" aria-selected="false">{{ nav_icon("ban") }}<span>Fines &amp; charges</span></button>
 </div>
 
 <div class="portal-tab-panel" data-tab-panel="heads">{% include "_fee_heads.html" %}</div>
@@ -52,9 +53,11 @@
 </section>
 </div>
 
+<div class="portal-tab-panel" data-tab-panel="charges" hidden>{% include "_fee_charges.html" %}</div>
+
 <dialog class="ss sf-dialog" id="student-sheet" aria-label="Student fee account">
   <iframe id="student-sheet-frame" title="Student fee account" src="about:blank"></iframe>
 </dialog>
 </div>
 {% endblock %}
-{% block scripts %}<script src="/static/js/sheet_dialog.js?v={{ version }}"></script><script src="/static/js/fee_setup.js?v={{ version }}"></script><script src="/static/js/fees_hub.js?v={{ version }}"></script>{% endblock %}
+{% block scripts %}<script src="/static/js/sheet_dialog.js?v={{ version }}"></script><script src="/static/js/fee_setup.js?v={{ version }}"></script><script src="/static/js/fees_hub.js?v={{ version }}"></script><script src="/static/js/fee_charges.js?v={{ version }}"></script>{% endblock %}
