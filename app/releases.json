@@ -1,5 +1,38 @@
 [
   {
+    "version": "11.2.0",
+    "date": "2026-12-27",
+    "title": "The Subjects page, as vist_lms's Courses",
+    "summary": "Subjects have their own page: a catalog with a short code for each subject, each class's curriculum with its marks, who teaches what, and how each teacher's subjects are doing.",
+    "changes": [
+      {
+        "kind": "new",
+        "for": "School admins, the principal",
+        "text": "Catalog: each subject entered once for the whole school, with a code (ENG, MATH ...), the classes it is taught in, and whether it is offered. Renaming a subject renames it in every class."
+      },
+      {
+        "kind": "new",
+        "for": "School admins",
+        "text": "Curriculum: pick a class (the chips show how many subjects each has), add subjects from the catalog, and set each one's total, pass and practical marks."
+      },
+      {
+        "kind": "changed",
+        "for": "School admins, the principal",
+        "text": "Offerings: the subject teachers of each section (it was Subject teachers)."
+      },
+      {
+        "kind": "new",
+        "for": "School admins, the principal",
+        "text": "Teacher performance: each subject teacher's subjects, sections, periods a week, diary entries in the last 30 days, and their students' average and pass rate in a published exam."
+      },
+      {
+        "kind": "changed",
+        "for": "School admins",
+        "text": "Every existing subject is in the catalog already, with a code; School setup's Subjects step opens this page."
+      }
+    ]
+  },
+  {
     "version": "11.1.0",
     "date": "2026-12-27",
     "title": "The Attendance page, as in vist_lms",

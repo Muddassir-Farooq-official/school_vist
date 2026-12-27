@@ -263,9 +263,15 @@ async def report_card_page(exam_id: uuid.UUID, student_id: uuid.UUID, request: R
     return await _roles_page(request, user, Role.ALL, "report_card.html", "home", exam_id=str(exam_id), student_id=str(student_id))
 
 
+@router.get("/subjects")
+async def subjects_page(request: Request, user: User | None = Depends(optional_user)):
+    """The Subjects page (as vist_lms's Courses): Catalog, Curriculum, Offerings, Teacher performance."""
+    return await _roles_page(request, user, (Role.ADMIN, Role.PRINCIPAL), "subjects.html", "subjects")
+
+
 @router.get("/teaching")
-async def teaching_page(request: Request, user: User | None = Depends(optional_user)):
-    return await _roles_page(request, user, EX_OFFICE, "teaching.html", "teaching")
+async def teaching_page():
+    return RedirectResponse("/subjects#offerings", status_code=302)
 
 
 @router.get("/timetable")

@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% from "_icons.html" import nav_icon %}
+{% block title %}Subjects{% endblock %}
+{% block heading %}Subjects{% endblock %}
+{% block subtitle %}<div class="content-subtitle">The subject catalog, each class's curriculum with its marks, who teaches what, and how each teacher's subjects are doing.</div>{% endblock %}
+{% block content %}
+<div id="sj">
+<div class="portal-tabs" role="tablist" data-auto-tabs>
+  <button type="button" class="portal-tab active" data-tab="catalog" role="tab" aria-selected="true">{{ nav_icon("graduation-cap") }}<span>Catalog</span></button>
+  <button type="button" class="portal-tab" data-tab="curriculum" role="tab" aria-selected="false">{{ nav_icon("programs") }}<span>Curriculum</span></button>
+  <button type="button" class="portal-tab" data-tab="offerings" role="tab" aria-selected="false">{{ nav_icon("employees") }}<span>Offerings</span></button>
+  <button type="button" class="portal-tab" data-tab="performance" role="tab" aria-selected="false">{{ nav_icon("payroll") }}<span>Teacher performance</span></button>
+</div>
+
+<div class="portal-tab-panel" data-tab-panel="catalog">
+  <section class="panel sd-panel">
+    <div class="sd-toolbar">
+      <label class="sd-search">{{ nav_icon("search") }}<input type="search" id="sj-q" placeholder="Search code or name" aria-label="Search subjects" /></label>
+      <select id="sj-status" aria-label="Status"><option value="">All subjects</option><option value="1">Offered</option><option value="0">Not offered</option></select>
+      <div class="sd-tools"><button type="button" class="role-btn" id="sj-add" hidden>{{ nav_icon("plus") }}<span>Add subject</span></button></div>
+    </div>
+    <p class="crs-note">Each subject is entered once for the whole school, then placed into classes on the Curriculum tab. <span id="sj-count"></span></p>
+    <form class="crs-add sj-form" id="sj-form" hidden novalidate>
+      <input id="sj-name" maxlength="60" placeholder="Subject name, e.g. Nazra Quran" aria-label="Name" required />
+      <input id="sj-code" maxlength="12" placeholder="Code (made for you)" aria-label="Code" />
+      <label class="sj-on"><input type="checkbox" id="sj-active" checked /> Offered</label>
+      <button type="submit" class="role-btn" id="sj-save">Add</button><button type="button" class="btn" id="sj-cancel">Cancel</button>
+    </form>
+    <div class="sd-table-wrap"><table class="dash-table sd-table no-stack"><thead><tr><th>Subject</th><th>Taught in</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody id="sj-rows"></tbody></table></div>
+    <p class="empty-state" id="sj-empty" hidden>No subject matches this search.</p>
+  </section>
+</div>
+
+<div class="portal-tab-panel" data-tab-panel="curriculum" hidden>
+  <section class="panel sd-panel">
+    <div class="sd-toolbar">
+      <select id="cu-class" class="crs-program" aria-label="Class"></select>
+      <div class="crs-chips" id="cu-summary"></div>
+    </div>
+    <form class="crs-add" id="cu-form" novalidate hidden>
+      <span class="crs-add-label">Add a subject to this class</span>
+      <select id="cu-cat" required aria-label="Subject"></select>
+      <select id="cu-group" aria-label="For"></select>
+      <input id="cu-total" type="number" min="1" value="100" aria-label="Total marks" title="Total marks" />
+      <input id="cu-pass" type="number" min="0" value="33" aria-label="Pass marks" title="Pass marks" />
+      <button type="submit" class="role-btn">{{ nav_icon("plus") }}<span>Add</span></button>
+    </form>
+    <p class="panel-hint">Total and pass marks are used on report cards. The practical part is included in the total: Physics 100 with 25 practical is 75 theory + 25 practical.</p>
+    <div class="sd-table-wrap"><table class="dash-table no-stack"><thead><tr><th>Subject</th><th>For</th><th class="num">Total</th><th class="num">Pass</th><th class="num">Practical</th><th></th></tr></thead><tbody id="cu-rows"></tbody></table></div>
+    <p class="empty-state" id="cu-empty" hidden>No subjects in this class yet.</p>
+  </section>
+</div>
+
+<div class="portal-tab-panel" data-tab-panel="offerings" hidden>
+  <section class="panel">
+    <div class="panel-header"><div class="panel-header-left"><div class="panel-icon-badge">{{ nav_icon("employees") }}</div><h2>Who teaches what</h2></div></div>
+    <p class="panel-hint">Choose each subject's teacher for a section. The timetable takes its teachers from here, and the subject teacher enters that subject's exam marks and diary.</p>
+    <div class="grid3"><div><label for="tg-section">Section</label><select id="tg-section"></select></div></div>
+    <p class="hint" id="tg-ct"></p>
+    <div class="table-wrap"><table class="dash-table"><thead><tr><th>Subject</th><th>Teacher</th></tr></thead><tbody id="tg-rows"></tbody></table></div>
+  </section>
+</div>
+
+<div class="portal-tab-panel" data-tab-panel="performance" hidden>
+  <section class="panel">
+    <div class="panel-header"><div class="panel-header-left"><div class="panel-icon-badge">{{ nav_icon("payroll") }}</div><h2>Teacher performance</h2></div>
+      <select id="pf-exam" aria-label="Exam"></select></div>
+    <p class="panel-hint">For each subject teacher this session: what they teach, their periods a week (Timetable), diary entries written in the last 30 days, and their students' average and pass rate in a published exam.</p>
+    <div class="table-scroll"><table class="dash-table"><thead><tr><th>Teacher</th><th class="num">Subjects</th><th class="num">Sections</th><th class="num">Periods a week</th><th class="num">Diary (30 days)</th><th class="num">Average</th><th class="num">Passed</th></tr></thead><tbody id="pf-rows"></tbody></table></div>
+    <p class="empty-state" id="pf-empty" hidden>No subject teachers yet: choose them on the Offerings tab.</p>
+  </section>
+</div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/js/teaching.js?v={{ version }}"></script><script src="/static/js/subjects.js?v={{ version }}"></script>{% endblock %}

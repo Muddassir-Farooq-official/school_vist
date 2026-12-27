@@ -32,6 +32,7 @@ from app.timetable.router import router as timetable_router
 from app.staff.router import att as staff_att_router, router as staff_router
 from app.payroll.router import router as payroll_router
 from app.web.shortcuts import router as shortcuts_router
+from app.subjects.router import router as subjects_router
 from app.messages.router import router as messages_router
 from app.fees.payments import router as payments_router
 from app.fees.router import router as fees_router
@@ -124,6 +125,7 @@ app.include_router(staff_att_router)
 app.include_router(staff_router)
 app.include_router(payroll_router)
 app.include_router(shortcuts_router)
+app.include_router(subjects_router)
 app.include_router(messages_router)
 app.include_router(payments_router)
 app.include_router(fees_router)

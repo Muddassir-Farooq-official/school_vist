@@ -84,8 +84,20 @@ class ClassGroup(IdMixin, Base):
     position: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
 
 
+class SubjectCatalog(IdMixin, Base):
+    """A subject entered once for the whole school, with a short code (as vist_lms's course catalog), then placed into
+    classes (Subject): English, ENG. Renaming it renames it in every class."""
+    __tablename__ = "subject_catalog"
+
+    code: Mapped[str] = mapped_column(String(12), nullable=False, unique=True)
+    name: Mapped[str] = mapped_column(String(60), nullable=False, unique=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    position: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+
 class Subject(IdMixin, Base):
-    """Taught in a class (to every group, or one group). practical_marks is part of total_marks (theory = the rest)."""
+    """A catalog subject placed in a class (to every group, or one group), with that class's marks. practical_marks is
+    part of total_marks (theory = the rest); name is the catalog's name."""
     __tablename__ = "subjects"
     __table_args__ = (UniqueConstraint("class_id", "group_id", "name", name="uq_subjects_class_group_name", postgresql_nulls_not_distinct=True),
                       CheckConstraint("pass_marks >= 0 AND pass_marks <= total_marks", name="pass_marks"),
@@ -93,6 +105,7 @@ class Subject(IdMixin, Base):
 
     class_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("classes.id", ondelete="CASCADE"), nullable=False, index=True)
     group_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("class_groups.id", ondelete="CASCADE"), nullable=True)
+    catalog_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("subject_catalog.id", ondelete="RESTRICT"), nullable=False, index=True)
     name: Mapped[str] = mapped_column(String(60), nullable=False)
     total_marks: Mapped[int] = mapped_column(Integer, nullable=False, default=100)
     pass_marks: Mapped[int] = mapped_column(Integer, nullable=False, default=33)
