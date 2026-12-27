@@ -10,6 +10,7 @@ import uuid
 from datetime import date, datetime, time
 
 from sqlalchemy import Boolean, CheckConstraint, Date, DateTime, ForeignKey, Integer, String, Text, Time, UniqueConstraint, func
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base, IdMixin
@@ -50,3 +51,47 @@ class DiaryEntry(IdMixin, Base):
     text: Mapped[str] = mapped_column(Text, nullable=False)
     written_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     written_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+
+# ------------------------------------------------------------------ the timetable wizard and its automatic maker (11.5)
+class TimetableSettings(Base):
+    """The school's rules for making the timetable (one row)."""
+    __tablename__ = "timetable_settings"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, default=1)
+    days: Mapped[str] = mapped_column(String(20), nullable=False, default="0,1,2,3,4,5")     # school days: 0 = Monday ... 5 = Saturday
+    teacher_max_per_day: Mapped[int] = mapped_column(Integer, nullable=False, default=6)     # the most lessons one teacher has in a day; 0 = no limit
+    same_subject_per_day: Mapped[int] = mapped_column(Integer, nullable=False, default=1)    # the most periods of one subject in a section's day (a double counts 2)
+
+
+class SubjectLoad(Base):
+    """How many periods a week a subject has, and whether two may be together (a double period, e.g. a practical)."""
+    __tablename__ = "timetable_subject_loads"
+
+    subject_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("subjects.id", ondelete="CASCADE"), primary_key=True)
+    per_week: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    doubles: Mapped[int] = mapped_column(Integer, nullable=False, default=0)                 # how many of them come as a double period
+
+    __table_args__ = (CheckConstraint("per_week >= 0 AND per_week <= 20 AND doubles >= 0 AND doubles * 2 <= per_week", name="subject_load"),)
+
+
+class TeacherBusy(Base):
+    """A period a teacher cannot teach (another job, a part-timer's day off): the maker leaves it free."""
+    __tablename__ = "timetable_teacher_busy"
+
+    teacher_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    weekday: Mapped[int] = mapped_column(Integer, primary_key=True)
+    period_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("periods.id", ondelete="CASCADE"), primary_key=True)
+
+
+class TimetableDraft(IdMixin, Base):
+    """A timetable the maker worked out, kept until a school admin publishes it (it then replaces those sections' weeks) or throws it away."""
+    __tablename__ = "timetable_drafts"
+
+    session_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("sessions.id", ondelete="CASCADE"), nullable=False)
+    sections: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)              # the section ids it is for
+    slots: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)                 # [{section_id, weekday, period_id, subject_id, teacher_id}]
+    unplaced: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)              # [{section_id, subject_id, teacher_id, missing, why}]
+    made_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    made_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

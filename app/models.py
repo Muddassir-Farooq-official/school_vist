@@ -10,6 +10,6 @@ from app.fees.models import Challan, ChallanCounter, ChallanLine, FeeAmount, Fee
 from app.attendance.models import Attendance, Correction, Holiday, MonthLock, RollCall  # noqa: F401
 from app.messages.models import Notice, NoticeRead, PushDevice, PushKey  # noqa: F401
 from app.exams.models import Exam, ExamMark, ExamSettings, Paper, Remark, Teaching  # noqa: F401
-from app.timetable.models import DiaryEntry, Period, Slot  # noqa: F401
+from app.timetable.models import DiaryEntry, Period, Slot, SubjectLoad, TeacherBusy, TimetableDraft, TimetableSettings  # noqa: F401
 from app.staff.models import StaffDay, StaffProfile, StaffRegister  # noqa: F401
 from app.payroll.models import Advance, Allowance, PayRun, PaySlip, SalaryTerms  # noqa: F401

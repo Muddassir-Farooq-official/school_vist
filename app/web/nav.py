@@ -29,7 +29,7 @@ ITEMS: list[dict] = [
     {"slug": "subjects", "label": "Subjects", "href": "/subjects", "roles": (Role.ADMIN, Role.PRINCIPAL), "group": "Teaching & exams", "icon": "graduation-cap",
      "keywords": "courses curriculum catalog codes subject teachers offerings marks teacher performance"},
     {"slug": "timetable", "label": "Timetable", "href": "/timetable", "roles": Role.ALL, "group": "Teaching & exams", "icon": "clock",
-     "keywords": "periods week lessons schedule"},
+     "keywords": "periods week lessons schedule generate automatic make publish free teachers clashes side by side"},
     {"slug": "roll-call", "label": "Attendance", "href": "/attendance", "roles": (Role.ADMIN, Role.PRINCIPAL, Role.TEACHER), "group": "Teaching & exams",
      "icon": "attendance", "mobile_for": (Role.TEACHER,), "short": "Attendance",
      "keywords": "roll call absent present late leave daily register monthly print corrections lock holidays vacation class teacher punctuality needs attention"},

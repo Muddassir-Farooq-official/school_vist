@@ -1,5 +1,38 @@
 [
   {
+    "version": "11.5.0",
+    "date": "2026-12-27",
+    "title": "The Timetable wizard, with an automatic timetable maker",
+    "summary": "The Timetable page is now vist_lms's wizard: set the periods and school days, a teacher for every subject, periods a week and teachers' free times, then make the whole timetable automatically, check the draft and publish it. Views show every section side by side, who is free in a period, and any clashes.",
+    "changes": [
+      {
+        "kind": "new",
+        "for": "School admins",
+        "text": "Make & publish: the timetable maker places every lesson of the sections you tick in a few seconds. A teacher is never in two places, never in a period marked busy, and has no more lessons a day than you allow; a subject is spread over the week, and a double period is two periods together, never across the break."
+      },
+      {
+        "kind": "new",
+        "for": "School admins",
+        "text": "The draft shows each section's week before anything changes, and anything it could not place with the reason (e.g. a teacher with more lessons than free periods). Publish it, make it again, or throw it away. Sections not ticked keep their week."
+      },
+      {
+        "kind": "new",
+        "for": "School admins, the principal",
+        "text": "Steps: Periods & days (school days, most lessons a teacher has in a day, most periods of a subject in a day), Teachers (who teaches each subject, and each teacher's load), Periods a week (and doubles) for each class, Free times (when a teacher cannot teach)."
+      },
+      {
+        "kind": "new",
+        "for": "School admins, the principal",
+        "text": "Side by side: every section on one day. What is free: the teachers with no lesson in a period, to find a substitute. Check clashes: the published timetable against the rules."
+      },
+      {
+        "kind": "changed",
+        "for": "Teachers, parents, students",
+        "text": "Nothing changes for you: My week and your child's week look as before."
+      }
+    ]
+  },
+  {
     "version": "11.4.0",
     "date": "2026-12-27",
     "title": "The Fees page, as in vist_lms",

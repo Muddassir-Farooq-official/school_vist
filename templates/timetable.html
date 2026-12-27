@@ -1,9 +1,108 @@
 {% extends "base.html" %}
 {% from "_icons.html" import nav_icon %}
+{% set office = "ADMIN" in user.role_codes or "PRINCIPAL" in user.role_codes %}
 {% block title %}Timetable{% endblock %}
 {% block heading %}Timetable{% endblock %}
-{% block subtitle %}<div class="content-subtitle">The week, Monday to Saturday: which subject and teacher in each period.</div>{% endblock %}
+{% block subtitle %}<div class="content-subtitle">{% if office %}Make the week in five steps: the timetable maker places every lesson and keeps teachers in one place at a time. Then look at it day by day, see who is free, and check for clashes.{% else %}The week: which subject and teacher in each period.{% endif %}</div>{% endblock %}
 {% block content %}
+{% if office %}
+<nav class="portal-tabs tw-steps" role="tablist" data-auto-tabs aria-label="Timetable steps">
+  <button type="button" class="portal-tab active" data-tab="periods" role="tab" aria-selected="true"><span class="tw-num">1</span><span>Periods &amp; days</span><span class="tw-badge" data-badge="periods"></span></button>
+  <button type="button" class="portal-tab" data-tab="workload" role="tab" aria-selected="false"><span class="tw-num">2</span><span>Teachers</span><span class="tw-badge" data-badge="workload"></span></button>
+  <button type="button" class="portal-tab" data-tab="loads" role="tab" aria-selected="false"><span class="tw-num">3</span><span>Periods a week</span><span class="tw-badge" data-badge="loads"></span></button>
+  <button type="button" class="portal-tab" data-tab="busy" role="tab" aria-selected="false"><span class="tw-num">4</span><span>Free times</span><span class="tw-badge" data-badge="busy"></span></button>
+  <button type="button" class="portal-tab" data-tab="draft" role="tab" aria-selected="false"><span class="tw-num">5</span><span>Make &amp; publish</span><span class="tw-badge" data-badge="draft"></span></button>
+  <span class="tw-sep" aria-hidden="true"></span>
+  <button type="button" class="portal-tab tw-view" data-tab="weekly" role="tab" aria-selected="false"><span>Weekly view</span></button>
+  <button type="button" class="portal-tab tw-view" data-tab="side" role="tab" aria-selected="false"><span>Side by side</span></button>
+  <button type="button" class="portal-tab tw-view" data-tab="free" role="tab" aria-selected="false"><span>What is free</span></button>
+  <button type="button" class="portal-tab tw-view" data-tab="clashes" role="tab" aria-selected="false"><span>Check clashes <b class="ac-count" id="tc-count" hidden></b></span></button>
+</nav>
+<div class="notice" id="tw-readonly" hidden>Only a school admin makes and changes the timetable. You can see every step here.</div>
+
+{# ---------------------------------------------------------------- 1 #}
+<div class="portal-tab-panel" data-tab-panel="periods">
+<section class="panel">
+  <div class="panel-header"><div class="panel-header-left"><div class="panel-icon-badge">{{ nav_icon("attendance") }}</div><h2>1. School days and rules</h2></div></div>
+  <p class="panel-hint">The timetable maker places lessons on these days only, and keeps to these limits.</p>
+  <div class="tw-days" id="tw-days"></div>
+  <div class="grid3">
+    <div><label for="tw-max">Most lessons a teacher has in a day</label><input id="tw-max" type="number" min="0" max="12" inputmode="numeric" /><p class="hint">0 = no limit.</p></div>
+    <div><label for="tw-same">Most periods of one subject in a day</label><input id="tw-same" type="number" min="1" max="4" inputmode="numeric" /><p class="hint">Usually 1. A double period counts as 2.</p></div>
+  </div>
+  <div class="fx-actions"><button type="button" class="role-btn" id="tw-save-rules">Save the rules</button></div>
+</section>
+<section class="panel" id="tt-periods" hidden>
+  <div class="panel-header"><div class="panel-header-left"><div class="panel-icon-badge">{{ nav_icon("clock") }}</div><h2>Periods</h2></div>
+    <button type="button" class="secondary-btn" id="tp-add">{{ nav_icon("plus") }} Add a period</button></div>
+  <p class="panel-hint">The same times every day. A break has no lessons.</p>
+  <div class="table-wrap"><table class="dash-table no-stack"><thead><tr><th>Name</th><th>Starts</th><th>Ends</th><th>Break</th><th></th></tr></thead><tbody id="tp-rows"></tbody></table></div>
+  <div class="fx-actions"><button type="button" class="role-btn" id="tp-save">Save the periods</button></div>
+</section>
+<p class="tw-foot"><span></span><span class="tw-foot-note" id="tw-week"></span><button type="button" class="role-btn" data-go="workload">Next: Teachers {{ nav_icon("arrow-right") }}</button></p>
+</div>
+
+{# ---------------------------------------------------------------- 2 #}
+<div class="portal-tab-panel" data-tab-panel="workload" hidden>
+<section class="panel">
+  <div class="panel-header"><div class="panel-header-left"><div class="panel-icon-badge">{{ nav_icon("employees") }}</div><h2>2. A teacher for every subject</h2></div></div>
+  <p class="panel-hint">Choose the teacher of each subject in each section. A subject with no teacher is still placed, but nobody's week shows it.</p>
+  <div class="grid3"><div><label for="tw-sec">Section</label><select id="tw-sec"></select></div></div>
+  <div class="table-wrap"><table class="dash-table no-stack"><thead><tr><th>Subject</th><th>Teacher</th><th class="num">Periods a week</th></tr></thead><tbody id="tw-sec-rows"></tbody></table></div>
+</section>
+<section class="panel">
+  <div class="panel-header"><div class="panel-header-left"><h2>Each teacher's week</h2></div><span class="panel-hint" id="tw-load-note"></span></div>
+  <div class="table-wrap"><table class="dash-table"><thead><tr><th>Teacher</th><th class="num">Sections</th><th class="num">Lessons a week</th><th class="num">Busy periods</th><th>Load</th></tr></thead><tbody id="tw-load-rows"></tbody></table></div>
+</section>
+<p class="tw-foot"><button type="button" class="secondary-btn" data-go="periods">{{ nav_icon("chevron-left") }} Back</button><span class="tw-foot-note" data-note-for="workload"></span><button type="button" class="role-btn" data-go="loads">Next: Periods a week {{ nav_icon("arrow-right") }}</button></p>
+</div>
+
+{# ---------------------------------------------------------------- 3 #}
+<div class="portal-tab-panel" data-tab-panel="loads" hidden>
+<section class="panel">
+  <div class="panel-header"><div class="panel-header-left"><div class="panel-icon-badge">{{ nav_icon("grid") }}</div><h2>3. Periods a week</h2></div><span class="panel-hint" id="tw-loads-week"></span></div>
+  <p class="panel-hint">For each class, how many periods a week each subject has (the same in every section of the class). <b>Doubles</b>: how many of them come as two periods together, e.g. a practical. A subject left at 0 is not placed.</p>
+  <div class="tw-classes" id="tw-classes"></div>
+  <div class="fx-actions"><button type="button" class="role-btn" id="tw-save-loads">Save periods a week</button><span class="hint" id="tw-loads-dirty" hidden>Not saved yet.</span></div>
+</section>
+<p class="tw-foot"><button type="button" class="secondary-btn" data-go="workload">{{ nav_icon("chevron-left") }} Back</button><span class="tw-foot-note" data-note-for="loads"></span><button type="button" class="role-btn" data-go="busy">Next: Free times {{ nav_icon("arrow-right") }}</button></p>
+</div>
+
+{# ---------------------------------------------------------------- 4 #}
+<div class="portal-tab-panel" data-tab-panel="busy" hidden>
+<section class="panel">
+  <div class="panel-header"><div class="panel-header-left"><div class="panel-icon-badge">{{ nav_icon("clock") }}</div><h2>4. When a teacher cannot teach</h2></div></div>
+  <p class="panel-hint">Optional. Tap the periods a teacher is not free (another duty, a part-timer's day off); the maker leaves them free. Everything else is free.</p>
+  <div class="grid3"><div><label for="tw-teacher">Teacher</label><select id="tw-teacher"></select></div></div>
+  <div class="table-wrap"><table class="dash-table no-stack tw-busy" id="tw-busy"></table></div>
+  <div class="fx-actions"><button type="button" class="role-btn" id="tw-save-busy">Save free times</button><button type="button" class="btn" id="tw-clear-busy">All free</button></div>
+</section>
+<p class="tw-foot"><button type="button" class="secondary-btn" data-go="loads">{{ nav_icon("chevron-left") }} Back</button><span class="tw-foot-note" data-note-for="busy"></span><button type="button" class="role-btn" data-go="draft">Next: Make &amp; publish {{ nav_icon("arrow-right") }}</button></p>
+</div>
+
+{# ---------------------------------------------------------------- 5 #}
+<div class="portal-tab-panel" data-tab-panel="draft" hidden>
+<section class="panel">
+  <div class="panel-header"><div class="panel-header-left"><div class="panel-icon-badge">{{ nav_icon("check-circle") }}</div><h2>5. Make a draft</h2></div></div>
+  <ol class="tw-check" id="tw-check"></ol>
+  <p class="panel-hint">The draft is made for the sections ticked. The published timetable does not change until you publish; sections not ticked keep their week, and their teachers' lessons are kept free.</p>
+  <div class="row wrap"><button type="button" class="link-btn" id="tw-all">Tick all</button><button type="button" class="link-btn" id="tw-none">Tick none</button></div>
+  <div class="tw-pick" id="tw-pick"></div>
+  <div class="fx-actions"><button type="button" class="role-btn" id="tw-make">Make the draft</button><span class="hint" id="tw-making" hidden>Working it out… this takes a few seconds.</span></div>
+</section>
+<section class="panel" id="tw-draft" hidden>
+  <div class="panel-header"><div class="panel-header-left"><div class="panel-icon-badge">{{ nav_icon("grid") }}</div><h2>Check the draft</h2></div><span class="panel-hint" id="tw-draft-meta"></span></div>
+  <div class="notice ok" id="tw-draft-ok" hidden></div>
+  <div class="notice" id="tw-draft-left" hidden></div>
+  <div class="grid3"><div><label for="tw-draft-sec">Section</label><select id="tw-draft-sec"></select></div></div>
+  <div class="table-wrap"><table class="dash-table no-stack tt-grid" id="tw-draft-grid"></table></div>
+  <div class="fx-actions"><button type="button" class="role-btn" id="tw-publish">Publish the timetable</button><button type="button" class="btn" id="tw-again">Make it again</button><button type="button" class="btn danger" id="tw-throw">Throw it away</button></div>
+</section>
+</div>
+
+{# ---------------------------------------------------------------- the views #}
+<div class="portal-tab-panel" data-tab-panel="weekly" hidden>
+{% endif %}
 <div id="tt" data-roles="{{ user.role_codes|join(',') }}">
 <section class="card" id="tt-pick">
   <div class="grid3">
@@ -12,12 +111,32 @@
   <p class="hint" id="tt-hint"></p>
 </section>
 <section class="panel"><div class="table-wrap"><table class="dash-table no-stack tt-grid" id="tt-grid"></table></div><p class="empty-state" id="tt-empty" hidden></p></section>
-<section class="card" id="tt-periods" hidden>
-  <div class="item-head"><h2>Periods</h2><button type="button" class="btn small" id="tp-add">Add a period</button></div>
-  <p class="hint">The same times every day. A break has no lessons.</p>
-  <div class="table-wrap"><table class="dash-table no-stack"><thead><tr><th>Name</th><th>Starts</th><th>Ends</th><th>Break</th><th></th></tr></thead><tbody id="tp-rows"></tbody></table></div>
-  <div class="fx-actions"><button type="button" class="role-btn" id="tp-save">Save the periods</button></div>
+{% if not office %}<section class="card" id="tt-periods" hidden><table hidden><tbody id="tp-rows"></tbody></table><button type="button" id="tp-add" hidden></button><button type="button" id="tp-save" hidden></button></section>{% endif %}
+</div>
+{% if office %}
+</div>
+<div class="portal-tab-panel" data-tab-panel="side" hidden>
+<section class="panel">
+  <div class="panel-header"><div class="panel-header-left"><div class="panel-icon-badge">{{ nav_icon("dashboard") }}</div><h2>Every section, side by side</h2></div></div>
+  <div class="grid3"><div><label for="tw-side-day">Day</label><select id="tw-side-day"></select></div></div>
+  <div class="table-wrap"><table class="dash-table no-stack tw-side" id="tw-side"></table></div>
 </section>
 </div>
+<div class="portal-tab-panel" data-tab-panel="free" hidden>
+<section class="panel">
+  <div class="panel-header"><div class="panel-header-left"><div class="panel-icon-badge">{{ nav_icon("clock") }}</div><h2>What is free</h2></div></div>
+  <p class="panel-hint">Who could take a class: the teachers with no lesson in that period (and not marked busy), fewest lessons that day first.</p>
+  <div class="grid3"><div><label for="tw-free-day">Day</label><select id="tw-free-day"></select></div><div><label for="tw-free-period">Period</label><select id="tw-free-period"></select></div></div>
+  <div class="ss-groups"><section class="ss-group"><h3>Free teachers</h3><div id="tw-free-teachers"></div></section><section class="ss-group"><h3>Sections with no lesson</h3><div id="tw-free-secs"></div></section></div>
+</section>
+</div>
+<div class="portal-tab-panel" data-tab-panel="clashes" hidden>
+<section class="panel">
+  <div class="panel-header"><div class="panel-header-left"><div class="panel-icon-badge">{{ nav_icon("alert") }}</div><h2>Check clashes</h2></div><button type="button" class="secondary-btn" id="tw-clash-again">Check again</button></div>
+  <p class="panel-hint">The published timetable against the rules: a teacher in two places, a lesson in a busy period or on a closed day, too many lessons in a day, a subject with more or fewer periods than set, or not its subject teacher.</p>
+  <ul class="hm-list" id="tw-clashes"></ul>
+</section>
+</div>
+{% endif %}
 {% endblock %}
-{% block scripts %}<script src="/static/js/timetable.js?v={{ version }}"></script>{% endblock %}
+{% block scripts %}<script src="/static/js/timetable.js?v={{ version }}"></script>{% if office %}<script src="/static/js/timetable_wizard.js?v={{ version }}"></script>{% endif %}{% endblock %}

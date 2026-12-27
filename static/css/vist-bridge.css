@@ -156,3 +156,30 @@ body:has(.sf-embed) .demo-pill { display: none; }
 #fd-rows td:nth-child(5) { min-width: 220px; font-size: .84rem; color: var(--text-secondary); }
 #fd-rows .status-pill { margin: 2px 4px 2px 0; }
 #fee-stat-grid a.stat-card { color: #fff; text-decoration: none; }
+
+/* ---------------------------------------------------------------- the Timetable wizard (11.5) */
+.tw-days { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 4px 0 14px; }
+.tw-days .check { margin: 0; }
+.tw-classes { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; margin-bottom: 12px; }
+.tw-class h3 { display: flex; align-items: baseline; gap: 8px; }
+.tw-class .tw-total { margin-left: auto; font-size: .8rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--surface-alt); color: var(--text-secondary); }
+.tw-class .tw-total.full { background: var(--success-bg); color: var(--success); }
+.tw-class .tw-total.bad { background: var(--danger-bg); color: var(--danger); }
+.tw-class table input { width: 64px; text-align: right; margin: 0; padding: 4px 8px; }
+.tw-class .dash-table td, .tw-class .dash-table th { padding: 6px 8px; }
+.tw-busy td { padding: 4px; }
+.tw-cell { width: 100%; min-width: 64px; padding: 8px 4px; border-radius: 8px; border: 1px solid var(--success-border, #bbf7d0); background: var(--success-bg); color: var(--success); font: inherit; font-size: .8rem; font-weight: 600; cursor: pointer; }
+.tw-cell.busy { border-color: var(--danger-border, #fecaca); background: var(--danger-bg); color: var(--danger); }
+.tw-cell:disabled { cursor: default; }
+.tw-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px 16px; margin: 8px 0 4px; }
+.tw-pick .check { margin: 0; }
+.tw-side th small, .tt-grid th small, .tw-busy th small { display: block; font-weight: 400; color: var(--text-muted); font-size: .72rem; }
+.tw-side td, .tw-side th { white-space: nowrap; font-size: .82rem; }
+.tw-side td small { display: block; color: var(--text-muted); font-size: .72rem; }
+.tw-side td.tt-break, .tw-side th.tt-break { background: var(--surface-alt); }
+#tw-draft-left ul { margin: 8px 0 0; padding-left: 18px; }
+#tw-clashes li { gap: 10px; justify-content: flex-start; }
+@media (max-width: 640px) { .tw-steps .portal-tab { padding: 8px 10px; } }
+#tw-load-rows td { white-space: nowrap; }
+#tw-clashes li { align-items: center; }
+#tw-clashes .status-pill { white-space: nowrap; flex: none; min-width: 92px; justify-content: center; }
