@@ -341,7 +341,7 @@
     $("sf-att-away").innerHTML = a.away.length ? '<ul class="hm-list">' + a.away.map(function (x) {
       return "<li><span>" + esc(S.dates.dmy(x.on)) + (x.note ? "<small>" + esc(x.note) + "</small>" : "") + '</span><span class="status-pill ' + (x.mark === "A" ? "dropped" : "cancelled") + '">' + esc(x.label) + "</span></li>";
     }).join("") + "</ul>" : '<p class="hint">Never absent so far.</p>';
-    if (student.section_id) $("sf-att-register").href = "/attendance/register?section=" + student.section_id;
+    if (student.section_id) $("sf-att-register").href = "/attendance?reg=" + student.section_id + "#registers";
   }
   const CHIP = { OPEN: "pending", PART: "suspended", PAID: "paid", CARRIED: "cancelled", CANCELLED: "dropped" };
   function printChallans(ids) {

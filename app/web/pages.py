@@ -213,18 +213,21 @@ async def messages_page(request: Request, user: User | None = Depends(optional_u
 
 
 @router.get("/attendance")
-async def roll_call_page(request: Request, user: User | None = Depends(optional_user)):
-    return await _roles_page(request, user, ATT, "roll_call.html", "roll-call")
+async def attendance_page(request: Request, user: User | None = Depends(optional_user)):
+    """The Attendance hub (as in vist_lms): Needs attention, Mark attendance, Correction requests, Teachers, Registers,
+    Lock the month, Holidays & class teachers."""
+    return await _roles_page(request, user, ATT, "attendance.html", "roll-call")
 
 
 @router.get("/attendance/register")
-async def register_page(request: Request, user: User | None = Depends(optional_user)):
-    return await _roles_page(request, user, ATT, "attendance_register.html", "register")
+async def register_page(request: Request):
+    q = f"?{request.url.query}" if request.url.query else ""
+    return RedirectResponse(f"/attendance{q}#registers", status_code=302)
 
 
 @router.get("/attendance/setup")
-async def attendance_setup_page(request: Request, user: User | None = Depends(optional_user)):
-    return await _roles_page(request, user, (Role.ADMIN, Role.PRINCIPAL), "attendance_setup.html", "attendance-setup")
+async def attendance_setup_page():
+    return RedirectResponse("/attendance#holidays", status_code=302)
 
 
 EX_OFFICE = (Role.ADMIN, Role.PRINCIPAL)

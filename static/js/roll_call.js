@@ -7,7 +7,7 @@
   const API = "/api/v1/attendance";
   const MARKS = [["P", "Present"], ["A", "Absent"], ["L", "Late"], ["V", "Leave"]];
   const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-  let day = null, sheet = null, marks = {}, dirty = false;
+  let day = null, sheet = null, marks = {}, dirty = false, asking = false;
 
   function iso(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
   function shift(n) { const d = new Date($("rc-on").value + "T12:00:00"); d.setDate(d.getDate() + n); $("rc-on").value = iso(d); go(); }
@@ -30,7 +30,7 @@
           : '<span class="status-pill pending">' + (day.closed ? "Closed" : "Not taken") + "</span>") + "</button>";
     }).join("");
     $("rc-none").hidden = day.sections.length > 0;
-    $("rc-none-text").textContent = "You are not the class teacher of any section this session. A school admin chooses class teachers in Attendance setup.";
+    $("rc-none-text").textContent = "You are not the class teacher of any section this session. A school admin chooses class teachers in Attendance → Holidays.";
   }
 
   async function openSheet(id) {
@@ -40,12 +40,17 @@
     sheet.students.forEach(function (k) { marks[k.id] = k.mark; });
     $("rc-list").hidden = true; $("rc-sheet").hidden = false;
     $("rc-title").textContent = sheet.section.label;
-    $("rc-sub").textContent = (sheet.taken ? "Taken" + (sheet.taken_by ? " by " + sheet.taken_by : "") + ". You can change it." : "Not taken yet.") +
-      (sheet.can_edit ? "" : " This day can no longer be changed by a teacher: ask the office.");
+    asking = !sheet.can_edit && sheet.can_ask;
+    $("rc-sub").textContent = (sheet.taken ? "Taken" + (sheet.taken_by ? " by " + sheet.taken_by : "") + "." + (sheet.can_edit ? " You can change it." : "") : "Not taken yet.") +
+      (sheet.can_edit ? "" : sheet.locked ? " This month's attendance is locked." : " This day can no longer be changed by a teacher.") +
+      (asking ? " Mark the students as they should be and ask for a correction: the office approves it." : "") +
+      (sheet.correction_waiting ? " A correction for this day is waiting for the office." : "");
+    $("rc-ask").hidden = !asking; $("rc-reason").value = "";
+    $("rc-save").textContent = asking ? "Ask for this correction" : "Save the roll call";
     drawKids(); window.scrollTo(0, 0);
   }
   function drawKids() {
-    const ro = !sheet.can_edit;
+    const ro = !sheet.can_edit && !asking;
     $("rc-kids").innerHTML = sheet.students.map(function (k) {
       return '<li class="rc-kid m-' + marks[k.id] + '"><span class="sd-avatar">' + (k.has_photo ? '<img alt="" loading="lazy" src="/api/v1/students/' + k.id + '/photo">' : esc(initials(k.name))) + "</span>" +
         '<span class="rc-who"><strong>' + esc(k.name) + "</strong><small>" + (k.roll_no ? "Roll no. " + k.roll_no + " · " : "") + esc(k.admission_no) + "</small></span>" +
@@ -74,6 +79,14 @@
   $("rc-all").addEventListener("click", function () { Object.keys(marks).forEach(function (k) { marks[k] = "P"; }); dirty = true; drawKids(); });
   $("rc-save").addEventListener("click", async function () {
     const send = {}; Object.keys(marks).forEach(function (k) { if (marks[k] !== "P") send[k] = marks[k]; });
+    if (asking) {
+      const reason = $("rc-reason").value.trim();
+      if (reason.length < 3) { S.form.error($("rc-reason"), "Say what was wrong."); return; }
+      const all = {}; Object.keys(marks).forEach(function (k) { all[k] = marks[k]; });
+      const c = await S.api(API + "/corrections", { method: "POST", json: { section_id: sheet.section.id, on: $("rc-on").value, marks: all, reason: reason } });
+      if (!c.ok) { S.toast(S.message(c.body, "Not sent.")); return; }
+      dirty = false; S.toast("Correction sent for " + c.body.changes + " student(s). The office will approve it."); back(); return;
+    }
     $("rc-save").disabled = true; $("rc-save").setAttribute("aria-busy", "true");
     const r = await S.api(API + "/sections/" + sheet.section.id, { method: "PUT", json: { on: $("rc-on").value, marks: send } });
     $("rc-save").disabled = false; $("rc-save").removeAttribute("aria-busy");
@@ -87,13 +100,15 @@
   }
   $("rc-back").addEventListener("click", back);
   $("rc-sections").addEventListener("click", function (e) { const b = e.target.closest("[data-sec]"); if (b && !b.disabled) openSheet(b.getAttribute("data-sec")); });
-  function go() { if (sheet) { $("rc-sheet").hidden = true; $("rc-list").hidden = false; sheet = null; } loadDay(); history.replaceState(null, "", "?on=" + $("rc-on").value); }
+  function go() { if (sheet) { $("rc-sheet").hidden = true; $("rc-list").hidden = false; sheet = null; } loadDay(); history.replaceState(null, "", "?on=" + $("rc-on").value + location.hash); }
   $("rc-prev").addEventListener("click", function () { shift(-1); });
   $("rc-next").addEventListener("click", function () { shift(1); });
   $("rc-today").addEventListener("click", function () { $("rc-on").value = iso(new Date()); go(); });
   $("rc-on").addEventListener("change", function () { if (S.dates.ok($("rc-on")) && $("rc-on").value) go(); });
   window.addEventListener("beforeunload", function (e) { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
 
+  // the Attendance hub's Needs attention opens a section's day here
+  S.rollCall = { open: function (section, on) { $("rc-on").value = on; if (sheet) back(); loadDay().then(function () { openSheet(section); }); } };
   const q = new URLSearchParams(location.search);
   $("rc-on").value = q.get("on") || iso(new Date());
   loadDay().then(function () { if (q.get("section")) openSheet(q.get("section")); });

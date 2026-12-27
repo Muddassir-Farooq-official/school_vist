@@ -10,7 +10,7 @@
     const b = r.body, ro = !b.can_change;
     const opts = '<option value="">Nobody yet</option>' + b.teachers.map(function (t) { return '<option value="' + t.id + '">' + esc(t.name) + "</option>"; }).join("");
     const ct = b.teachers.find(function (t) { return t.id === b.class_teacher_id; });
-    $("tg-ct").textContent = ct ? "Class teacher: " + ct.name + " (can also enter every subject's marks)." : "No class teacher yet (Attendance setup).";
+    $("tg-ct").textContent = ct ? "Class teacher: " + ct.name + " (can also enter every subject's marks)." : "No class teacher yet (Attendance → Holidays).";
     $("tg-rows").innerHTML = b.subjects.map(function (s) {
       return "<tr><td><b>" + esc(s.name) + '</b></td><td><select data-sub="' + s.id + '"' + (ro ? " disabled" : "") + ' aria-label="Teacher of ' + esc(s.name) + '">' + opts + "</select></td></tr>";
     }).join("") || '<tr><td colspan="2" class="empty-state">This class has no subjects yet (School setup → Subjects).</td></tr>';

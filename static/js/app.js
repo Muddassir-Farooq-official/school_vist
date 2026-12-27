@@ -266,6 +266,26 @@
     }
     render();
   }
+  // Tabbed hub pages, as vist_lms's data-auto-tabs: a .portal-tab[data-tab] shows the .portal-tab-panel[data-tab-panel] of
+  // the same name; the address keeps the tab (#name) so a link or a reload opens it; "school:tab" tells the page's script.
+  document.querySelectorAll("[data-auto-tabs]").forEach(function (bar) {
+    const tabs = Array.prototype.slice.call(bar.querySelectorAll(".portal-tab[data-tab]"));
+    const show = function (name, quiet) {
+      const tab = tabs.find(function (t) { return t.getAttribute("data-tab") === name; });
+      if (!tab) return false;
+      tabs.forEach(function (t) { const on = t === tab; t.classList.toggle("active", on); t.setAttribute("aria-selected", on ? "true" : "false"); });
+      document.querySelectorAll("[data-tab-panel]").forEach(function (p) { p.hidden = p.getAttribute("data-tab-panel") !== name; });
+      if (!quiet && history.replaceState) history.replaceState(null, "", location.pathname + location.search + "#" + name);
+      document.dispatchEvent(new CustomEvent("school:tab", { detail: name }));
+      return true;
+    };
+    bar.addEventListener("click", function (e) { const t = e.target.closest(".portal-tab[data-tab]"); if (t) show(t.getAttribute("data-tab")); });
+    bar._show = show;
+    window.School.tab = show;
+    window.addEventListener("hashchange", function () { const h = (location.hash || "").slice(1); if (h) show(h, true); });
+    const want = (location.hash || "").slice(1);
+    if (!(want && show(want, true))) { const first = bar.querySelector(".portal-tab.active") || tabs[0]; if (first) show(first.getAttribute("data-tab"), true); }
+  });
   const nav = document.querySelector(".drawer-nav");
   if (nav) {
     const KEY = "school_nav_groups";

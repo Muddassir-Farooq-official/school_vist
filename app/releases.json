@@ -1,5 +1,38 @@
 [
   {
+    "version": "11.1.0",
+    "date": "2026-12-27",
+    "title": "The Attendance page, as in vist_lms",
+    "summary": "Everything about attendance on one page with tabs: what needs attention, marking a roll call, teachers' correction requests, the class teachers' punctuality, the registers, locking a month, and holidays.",
+    "changes": [
+      {
+        "kind": "new",
+        "for": "School admins, the principal",
+        "text": "Needs attention: every school day that has ended with a section's roll call never taken, oldest first, with Mark now."
+      },
+      {
+        "kind": "new",
+        "for": "Teachers",
+        "text": "Correction requests: on a day you can no longer change (more than two school days back, or a locked month), mark the students as they should be and ask; the office approves it (the marks change) or turns it down with a reason."
+      },
+      {
+        "kind": "new",
+        "for": "School admins, the principal",
+        "text": "Teachers: each section's class teacher and whether the roll call was taken on a day, and every class teacher's punctuality between two days (on time, late, never)."
+      },
+      {
+        "kind": "new",
+        "for": "School admins",
+        "text": "Lock the month: once a month is checked, lock it so nobody changes its roll calls; teachers ask for corrections instead."
+      },
+      {
+        "kind": "changed",
+        "for": "Everyone",
+        "text": "Roll call, Registers and Attendance setup are now tabs of one Attendance page; the old addresses open the right tab."
+      }
+    ]
+  },
+  {
     "version": "11.0.0",
     "date": "2026-12-27",
     "title": "The vist_lms look",

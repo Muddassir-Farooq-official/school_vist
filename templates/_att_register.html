@@ -1,9 +1,4 @@
-{% extends "base.html" %}
 {% from "_icons.html" import nav_icon %}
-{% block title %}Attendance register{% endblock %}
-{% block heading %}Attendance register{% endblock %}
-{% block subtitle %}<div class="content-subtitle">A section's month: every student, every school day. P present, A absent, L late, Lv leave.</div>{% endblock %}
-{% block content %}
 <section class="card no-print">
   <div class="grid3">
     <div><label for="ar-section">Section</label><select id="ar-section"></select></div>
@@ -16,5 +11,3 @@
   <div class="table-wrap"><table class="dash-table no-stack ar-table" id="ar-table"></table></div>
   <p class="empty-state" id="ar-empty" hidden>No school days in this month yet.</p>
 </section>
-{% endblock %}
-{% block scripts %}<script src="/static/js/attendance_register.js?v={{ version }}"></script>{% endblock %}
