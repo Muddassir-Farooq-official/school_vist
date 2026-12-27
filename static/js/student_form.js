@@ -5,7 +5,15 @@
   const $ = function (id) { return document.getElementById(id); };
   const esc = function (v) { const d = document.createElement("div"); d.textContent = v == null ? "" : String(v); return d.innerHTML; };
   const ID = $("sf").getAttribute("data-student");
-  let opts = null, student = null, photo = "", overCapacity = false, step = 1, tab = "profile";
+  let opts = null, student = null, photo = "", overCapacity = false, step = 1, tab = "overview";
+  const EMBED = new URLSearchParams(location.search).get("embed") === "1" && window.parent !== window;
+  const top = function (url) { (EMBED ? window.top : window).location.href = url; };          // pages that are not part of the sheet open over the whole screen
+  const tell = function (type, extra) { if (EMBED) window.parent.postMessage(Object.assign({ type: type }, extra || {}), location.origin); };
+  if (EMBED) {
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") tell("student-sheet:close", { changed: changedHere }); });
+    const x = document.getElementById("sf-embed-close");
+    if (x) x.addEventListener("click", function () { tell("student-sheet:close", { changed: changedHere }); });
+  }
   const F = S.form;
 
   const STUDENT = { full_name: "sf-name", gender: "sf-gender", date_of_birth: "sf-dob", b_form: "sf-bform", religion: "sf-religion",
@@ -53,7 +61,8 @@
     const body = await r.json().catch(function () { return null; });
     if (!r.ok) { S.toast(S.message(body, "The photo was not accepted.")); $("sf-photo").value = ""; return; }
     photo = body.photo; showPhoto(URL.createObjectURL(f)); F.error($("sf-photo"), ""); $("sf-photo-label").textContent = "Change photo";
-    S.toast(ID ? "Photo ready: press Save changes to keep it." : "Photo ready.");
+    if (ID) { $("sf-head-photo").src = URL.createObjectURL(f); $("sf-head-photo").hidden = false; $("sf-head-initials").textContent = ""; save(); return; }
+    S.toast("Photo ready.");
   });
 
   // ---------------------------------------------------------------- the family, by CNIC
@@ -160,12 +169,8 @@
   // ---------------------------------------------------------------- save
   function allProblem() {          // one student: check every box of Profile and Family, opening the tab of the first mistake
     let bad = null;
-    ["profile", "family"].forEach(function (t) {
-      if (bad) return;
-      showTab(t, true);
-      $("sf-form").querySelectorAll('[data-tab="' + t + '"]').forEach(function (sec) { bad = F.check(sec) || bad; });
-    });
-    if (!bad) showTab(tab, true);
+    $("sf-form").querySelectorAll('[data-tab="edit"]').forEach(function (sec) { bad = F.check(sec) || bad; });
+    if (bad) showTab("edit", true);
     return bad;
   }
   async function save() {
@@ -180,7 +185,7 @@
       placeError(S.message(r.body, "Not saved."));
       return;
     }
-    if (ID) { S.toast(r.body.changed.length ? "Saved." : "Nothing was changed."); photo = ""; load(); return; }
+    if (ID) { S.toast(r.body.changed.length ? "Saved." : "Nothing was changed."); changedHere = changedHere || r.body.changed.length > 0; photo = ""; load(); return; }
     done(r.body);
   }
   $("sf-form").addEventListener("submit", function (e) { e.preventDefault(); if (ID || step === STEPS) save(); else $("sf-next").click(); });
@@ -201,7 +206,8 @@
       (b.siblings.length ? " Family: " + b.siblings.join(", ") + "." : "");
     $("sf-done-logins").innerHTML = loginHtml(b.parent_sign_in, "Parent's sign-in") + loginHtml(b.student_sign_in, "Student's sign-in") +
       (b.parent_sign_in || b.student_sign_in ? '<p class="hint">Print this or write it down now: the first password is shown only once.</p>' : "");
-    $("sf-open").href = "/students/" + b.id;
+    $("sf-open").href = "/students/" + b.id + (EMBED ? "?embed=1" : "");
+    changedHere = true; tell("student-sheet:changed");
     $("sf-adm-challan").setAttribute("data-student", b.id);
     $("sf-adm-challan").hidden = !opts.makes_challans;
     window.scrollTo(0, 0);
@@ -249,7 +255,7 @@
     $("ct-adm-box").hidden = !!c.admitted_class;
     $("ct-list").innerHTML = c.items.map(function (x) {
       return '<div class="login-row"><span><b>' + esc(x.serial) + "</b> " + esc(x.label) + " · " + esc(day(x.issued_on)) + (x.prints ? " · printed " + (x.prints === 1 ? "once" : x.prints + " times") : " · not printed yet") +
-        '</span><a class="btn small" href="/certificates/' + x.id + '">Open to print</a></div>';
+        '</span><a class="btn small" href="/certificates/' + x.id + '"' + (EMBED ? ' target="_top"' : "") + ">Open to print</a></div>";
     }).join("") || '<p class="hint">None given yet.</p>';
     const kinds = c.items.map(function (x) { return x.kind; });
     Array.prototype.forEach.call($("ct-kind").options, function (o) { o.disabled = kinds.indexOf(o.value) >= 0 || (o.value === "SLC" && student.status !== "LEFT"); });
@@ -277,13 +283,15 @@
     const body = { kind: $("ct-kind").value, conduct: $("ct-conduct").value, last_exam: $("ct-exam").value.trim(), admitted_class: $("ct-adm").value.trim() };
     const r = await S.api("/api/v1/students/" + ID + "/certificates", { method: "POST", json: body });
     if (!r.ok) { S.toast(S.message(r.body, "Not given.")); return; }
-    location.href = "/certificates/" + r.body.id;
+    top("/certificates/" + r.body.id);
   });
 
   // ---------------------------------------------------------------- one student: tabs (the address keeps the tab: /students/<id>#family)
-  const TABS = ["profile", "family", "logins", "attendance", "fees", "leaving"];
+  const TABS = ["overview", "family", "academics", "fees", "edit", "account"];
+  const OLD = { profile: "overview", logins: "account", leaving: "account", attendance: "academics" };   // addresses from before 11.3
   function showTab(t, quiet) {
-    tab = TABS.indexOf(t) >= 0 ? t : "profile";
+    t = OLD[t] || t;
+    tab = TABS.indexOf(t) >= 0 ? t : "overview";
     const editable = !student || student.status === "ACTIVE";
     document.querySelectorAll("#sf [data-tab]").forEach(function (el) {
       if (el.classList.contains("ss-tab")) {
@@ -293,11 +301,11 @@
         el.hidden = el.getAttribute("data-tab") !== tab;
       }
     });
-    $("sf-bar").hidden = !(editable && (tab === "profile" || tab === "family"));
-    $("sf-gone-note").hidden = editable || !(tab === "profile" || tab === "family");
+    $("sf-bar").hidden = !(editable && tab === "edit");
+    $("sf-gone-note").hidden = editable || tab !== "edit";
     if (tab === "fees" && student) drawFees();
-    if (tab === "attendance" && student) drawAttendance();
-    if (!quiet && location.hash !== "#" + tab) history.replaceState(null, "", tab === "profile" ? location.pathname : "#" + tab);
+    if (tab === "academics" && student) { drawAttendance(); drawResults(); }
+    if (!quiet && location.hash !== "#" + tab) history.replaceState(null, "", location.pathname + location.search + (tab === "overview" ? "" : "#" + tab));
   }
   $("sf-tabs").addEventListener("click", function (e) { const b = e.target.closest(".ss-tab"); if (b) showTab(b.getAttribute("data-tab")); });
   $("sf-tabs").addEventListener("keydown", function (e) {
@@ -335,7 +343,7 @@
     const r = await S.api("/api/v1/attendance/students/" + ID);
     if (!r.ok) { $("sf-att-kpis").textContent = S.message(r.body, "Could not load."); return; }
     const a = r.body, pc = function (x) { return x && x.percent != null ? x.percent + "%" : "-"; };
-    const tile = function (label, value, sub) { return '<div class="kpi"><span class="kpi-label">' + esc(label) + '</span><strong class="kpi-value">' + esc(value) + '</strong><span class="kpi-sub">' + esc(sub) + "</span></div>"; };
+    const tile = function (label, value, sub) { return '<div class="ss-kpi"><span>' + esc(label) + "</span><strong>" + esc(value) + "</strong><small>" + esc(sub) + "</small></div>"; };
     $("sf-att-kpis").innerHTML = tile("Today", a.today_label || "Not taken", "") + tile(a.month_name, pc(a.month), a.month.marked + " days marked, " + a.month.absent + " absent") +
       (a.session ? tile("This session", pc(a.session), a.session.marked + " days, " + a.session.absent + " absent, " + a.session.late + " late, " + a.session.leave + " leave") : "");
     $("sf-att-away").innerHTML = a.away.length ? '<ul class="hm-list">' + a.away.map(function (x) {
@@ -343,10 +351,23 @@
     }).join("") + "</ul>" : '<p class="hint">Never absent so far.</p>';
     if (student.section_id) $("sf-att-register").href = "/attendance?reg=" + student.section_id + "#registers";
   }
+  let resultsShown = false;
+  async function drawResults() {
+    if (resultsShown) return;
+    resultsShown = true;
+    const r = await S.api("/api/v1/students/" + ID + "/results");
+    if (!r.ok) { $("ov-results").innerHTML = '<p class="hint">' + esc(S.message(r.body, "Could not load the results.")) + "</p>"; return; }
+    $("ov-results").innerHTML = r.body.items.length ? r.body.items.map(function (x) {
+      const pass = x.result === "PASS" || x.result === "Pass";
+      return '<article class="ss-card sf-result"><div><strong>' + esc(x.exam) + "</strong><small>" + esc((x.percent == null ? "-" : x.percent + "%") + (x.grade ? " · grade " + x.grade : "") +
+        (x.position ? " · " + nth(x.position) + " in class" : "")) + '</small><small><a href="/report-card/' + esc(x.exam_id) + "/" + esc(ID) + '" target="_top">Report card</a></small></div>' +
+        '<span class="status-pill ' + (pass ? "pass" : x.result === "Incomplete" ? "incomplete" : "fail") + '">' + esc(x.result) + "</span></article>";
+    }).join("") : '<p class="ss-empty">No published results this session yet.</p>';
+  }
   const CHIP = { OPEN: "pending", PART: "suspended", PAID: "paid", CARRIED: "cancelled", CANCELLED: "dropped" };
   function printChallans(ids) {
     try { sessionStorage.setItem("challan_print_ids", JSON.stringify(ids)); sessionStorage.removeItem("challan_print_mine"); } catch (e) { return; }
-    location.href = "/fees/challans/print";
+    top("/fees/challans/print");
   }
   async function drawChallans() {
     const r = await S.api("/api/v1/fees/challans/student/" + ID);
@@ -387,16 +408,77 @@
   function initials(name) { const p = (name || "").trim().split(/\s+/); return (((p[0] || "")[0] || "") + (p.length > 1 ? p[p.length - 1][0] : "")).toUpperCase(); }
   function drawSiblings() {
     const sibs = student.family.children.filter(function (c) { return c.id !== student.id; });
-    $("sf-sib-count").textContent = sibs.length || "";
-    $("sf-sibs").innerHTML = sibs.length ? '<ul class="hm-list">' + sibs.map(function (c) {
-      return '<li><a href="/students/' + c.id + '"><span class="sd-avatar sm">' + esc(initials(c.full_name)) + "</span><span><strong>" + esc(c.full_name) + "</strong><small>" +
-        esc(c.admission_no + (c.section ? " · " + c.section : "") + (c.status && c.status !== "ACTIVE" ? " · " + (opts.statuses[c.status] || c.status) : "")) + "</small></span></a></li>";
-    }).join("") + "</ul>" : '<p class="hint">No brothers or sisters at this school yet. A child admitted with the same CNIC (' + esc(student.family.guardian_cnic) + ") joins this family.</p>";
+    $("sf-sib-count").textContent = "";      // vist_lms counts only on Courses
+    $("sf-sibs").innerHTML = sibs.length ? sibs.map(function (c) {
+      return '<article class="ss-card"><span class="sd-avatar sm" aria-hidden="true">' + esc(initials(c.full_name)) + '</span><div><strong><a href="/students/' + c.id + (EMBED ? "?embed=1" : "") + '">' + esc(c.full_name) + "</a></strong><small>" +
+        esc(c.admission_no + (c.section ? " · " + c.section : "")) + "</small>" + (c.status && c.status !== "ACTIVE" ? "<small>" + esc(opts.statuses[c.status] || c.status) + "</small>" : "") + "</div></article>";
+    }).join("") : '<p class="ss-empty">No brothers or sisters at this school yet. A child admitted with the same CNIC (' + esc(student.family.guardian_cnic) + ") joins this family.</p>";
   }
+
+  // ---------------------------------------------------------------- Overview and Guardians (vist_lms's record sheet)
+  function dl(rows) {
+    const out = rows.filter(function (r) { return r[1] != null && r[1] !== ""; })
+      .map(function (r) { return "<div><dt>" + esc(r[0]) + "</dt><dd>" + esc(r[1]) + "</dd></div>"; }).join("");
+    return out || '<div><dd class="hint">Nothing written yet.</dd></div>';
+  }
+  function kpi(label, value, sub, tone, go) {
+    return '<button type="button" class="ss-kpi' + (tone === "warn" ? " bad" : "") + '"' + (go ? ' data-go-tab="' + go + '"' : " disabled") + "><span>" + esc(label) +
+      "</span><strong>" + esc(value) + "</strong><small>" + esc(sub || "") + "</small></button>";
+  }
+  const AGE = function (iso) {
+    const b = new Date(iso + "T00:00:00"), t = new Date(opts.today + "T00:00:00");
+    let y = t.getFullYear() - b.getFullYear(); if (t < new Date(t.getFullYear(), b.getMonth(), b.getDate())) y -= 1; return y;
+  };
+  async function drawOverview() {
+    const s = student, f = s.family;
+    $("ov-admission").innerHTML = dl([["Admission no.", s.admission_no], ["Class & section", s.section || "No section"], ["Roll no.", s.roll_no],
+      ["Admitted on", S.dates.dmy(s.admitted_on)], ["Status", opts.statuses[s.status]], ["Left on", s.left_on ? S.dates.dmy(s.left_on) : ""],
+      ["Previous school", [s.previous_school, s.previous_class].filter(Boolean).join(", ")], ["Previous result", s.previous_result]]);
+    $("ov-personal").innerHTML = dl([["Gender", s.gender === "M" ? "Male" : "Female"], ["Date of birth", S.dates.dmy(s.date_of_birth) + " (" + AGE(s.date_of_birth) + " years)"],
+      ["B-Form", s.b_form], ["Religion", s.religion], ["Nationality", s.nationality], ["Blood group", s.blood_group], ["Medical notes", s.medical_notes]]);
+    $("ov-contact").innerHTML = dl([["Guardian", (f.guardian_relation === "Father" ? f.father_name : f.guardian_name) + " (" + f.guardian_relation + ")"],
+      ["Mobile", S.phone(f.mobile)], ["Second number", f.mobile2 ? S.phone(f.mobile2) : ""], ["Home address", f.address]]);
+    $("ov-guardians").innerHTML = [
+      ["Father", f.father_name, f.guardian_relation === "Father" ? f.guardian_cnic : "", f.guardian_relation === "Father" ? f.mobile : ""],
+      ["Mother", f.mother_name, f.mother_cnic, f.guardian_relation === "Mother" ? f.mobile : ""],
+      f.guardian_relation !== "Father" && f.guardian_relation !== "Mother" ? [f.guardian_relation + " (guardian)", f.guardian_name, f.guardian_cnic, f.mobile] : null,
+    ].filter(function (g) { return g && g[1]; }).map(function (g) {
+      const main = !!g[3] && g[3] === f.mobile;
+      return '<article class="ss-card"><span class="sd-avatar sm" aria-hidden="true">' + esc(initials(g[1])) + "</span><div><strong>" + esc(g[1]) + "</strong>" +
+        "<small>" + esc(g[0]) + (main ? " · main guardian" : "") + "</small>" + (g[2] ? "<small>CNIC " + esc(g[2]) + "</small>" : "") +
+        (g[3] ? '<small><a href="tel:' + esc(g[3]) + '">' + esc(S.phone(g[3])) + "</a></small>" : "") +
+        (main ? "<small>Parent portal: " + esc(s.parent_username || "no sign-in yet") + "</small>" : "") + "</div></article>";
+    }).join("") || '<p class="hint">No guardian written yet.</p>';
+    $("ov-emergency").innerHTML = f.mobile2 ? '<article class="ss-card"><span class="sd-avatar sm" aria-hidden="true">2</span><div><strong>Second contact number</strong>' +
+      '<small><a href="tel:' + esc(f.mobile2) + '">' + esc(S.phone(f.mobile2)) + "</a></small>" + (f.address ? "<small>" + esc(f.address) + "</small>" : "") + "</div></article>"
+      : '<p class="ss-empty">No second number on record. Add one under Edit details.</p>';
+    // the tiles: fees and attendance come from their own pages, so a slow one does not hold the sheet
+    const tiles = { fees: kpi("Fees to pay", "…", "", "", "fees"), att: kpi("Attendance", "…", "", "", "academics"),
+      exam: kpi("Last exam", "…", "", "", "academics"), sib: kpi("Brothers & sisters", String(f.children.length - 1), f.children.length > 1 ? "at this school" : "none here", "", "family") };
+    const put = function () { $("ov-kpis").innerHTML = tiles.fees + tiles.att + tiles.exam + tiles.sib; };
+    put();
+    const all = await Promise.all([S.api("/api/v1/fees/challans/student/" + ID), S.api("/api/v1/attendance/students/" + ID), S.api("/api/v1/students/" + ID + "/results")]);
+    const fc = all[0], at = all[1], ex = all[2];
+    tiles.fees = fc.ok ? kpi("Fees to pay", rs(fc.body.owed), fc.body.owed ? "still owed" : "nothing owed", fc.body.owed ? "warn" : "ok", "fees") : kpi("Fees to pay", "-", "not shown to you", "", "");
+    const ses = at.ok ? at.body.session || at.body.month : null;
+    tiles.att = ses && ses.percent != null ? kpi("Attendance", ses.percent + "%", ses.absent + " absent · " + ses.late + " late", ses.percent < 75 ? "warn" : "ok", "academics") : kpi("Attendance", "-", "not marked yet", "", "academics");
+    const last = ex.ok && ex.body.items[0];
+    tiles.exam = last ? kpi("Last exam", (last.percent == null ? "-" : last.percent + "%"), last.exam + (last.grade ? " · " + last.grade : ""), last.result === "PASS" || last.result === "Pass" ? "ok" : "warn", "academics") : kpi("Last exam", "-", "no result yet", "", "academics");
+    put();
+  }
+  $("ov-kpis").addEventListener("click", function (e) { const b = e.target.closest("[data-go-tab]"); if (b) showTab(b.getAttribute("data-go-tab")); });
+  // the header's buttons
+  $("sf-act-print").addEventListener("click", function () { window.print(); });
+  $("sf-act-docs").addEventListener("click", function () { showTab("account"); });
+  $("sf-close").addEventListener("click", function (e) {
+    if (EMBED) { e.preventDefault(); tell("student-sheet:close", { changed: changedHere }); }
+  });
+  let changedHere = false;
 
   async function load() {
     const r = await S.api("/api/v1/students/" + ID);
     if (!r.ok) { S.toast(S.message(r.body, "Could not load the student.")); return; }
+    if (student) changedHere = true;
     student = r.body;
     Object.keys(STUDENT).forEach(function (k) { $(STUDENT[k]).value = student[k] == null ? "" : student[k]; });
     Object.keys(FAMILY).forEach(function (k) { $(FAMILY[k]).value = student.family[k] || ""; });
@@ -421,9 +503,14 @@
       (student.family.mobile ? '<span class="ss-chip">' + esc(S.phone(student.family.mobile)) + "</span>" : "");
     drawSiblings();
     drawLogins();
+    drawOverview();
+    resultsShown = false;
+    $("sf-act-register").href = student.section_id ? "/attendance?reg=" + student.section_id + "#registers" : "/attendance#registers";
+    $("sf-act-register").target = EMBED ? "_top" : "";
     const editable = student.status === "ACTIVE";
     $("sf-form").querySelectorAll("input, select, button").forEach(function (el) { el.disabled = !editable; });
     $("sf-photo-label").hidden = !editable;
+    $("sf-head-av").classList.toggle("is-editable", editable);
     showTab(tab, true);
     drawLeaving();
   }
@@ -442,12 +529,13 @@
       $("sf-save").textContent = "Save changes"; $("sf-date-box").hidden = true; $("sf-date").required = false;
       $("sf-next").hidden = true; $("sf-back").hidden = true; $("sf-save").hidden = false;
       $("sf-check").hidden = true;
-      tab = (location.hash || "").slice(1) || "profile";
+      tab = (location.hash || "").slice(1) || "overview";
+      $("sf-backlink").hidden = EMBED;
       showTab(tab, true);
       await load();
     } else {
       $("sf-head").hidden = true; $("sf-steps").hidden = false;
-      document.querySelectorAll("#sf-sibs-card, #sf-logins-card, #sf-leave-card, #sf-cert-card, #sf-fee-card, #sf-terms-card, #sf-challans-card, #sf-att-card").forEach(function (el) { el.remove(); });
+      document.querySelectorAll("#sf-sibs-card, #sf-overview, #sf-guardians-card, #sf-results-card, #sf-account, #sf-logins-card, #sf-leave-card, #sf-cert-card, #sf-fee-card, #sf-terms-card, #sf-challans-card, #sf-att-card").forEach(function (el) { el.remove(); });
       if (!opts.sections.length) { $("sf-none").hidden = false; $("sf-form").hidden = true; $("sf-steps").hidden = true; }
       onPlace(); onRelation();
       showStep(1);

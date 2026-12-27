@@ -61,3 +61,82 @@ label { font-weight: 600; font-size: 0.82rem; color: var(--text-secondary); }
 body:has(.drawer.drawer-open) .demo-pill { display: none; }
 .td-daynav input { width: auto !important; min-height: 44px; }
 .ar-form input, .ar-form select { width: 100%; }
+
+/* ---------------------------------------------------------------- the student record, as vist_lms's sheet (11.3) */
+dialog.sf-dialog { overflow: hidden; }
+dialog.sf-dialog iframe { display: block; width: 100%; height: 100%; border: 0; background: var(--bg-page); }
+body:has(.sf-embed) { background: var(--bg-page); }
+.sf-embed { padding: 0 0 28px !important; max-width: none !important; margin: 0 !important; }
+.sf-embed .ss-shell { height: auto; position: sticky; top: 0; z-index: 5; background: var(--surface); }
+.sf-embed .ss-head { padding-right: 20px; }
+.sf-embed > :is(#sf, #sp) > :not(.ss-shell):not(.sf-embed-head):not(#sf-steps) { margin-left: 24px; margin-right: 24px; }
+.sf-embed-head { display: flex; align-items: flex-start; gap: 12px; padding: 22px 24px 14px; background: linear-gradient(180deg, var(--blue-50), var(--surface)); }
+.sf-embed-head > div { flex: 1; }
+.sf-embed-head h2 { margin: 0; font-size: 1.35rem; }
+.sf-embed #sf-steps { margin: 14px 24px; }
+.sf-sheet { border-radius: 18px; overflow: hidden; background: var(--surface); border: 1px solid var(--border); margin-bottom: 18px; height: auto; }
+.sf-embed .sf-sheet { border-radius: 0; border: 0; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
+:is(#sf, #sp) .ss-avatar { display: grid; place-items: center; overflow: hidden; background: var(--blue-50); color: var(--blue-700); font-weight: 700; font-size: 1.6rem; }
+:is(#sf, #sp) .ss-avatar > span:not(.ss-avatar-cam) { pointer-events: none; }
+:is(#sf, #sp) .ss-avatar img[hidden] { display: none; }
+:is(#sf, #sp) .ss-tab { white-space: nowrap; }
+:is(#sf, #sp) .ss-panel { margin-bottom: 16px; }
+:is(#sf, #sp) button.ss-kpi { text-align: left; font: inherit; color: inherit; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+:is(#sf, #sp) button.ss-kpi:hover:not(:disabled) { border-color: var(--blue-500); box-shadow: var(--shadow-sm, 0 1px 3px rgba(0,0,0,.08)); }
+:is(#sf, #sp) button.ss-kpi:disabled { cursor: default; }
+:is(#sf, #sp) .ss-card .sd-avatar.sm { flex: none; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: var(--blue-50); color: var(--blue-700); font-weight: 700; font-size: .85rem; }
+:is(#sf, #sp) .sf-result { justify-content: space-between; align-items: flex-start; }
+/* Edit details: the cards read as vist_lms's fieldsets with three boxes a row */
+:is(#sf, #sp) .card.ss-fs { padding: 16px 18px; border-radius: 14px; box-shadow: none; margin: 0 0 14px; }
+:is(#sf, #sp) .card.ss-fs > h2 { margin: 0 0 12px; font-size: .95rem; font-weight: 700; }
+:is(#sf, #sp) .card.ss-fs .grid2, :is(#sf, #sp) .card.ss-fs .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 14px; }
+:is(#sf, #sp) .card.ss-fs .grid2 > div, :is(#sf, #sp) .card.ss-fs .grid3 > div { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+:is(#sf, #sp) .card.ss-fs label:not(.btn):not(.check) { font-size: .8rem; font-weight: 600; color: var(--text-secondary); margin: 0; }
+:is(#sf, #sp) .card.ss-fs input:not([type=checkbox]):not([type=file]), :is(#sf, #sp) .card.ss-fs select { width: 100%; min-width: 0; margin: 0; }
+:is(#sf, #sp) .card.ss-fs > label + input { margin-top: 5px; width: 100%; }
+:is(#sf, #sp) .card.ss-fs .with-photo { display: flex; gap: 18px; align-items: flex-start; }
+:is(#sf, #sp) .card.ss-fs .with-photo > .grid2 { flex: 1; }
+#sf[data-student]:not([data-student=""]) .card.ss-fs .photo-box { display: none; }   /* a student's photo is changed on the header's picture */
+#sf-bar, #sp-bar { position: sticky; bottom: 0; z-index: 4; padding: 12px 0; background: var(--bg-page); }
+/* Status & access: two blocks a row */
+:is(#sf, #sp) .sf-blocks { gap: 12px; margin-bottom: 16px; }
+:is(#sf, #sp) .sf-blocks > .card { margin: 0; padding: 16px 18px; border-radius: 14px; box-shadow: none; }
+:is(#sf, #sp) .sf-blocks > .card > h2 { margin: 0 0 4px; font-size: .95rem; }
+:is(#sf, #sp) .sf-blocks > .card .grid3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#sf-cert-card { grid-column: 1 / -1; }
+/* the list's Profile column */
+.sd-table .sd-pc { width: 100px; }
+.sd-view svg { width: 15px; height: 15px; margin-right: 4px; vertical-align: -2px; }
+@media (max-width: 900px) {
+  :is(#sf, #sp) .card.ss-fs .grid2, :is(#sf, #sp) .card.ss-fs .grid3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  :is(#sf, #sp) .card.ss-fs .grid2, :is(#sf, #sp) .card.ss-fs .grid3, :is(#sf, #sp) .sf-blocks > .card .grid3 { grid-template-columns: 1fr; }
+  :is(#sf, #sp) .card.ss-fs .with-photo { flex-direction: column; align-items: stretch; }
+  :is(#sf, #sp) .ss-head { flex-wrap: wrap; padding: 16px; }
+  :is(#sf, #sp) .ss-avatar { width: 64px; height: 64px; }
+  :is(#sf, #sp) .ss-head-actions { width: 100%; }
+  .sd-table .sd-pc { display: none; }
+}
+@media print {
+  :is(#sf, #sp) .ss-tabs, :is(#sf, #sp) .ss-head-actions, #sf-bar, #sp-bar, #sf-backlink, #sp-backlink { display: none !important; }
+}
+.sd-table .sd-prog { min-width: 140px; }
+.sd-table .pc-meter { width: 48px; }
+.sd-table .sd-contact .sd-name strong { font-weight: 500; font-size: .86rem; }
+.sd-table .sd-contact a { color: inherit; text-decoration: none; }
+body:has(.sf-embed) .demo-pill { display: none; }
+:is(#sf, #sp) .ss-cards > .ss-empty { grid-column: 1 / -1; }
+:is(#sf, #sp) .sf-att-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 640px) { :is(#sf, #sp) .sf-att-kpis { grid-template-columns: 1fr; } }
+#sp .card.ss-fs .span-2 { grid-column: span 2; }
+#sp .sp-blocks { gap: 12px; margin-bottom: 16px; }
+#sp .sp-blocks > .card { margin: 0; padding: 16px 18px; border-radius: 14px; box-shadow: none; }
+#sp .sp-blocks > .card > h2 { margin: 0 0 4px; font-size: .95rem; }
+#sp #sp-roles-card { grid-column: 1 / -1; }
+#sp .sp-role-list { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 10px; }
+#sp .ss-panel { margin-bottom: 16px; }
+#sp .sp-pay-links { margin-top: 14px; }
+@media (max-width: 640px) { #sp .card.ss-fs .span-2 { grid-column: auto; } }
+.sd-tools .sd-select { width: auto; min-width: 150px; margin: 0; height: 42px; }
+@media (max-width: 640px) { .sd-tools .sd-select { flex: 1 1 45%; min-width: 0; } }

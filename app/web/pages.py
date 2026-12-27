@@ -147,12 +147,12 @@ async def upload_page(request: Request, user: User | None = Depends(optional_use
 
 @router.get("/students/new")
 async def admit_page(request: Request, user: User | None = Depends(optional_user)):
-    return await _staff_page(request, user, "student_form.html", "admit", student_id="")
+    return await _staff_page(request, user, "student_form.html", "admit", student_id="", embed=request.query_params.get("embed") == "1")
 
 
 @router.get("/students/{student_id}")
 async def student_page(student_id: uuid.UUID, request: Request, user: User | None = Depends(optional_user)):
-    return await _staff_page(request, user, "student_form.html", "students", student_id=str(student_id))
+    return await _staff_page(request, user, "student_form.html", "students", student_id=str(student_id), embed=request.query_params.get("embed") == "1")
 
 
 async def _roles_page(request: Request, user: User | None, roles: tuple[str, ...], template: str, active: str, **extra):
@@ -288,7 +288,7 @@ async def staff_page(request: Request, user: User | None = Depends(optional_user
 
 @router.get("/staff/new")
 async def staff_new_page(request: Request, user: User | None = Depends(optional_user)):
-    return await _roles_page(request, user, (Role.ADMIN,), "staff_form.html", "staff", staff_id=None)
+    return await _roles_page(request, user, (Role.ADMIN,), "staff_form.html", "staff", staff_id=None, embed=request.query_params.get("embed") == "1")
 
 
 @router.get("/staff/attendance")
@@ -338,7 +338,7 @@ async def my_pay_page(request: Request, user: User | None = Depends(optional_use
 
 @router.get("/staff/{staff_id}")
 async def staff_one_page(staff_id: uuid.UUID, request: Request, user: User | None = Depends(optional_user)):
-    return await _roles_page(request, user, STAFF_OFFICE, "staff_form.html", "staff", staff_id=str(staff_id))
+    return await _roles_page(request, user, STAFF_OFFICE, "staff_form.html", "staff", staff_id=str(staff_id), embed=request.query_params.get("embed") == "1")
 
 
 @router.get("/fees/pay")

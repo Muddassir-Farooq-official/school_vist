@@ -558,3 +558,11 @@ async def child_results(db: AsyncSession, s: Student) -> list[dict]:
         if r:
             out.append({"exam_id": str(e.id), "exam": e.name, "percent": r["percent"], "grade": r["grade"], "position": r["position"], "result": r["result"]})
     return out
+
+
+@router.get("/students/{student_id}/results", summary="One student's published results this session (the student record's Academics tab)")
+async def student_results(student_id: uuid.UUID, db: AsyncSession = Depends(get_db), user: User = Depends(require(Role.ADMIN, Role.PRINCIPAL, Role.ACCOUNTS))) -> dict:
+    s = await db.get(Student, student_id)
+    if s is None:
+        raise NotFound("No such student.")
+    return {"items": await child_results(db, s)}
