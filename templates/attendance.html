@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% from "_icons.html" import nav_icon %}
+{% block title %}Attendance{% endblock %}
+{% block heading %}Attendance{% endblock %}
+{% set office = "ADMIN" in user.role_codes or "PRINCIPAL" in user.role_codes %}
+{% block subtitle %}<div class="content-subtitle">{% if office %}Sections nobody marked, teachers' correction requests, the class teachers' punctuality, marking a roll call yourself, the monthly registers, locking a month, and holidays.{% else %}Your sections' daily roll call, the monthly registers, and your correction requests.{% endif %}</div>{% endblock %}
+{% block content %}
+<div id="ah" data-office="{{ '1' if office else '' }}">
+<div class="portal-tabs" role="tablist" data-auto-tabs>
+  {% if office %}<button type="button" class="portal-tab active" data-tab="attention" role="tab" aria-selected="true"><span>Needs attention</span> <span class="ss-count" id="ah-attn-count"></span></button>{% endif %}
+  <button type="button" class="portal-tab{% if not office %} active{% endif %}" data-tab="mark" role="tab" aria-selected="{{ 'false' if office else 'true' }}"><span>Mark attendance</span></button>
+  <button type="button" class="portal-tab" data-tab="corrections" role="tab" aria-selected="false"><span>Correction requests</span> <span class="ss-count" id="ah-corr-count"></span></button>
+  {% if office %}<button type="button" class="portal-tab" data-tab="teachers" role="tab" aria-selected="false"><span>Teachers</span></button>{% endif %}
+  <button type="button" class="portal-tab" data-tab="registers" role="tab" aria-selected="false"><span>Registers</span></button>
+  {% if office %}<button type="button" class="portal-tab" data-tab="lock" role="tab" aria-selected="false"><span>Lock the month</span></button>
+  <button type="button" class="portal-tab" data-tab="holidays" role="tab" aria-selected="false"><span>Holidays</span></button>{% endif %}
+</div>
+
+{% if office %}
+<div class="portal-tab-panel" data-tab-panel="attention">
+<section class="panel">
+  <div class="panel-header"><div class="panel-header-left"><div class="panel-icon-badge">{{ nav_icon("attendance") }}</div><h2>Needs attention</h2></div></div>
+  <p class="panel-hint">School days that have ended with a section's roll call never taken (counted from the first roll call this session). Mark them yourself, oldest first.</p>
+  <p class="home-alert" id="ah-attn-cap" hidden></p>
+  <div class="table-scroll"><table class="dash-table"><thead><tr><th>Date</th><th>Section</th><th>Class teacher</th><th></th></tr></thead><tbody id="ah-attn"></tbody></table></div>
+  <p class="empty-state" id="ah-attn-empty" hidden>Nothing needs attention: every section's roll call was taken.</p>
+</section>
+</div>
+{% endif %}
+
+<div class="portal-tab-panel" data-tab-panel="mark"{% if office %} hidden{% endif %}>{% include "_att_mark.html" %}</div>
+
+<div class="portal-tab-panel" data-tab-panel="corrections" hidden>
+<section class="panel">
+  <div class="panel-header"><div class="panel-header-left"><div class="panel-icon-badge">{{ nav_icon("file") }}</div><h2>Correction requests</h2></div>
+    <select id="ah-corr-state" aria-label="Show"><option value="PENDING">Waiting</option><option value="APPROVED">Approved</option><option value="REJECTED">Turned down</option><option value="">All</option></select></div>
+  <p class="panel-hint">{% if office %}A class teacher asks to change a day they can no longer change (more than two school days back, or a locked month). Approving changes the marks.{% else %}Open a section in Mark attendance on an older day, mark the students as they should be, and ask: the office approves it.{% endif %}</p>
+  <div class="table-scroll"><table class="dash-table"><thead><tr><th>Day</th><th>Section</th><th>Change</th><th>Why</th><th>Asked by</th><th></th></tr></thead><tbody id="ah-corr"></tbody></table></div>
+  <p class="empty-state" id="ah-corr-empty" hidden>No requests.</p>
+</section>
+</div>
+
+{% if office %}
+<div class="portal-tab-panel" data-tab-panel="teachers" hidden>
+<section class="panel">
+  <div class="panel-header"><div class="panel-header-left"><div class="panel-icon-badge">{{ nav_icon("clock") }}</div><h2>Sections and class teachers on a day</h2></div></div>
+  <p class="panel-hint">Every section with its class teacher and whether the roll call was taken that day. <b>Late</b>: taken on a later day.</p>
+  <div class="td-daynav"><button type="button" class="role-btn small-btn" id="ah-t-prev" aria-label="Previous day">&larr;</button><input type="date" id="ah-t-day" aria-label="Day" />
+    <button type="button" class="role-btn small-btn" id="ah-t-next" aria-label="Next day">&rarr;</button><button type="button" class="role-btn small-btn" id="ah-t-today">Today</button></div>
+  <p class="dash-alert" id="ah-t-closed" hidden></p>
+  <div class="table-scroll"><table class="dash-table"><thead><tr><th>Section</th><th>Class teacher</th><th>Roll call</th><th>Taken by</th></tr></thead><tbody id="ah-t-rows"></tbody></table></div>
+</section>
+<section class="panel">
+  <div class="panel-header"><div class="panel-header-left"><div class="panel-icon-badge">{{ nav_icon("attendance") }}</div><h2>Roll call punctuality</h2></div></div>
+  <p class="panel-hint"><b>On time</b>: taken on the day. <b>Late</b>: taken on a later day. <b>Never</b>: still not taken. School days only.</p>
+  <div class="ar-form"><label>From<input type="date" id="ah-p-from" /></label><label>To<input type="date" id="ah-p-to" /></label><div class="att-go"><button type="button" class="role-btn" id="ah-p-load">Show</button></div></div>
+  <div class="table-scroll"><table class="dash-table"><thead><tr><th>Class teacher</th><th class="num">Due</th><th class="num">On time</th><th class="num">Late</th><th class="num">Never</th><th class="num">On time %</th></tr></thead><tbody id="ah-p-rows"></tbody></table></div>
+  <p class="empty-state" id="ah-p-empty" hidden>No class teachers yet.</p>
+</section>
+</div>
+{% endif %}
+
+<div class="portal-tab-panel" data-tab-panel="registers" hidden>{% include "_att_register.html" %}</div>
+
+{% if office %}
+<div class="portal-tab-panel" data-tab-panel="lock" hidden>
+<section class="panel">
+  <div class="panel-header"><div class="panel-header-left"><div class="panel-icon-badge">{{ nav_icon("key") }}</div><h2>Lock the month</h2></div></div>
+  <p class="panel-hint">When a month is over and checked, lock it: nobody changes its roll calls any more; a class teacher asks for a correction and the office approves it. Only a school admin locks and unlocks.</p>
+  <div class="table-scroll"><table class="dash-table"><thead><tr><th>Month</th><th>State</th><th>Waiting corrections</th><th></th></tr></thead><tbody id="ah-locks"></tbody></table></div>
+</section>
+</div>
+<div class="portal-tab-panel" data-tab-panel="holidays" hidden>{% include "_att_setup.html" %}</div>
+{% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="/static/js/roll_call.js?v={{ version }}"></script>
+<script src="/static/js/attendance_register.js?v={{ version }}"></script>
+{% if office %}<script src="/static/js/attendance_setup.js?v={{ version }}"></script>{% endif %}
+<script src="/static/js/attendance_hub.js?v={{ version }}"></script>
+{% endblock %}

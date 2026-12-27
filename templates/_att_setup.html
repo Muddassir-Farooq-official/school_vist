@@ -1,8 +1,4 @@
-{% extends "base.html" %}
-{% block title %}Attendance setup{% endblock %}
-{% block heading %}Attendance setup{% endblock %}
-{% block subtitle %}<div class="content-subtitle">Who takes each section's roll call, and the days the school is closed. Sundays are always off.</div>{% endblock %}
-{% block content %}
+{% from "_icons.html" import nav_icon %}
 <div class="notice" id="as-readonly" hidden>Only a school admin can change these.</div>
 <section class="card">
   <h2>Class teachers</h2>
@@ -23,5 +19,3 @@
     <div class="fx-actions"><button type="button" class="role-btn" id="ah-save">Add the holiday</button></div>
   </div>
 </section>
-{% endblock %}
-{% block scripts %}<script src="/static/js/attendance_setup.js?v={{ version }}"></script>{% endblock %}

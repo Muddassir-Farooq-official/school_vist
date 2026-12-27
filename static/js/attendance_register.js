@@ -24,8 +24,8 @@
         '<td class="num">' + row.present + '</td><td class="num">' + row.absent + '</td><td class="num"><b>' + (row.percent == null ? "-" : row.percent + "%") + "</b></td></tr>";
     }).join("") + "</tbody>" : "";
   }
-  $("ar-section").addEventListener("change", function () { history.replaceState(null, "", "?section=" + $("ar-section").value + "&month=" + $("ar-month").value); load(); });
-  $("ar-month").addEventListener("change", function () { history.replaceState(null, "", "?section=" + $("ar-section").value + "&month=" + $("ar-month").value); load(); });
+  $("ar-section").addEventListener("change", function () { history.replaceState(null, "", "?reg=" + $("ar-section").value + "&month=" + $("ar-month").value + "#registers"); load(); });
+  $("ar-month").addEventListener("change", function () { history.replaceState(null, "", "?reg=" + $("ar-section").value + "&month=" + $("ar-month").value + "#registers"); load(); });
   $("ar-print").addEventListener("click", function () { window.print(); });
 
   (async function start() {
@@ -36,7 +36,7 @@
     for (let i = 0; i < 12; i++) { const d = new Date(now.getFullYear(), now.getMonth() - i, 1); opts.push([d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"), MONTHS[d.getMonth()] + " " + d.getFullYear()]); }
     $("ar-month").innerHTML = opts.map(function (o) { return '<option value="' + o[0] + '">' + o[1] + "</option>"; }).join("");
     const q = new URLSearchParams(location.search);
-    if (q.get("section")) $("ar-section").value = q.get("section");
+    if (q.get("reg")) $("ar-section").value = q.get("reg");
     if (q.get("month")) $("ar-month").value = q.get("month");
     load();
   })();

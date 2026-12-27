@@ -27,7 +27,7 @@ LABELS = {
     "fees.payment": "Fee received", "fees.payment_cancel": "Payment cancelled",
     "attendance.roll_call": "Roll call", "attendance.class_teacher": "Class teacher", "attendance.holiday": "Holiday",
     "messages.notice": "Notice sent", "messages.fee_reminders": "Fee reminders",
-    "exams.exam": "Exam", "timetable.periods": "Periods", "timetable.slot": "Timetable", "diary.write": "Diary", "staff.add": "Staff added", "staff.change": "Staff record", "staff.password": "Staff password", "staff.left": "Staff left", "staff.back": "Staff back", "staff.attendance": "Staff attendance", "payroll.salary": "Salary", "payroll.advance": "Advance", "payroll.run": "Pay sheet", "payroll.slip": "Pay slip", "payroll.final": "Pay sheet final", "payroll.reopen": "Pay sheet opened again", "payroll.paid": "Salary paid", "exams.marks": "Exam marks", "exams.teaching": "Subject teacher", "exams.scale": "Grade scale",
+    "exams.exam": "Exam", "timetable.periods": "Periods", "timetable.slot": "Timetable", "diary.write": "Diary", "attendance.correction": "Attendance correction", "attendance.lock": "Attendance lock", "staff.add": "Staff added", "staff.change": "Staff record", "staff.password": "Staff password", "staff.left": "Staff left", "staff.back": "Staff back", "staff.attendance": "Staff attendance", "payroll.salary": "Salary", "payroll.advance": "Advance", "payroll.run": "Pay sheet", "payroll.slip": "Pay slip", "payroll.final": "Pay sheet final", "payroll.reopen": "Pay sheet opened again", "payroll.paid": "Salary paid", "exams.marks": "Exam marks", "exams.teaching": "Subject teacher", "exams.scale": "Grade scale",
 }
 
 

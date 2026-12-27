@@ -3,14 +3,14 @@ student's attendance for the office, the parent and the student."""
 from __future__ import annotations
 
 import uuid
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.attendance.models import Attendance, Holiday, Mark, RollCall
+from app.attendance.models import Attendance, Correction, Fix, Holiday, Mark, MonthLock, RollCall
 from app.audit.service import record
 from app.auth.models import Role, User, UserRole
 from app.core.db import get_db
@@ -210,8 +210,12 @@ async def section_day(section_id: uuid.UUID, on: date | None = None, db: AsyncSe
     g = await db.get(ClassGroup, sec.group_id) if sec.group_id else None
     recent = await school_days(db, on - timedelta(days=14), school_today())
     taker = await db.get(User, rc.taken_by) if rc and rc.taken_by else None
+    locked = await is_locked(db, on)
+    can_edit = not why and not locked and _editable(user, on, recent)
+    waiting = (await db.execute(select(Correction.id).where(Correction.section_id == sec.id, Correction.on == on, Correction.state == Fix.PENDING))).first()
     return {"section": {"id": str(sec.id), "label": _label(cls, g, sec) if cls else ""}, "on": on.isoformat(), "closed": why, "taken": rc is not None,
-            "taken_by": taker.full_name if taker else None, "can_edit": not why and _editable(user, on, recent), "labels": Mark.LABELS,
+            "taken_by": taker.full_name if taker else None, "can_edit": can_edit, "labels": Mark.LABELS, "locked": locked,
+            "can_ask": not why and not can_edit and rc is not None and not waiting, "correction_waiting": bool(waiting),
             "students": [{"id": str(s.id), "name": s.full_name, "admission_no": s.admission_no, "roll_no": s.roll_no, "has_photo": bool(s.photo),
                           "mark": have[s.id].mark if s.id in have else Mark.PRESENT, "note": have[s.id].note if s.id in have else ""} for s in kids]}
 
@@ -228,9 +232,11 @@ async def save_section(section_id: uuid.UUID, body: MarksIn, request: Request, d
     why = await _day_check(db, body.on)
     if why:
         raise ValidationFailed(f"No roll call on that day: {why}.")
+    if await is_locked(db, body.on):
+        raise ValidationFailed("That month's attendance is locked. Ask for a correction instead.")
     recent = await school_days(db, body.on - timedelta(days=14), school_today())
     if not _editable(user, body.on, recent):
-        raise NotAllowed("That day is too far back for a teacher to change: ask the office.")
+        raise NotAllowed("That day is too far back for a teacher to change: ask for a correction.")
     kids = {s.id: s for s in (await db.execute(select(Student).where(Student.section_id == sec.id, Student.status == Status.ACTIVE))).scalars()}
     bad = [m for m in body.marks.values() if m not in Mark.ALL]
     if bad:
@@ -264,6 +270,10 @@ async def save_section(section_id: uuid.UUID, body: MarksIn, request: Request, d
         from app.messages.service import absence_notices     # the parents are told, in the portal and by push
         await absence_notices(db, newly_absent, body.on)
     return {"ok": True, "counts": counts, "students": len(kids)}
+
+
+async def is_locked(db: AsyncSession, on: date) -> bool:
+    return await db.get(MonthLock, f"{on.year}-{on.month:02d}") is not None
 
 
 # ------------------------------------------------------------------ registers and summaries
@@ -364,3 +374,212 @@ async def teacher_today(db: AsyncSession, user: User) -> list[dict]:
     d = await day(None, db, user)
     return [{"id": x["id"], "label": x["label"], "taken": x["taken"], "students": x["students"], "closed": d["closed"]} for x in d["sections"]]
 
+
+
+# ------------------------------------------------------------------ the Attendance hub (as in vist_lms)
+ATTENTION_CAP = 200
+
+
+@router.get("/attention", summary="Needs attention: past school days whose roll call nobody took (oldest first)")
+async def attention(db: AsyncSession = Depends(get_db), user: User = Depends(require(*OFFICE))) -> dict:
+    cur = await current_session(db)
+    if cur is None:
+        return {"items": [], "total": 0, "cap": ATTENTION_CAP}
+    end = min(school_today() - timedelta(days=1), cur.ends_on)
+    # from the first roll call the school ever took this session: days before it started using attendance are not asked
+    first = (await db.execute(select(func.min(RollCall.on)).where(RollCall.on >= cur.starts_on, RollCall.on <= cur.ends_on))).scalar_one()
+    if first is None:
+        return {"items": [], "total": 0, "cap": ATTENTION_CAP, "since": None}
+    days = await school_days(db, first, end) if end >= first else []
+    rows = await _section_rows(db, [Section.session_id == cur.id])
+    taken = {(r.section_id, r.on) for r in (await db.execute(select(RollCall).where(RollCall.on >= cur.starts_on, RollCall.on <= end))).scalars()}
+    has_kids = {sid for (sid,) in (await db.execute(select(Student.section_id).where(Student.status == Status.ACTIVE).distinct())).all()}
+    teachers = {u.id: u.full_name for u in (await db.execute(select(User).where(User.id.in_([s.class_teacher_id for s, *_ in rows if s.class_teacher_id] or [uuid.UUID(int=0)])))).scalars()}
+    locks = {m for (m,) in (await db.execute(select(MonthLock.month))).all()}
+    out = []
+    for d in days:
+        for sec, c, g in rows:
+            if sec.id in has_kids and (sec.id, d) not in taken:
+                out.append({"on": d.isoformat(), "section_id": str(sec.id), "section": _label(c, g, sec),
+                            "class_teacher": teachers.get(sec.class_teacher_id, "") if sec.class_teacher_id else "",
+                            "locked": f"{d.year}-{d.month:02d}" in locks})
+    return {"items": out[:ATTENTION_CAP], "total": len(out), "cap": ATTENTION_CAP, "since": first.isoformat()}
+
+
+@router.get("/teachers", summary="Class teachers: who took the roll call on a day, and how punctual they were between two days")
+async def teachers(on: date | None = None, start: date | None = None, end: date | None = None, db: AsyncSession = Depends(get_db),
+                   user: User = Depends(require(*OFFICE))) -> dict:
+    cur = await current_session(db)
+    on = on or school_today()
+    end = min(end or school_today(), school_today())
+    start = start or (end - timedelta(days=30))
+    if start > end:
+        raise ValidationFailed("The first day is after the last.")
+    if (end - start).days > 400:
+        raise ValidationFailed("Choose at most a year.")
+    rows = await _section_rows(db, [Section.session_id == (cur.id if cur else uuid.UUID(int=0))])
+    people = {u.id: u.full_name for u in (await db.execute(select(User).where(User.id.in_([s.class_teacher_id for s, *_ in rows if s.class_teacher_id] or [uuid.UUID(int=0)])))).scalars()}
+    calls = {(r.section_id, r.on): r for r in (await db.execute(select(RollCall).where(RollCall.on >= min(start, on), RollCall.on <= max(end, on)))).scalars()}
+    takers = {u.id: u.full_name for u in (await db.execute(select(User).where(User.id.in_({r.taken_by for r in calls.values() if r.taken_by} or {uuid.UUID(int=0)})))).scalars()}
+    why = await _day_check(db, on)
+
+    def local_day(t: datetime) -> date:
+        from zoneinfo import ZoneInfo
+
+        from app.core.config import settings
+        return t.astimezone(ZoneInfo(settings.institute_timezone)).date()
+
+    day_rows = []
+    for sec, c, g in rows:
+        r = calls.get((sec.id, on))
+        day_rows.append({"section_id": str(sec.id), "section": _label(c, g, sec), "class_teacher": people.get(sec.class_teacher_id, "") if sec.class_teacher_id else "",
+                         "taken": r is not None, "taken_by": takers.get(r.taken_by, "") if r and r.taken_by else "",
+                         "at": r.taken_at.isoformat() if r else None, "on_time": bool(r and local_day(r.taken_at) == on)})
+    days = await school_days(db, start, end)
+    stats: dict = {}
+    for sec, *_ in rows:
+        if not sec.class_teacher_id:
+            continue
+        st = stats.setdefault(sec.class_teacher_id, {"name": people.get(sec.class_teacher_id, ""), "due": 0, "on_time": 0, "late": 0, "never": 0})
+        for d in days:
+            r = calls.get((sec.id, d))
+            st["due"] += 1
+            if r is None:
+                st["never"] += 1
+            elif local_day(r.taken_at) == d:
+                st["on_time"] += 1
+            else:
+                st["late"] += 1
+    punct = sorted(({**v, "percent": round(100 * v["on_time"] / v["due"]) if v["due"] else None} for v in stats.values()), key=lambda x: (x["percent"] or 0, x["name"]))
+    return {"on": on.isoformat(), "closed": why, "sections": day_rows, "start": start.isoformat(), "end": end.isoformat(), "punctuality": punct}
+
+
+# ---- correction requests
+class FixIn(BaseModel):
+    section_id: uuid.UUID
+    on: date
+    marks: dict[uuid.UUID, str] = Field(max_length=500)
+    reason: str = Field(min_length=3, max_length=300)
+
+
+@router.post("/corrections", status_code=201, summary="Ask for a correction to a roll call the class teacher can no longer change")
+async def ask_correction(body: FixIn, request: Request, db: AsyncSession = Depends(get_db), user: User = Depends(ready_user)) -> dict:
+    sec = await _section_for(db, user, body.section_id)
+    if await db.get(RollCall, (sec.id, body.on)) is None:
+        raise ValidationFailed("That day's roll call was never taken: the office takes it from Needs attention.")
+    if (await db.execute(select(Correction.id).where(Correction.section_id == sec.id, Correction.on == body.on, Correction.state == Fix.PENDING))).first():
+        raise ValidationFailed("A correction for that day is already waiting.")
+    have = {a.student_id: a.mark for a in (await db.execute(select(Attendance).where(Attendance.on == body.on, Attendance.section_id == sec.id))).scalars()}
+    kids = {s.id: s for s in (await db.execute(select(Student).where(Student.section_id == sec.id))).scalars()}
+    changes = []
+    for sid, mark in body.marks.items():
+        if mark not in Mark.ALL:
+            raise ValidationFailed("A mark must be present, absent, late or leave.")
+        if sid not in kids:
+            raise ValidationFailed("One of those students is not in this section.")
+        was = have.get(sid, Mark.PRESENT)
+        if was != mark:
+            changes.append({"student_id": str(sid), "name": kids[sid].full_name, "was": was, "mark": mark})
+    if not changes:
+        raise ValidationFailed("Nothing would change: mark the students as they should be.")
+    c = Correction(section_id=sec.id, on=body.on, changes=changes, reason=sv.clean(body.reason), asked_by=user.id)
+    db.add(c)
+    await db.flush()
+    await record(db, "attendance.correction", actor=user, entity_type="section", entity_id=str(sec.id), request=request,
+                 summary=f"Correction asked for {body.on:%d/%m/%Y}: {len(changes)} student(s)")
+    return {"id": str(c.id), "changes": len(changes)}
+
+
+@router.get("/corrections", summary="Correction requests (the office: all; a teacher: their own)")
+async def corrections(state: str = Fix.PENDING, db: AsyncSession = Depends(get_db), user: User = Depends(ready_user)) -> dict:
+    if not (_office(user) or Role.TEACHER in user.role_codes):
+        raise NotAllowed("This is for teachers and the office.")
+    q = select(Correction).order_by(Correction.asked_at.desc()).limit(200)
+    if state in Fix.LABELS:
+        q = q.where(Correction.state == state)
+    if not _office(user):
+        q = q.where(Correction.asked_by == user.id)
+    items = (await db.execute(q)).scalars().all()
+    secs = {sec.id: _label(c, g, sec) for sec, c, g in await _section_rows(db, [Section.id.in_({x.section_id for x in items} or {uuid.UUID(int=0)})])}
+    names = {u.id: u.full_name for u in (await db.execute(select(User).where(User.id.in_({x.asked_by for x in items if x.asked_by} | {x.decided_by for x in items if x.decided_by} or {uuid.UUID(int=0)})))).scalars()}
+    waiting = (await db.execute(select(func.count()).select_from(Correction).where(Correction.state == Fix.PENDING,
+                                                                                   *([] if _office(user) else [Correction.asked_by == user.id])))).scalar_one()
+    return {"waiting": waiting, "can_decide": _office(user), "labels": Mark.LABELS, "states": Fix.LABELS,
+            "items": [{"id": str(x.id), "section": secs.get(x.section_id, ""), "section_id": str(x.section_id), "on": x.on.isoformat(), "changes": x.changes,
+                       "reason": x.reason, "state": x.state, "asked_by": names.get(x.asked_by, "") if x.asked_by else "", "asked_at": x.asked_at.isoformat(),
+                       "decided_by": names.get(x.decided_by, "") if x.decided_by else "", "note": x.note} for x in items]}
+
+
+class DecideIn(BaseModel):
+    approve: bool
+    note: str = Field(default="", max_length=300)
+
+
+@router.post("/corrections/{cid}/decide", summary="Approve a correction (the marks change, even in a locked month) or turn it down")
+async def decide(cid: uuid.UUID, body: DecideIn, request: Request, db: AsyncSession = Depends(get_db), user: User = Depends(require(*OFFICE))) -> dict:
+    c = await db.get(Correction, cid)
+    if c is None:
+        raise NotFound("No such request.")
+    if c.state != Fix.PENDING:
+        raise ValidationFailed("This request was already decided.")
+    if not body.approve and not body.note.strip():
+        raise ValidationFailed("Say why it is turned down: the teacher sees it.")
+    if body.approve:
+        have = {a.student_id: a for a in (await db.execute(select(Attendance).where(Attendance.on == c.on, Attendance.section_id == c.section_id))).scalars()}
+        for ch in c.changes:
+            sid = uuid.UUID(ch["student_id"])
+            a = have.get(sid)
+            if a is None:
+                db.add(Attendance(student_id=sid, on=c.on, section_id=c.section_id, mark=ch["mark"], note="Correction", marked_by=user.id))
+            else:
+                a.mark, a.marked_by = ch["mark"], user.id
+    c.state, c.decided_by, c.decided_at, c.note = (Fix.APPROVED if body.approve else Fix.REJECTED), user.id, datetime.now(timezone.utc), sv.clean(body.note)
+    await record(db, "attendance.correction", actor=user, entity_type="section", entity_id=str(c.section_id), request=request,
+                 summary=f"Correction for {c.on:%d/%m/%Y} " + ("approved" if body.approve else "turned down") + f": {len(c.changes)} student(s)")
+    return {"ok": True, "state": c.state}
+
+
+# ---- locking a month
+@router.get("/locks", summary="The months whose attendance is locked, and the months that can be locked")
+async def locks(db: AsyncSession = Depends(get_db), user: User = Depends(require(*OFFICE))) -> dict:
+    cur = await current_session(db)
+    have = {lk.month: lk for lk in (await db.execute(select(MonthLock))).scalars()}
+    names = {u.id: u.full_name for u in (await db.execute(select(User).where(User.id.in_({lk.locked_by for lk in have.values() if lk.locked_by} or {uuid.UUID(int=0)})))).scalars()}
+    months = []
+    if cur is not None:
+        d = cur.starts_on.replace(day=1)
+        today = school_today()
+        while d <= min(cur.ends_on, today):
+            m = f"{d.year}-{d.month:02d}"
+            lk = have.get(m)
+            pending = (await db.execute(select(func.count()).select_from(Correction).where(
+                Correction.state == Fix.PENDING, Correction.on >= d, Correction.on < (d.replace(day=28) + timedelta(days=4)).replace(day=1)))).scalar_one()
+            months.append({"month": m, "locked": lk is not None, "locked_by": names.get(lk.locked_by, "") if lk and lk.locked_by else "",
+                           "locked_at": lk.locked_at.isoformat() if lk else None, "past": (d.year, d.month) < (today.year, today.month), "waiting": pending})
+            d = (d.replace(day=28) + timedelta(days=4)).replace(day=1)
+    return {"months": months, "can_change": Role.ADMIN in user.role_codes}
+
+
+class LockIn(BaseModel):
+    month: str = Field(pattern=r"^\d{4}-\d{2}$")
+
+
+@router.post("/locks", summary="Lock a past month's attendance (school admins)")
+async def lock(body: LockIn, request: Request, db: AsyncSession = Depends(get_db), user: User = Depends(admin)) -> dict:
+    start, _ = month_bounds(body.month)
+    today = school_today()
+    if (start.year, start.month) >= (today.year, today.month):
+        raise ValidationFailed("Only a month that has ended can be locked.")
+    if await db.get(MonthLock, body.month) is None:
+        db.add(MonthLock(month=body.month, locked_by=user.id))
+    await record(db, "attendance.lock", actor=user, entity_type="month", entity_id=body.month, request=request, summary=f"Attendance of {body.month} locked")
+    return {"ok": True}
+
+
+@router.delete("/locks/{month}", summary="Unlock a month (school admins)")
+async def unlock(month: str, request: Request, db: AsyncSession = Depends(get_db), user: User = Depends(admin)) -> dict:
+    lk = await db.get(MonthLock, month)
+    if lk is not None:
+        await db.delete(lk)
+    await record(db, "attendance.lock", actor=user, entity_type="month", entity_id=month, request=request, summary=f"Attendance of {month} unlocked")
+    return {"ok": True}

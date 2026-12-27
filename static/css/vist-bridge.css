@@ -59,3 +59,5 @@ label { font-weight: 600; font-size: 0.82rem; color: var(--text-secondary); }
 .drawer-kbd { background: rgba(255, 255, 255, 0.16); color: #fff; border-color: rgba(255, 255, 255, 0.25); }
 .drawer-version { color: rgba(255, 255, 255, 0.65); font-size: 0.72rem; margin: 8px 12px 0; }
 body:has(.drawer.drawer-open) .demo-pill { display: none; }
+.td-daynav input { width: auto !important; min-height: 44px; }
+.ar-form input, .ar-form select { width: 100%; }
