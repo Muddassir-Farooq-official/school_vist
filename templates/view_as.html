@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "_icons.html" import nav_icon %}
+{% block title %}View as a person{% endblock %}
+{% block heading %}View as a person{% endblock %}
+{% block subtitle %}<div class="content-subtitle">See the portal exactly as a teacher, accountant, principal, parent or student sees it, to check their screens or help them on the phone. Read-only: nothing can be changed, and it ends by itself after 30 minutes.</div>{% endblock %}
+{% block content %}
+<section class="panel">
+  <div class="panel-header"><div class="panel-header-left"><div class="panel-icon-badge">{{ nav_icon("user") }}</div><h2>Find the person</h2></div></div>
+  <p class="panel-hint">A name, an employee code, a parent's mobile, or a student's name or admission number (it finds the student and their parent). Every view is kept in the audit log.</p>
+  <div class="sd-toolbar"><label class="sd-search" for="va-q">{{ nav_icon("search") }}<span class="sr-only">Find</span>
+    <input id="va-q" type="search" placeholder="At least 2 letters" autocomplete="off" /></label></div>
+  <div class="sd-table-wrap"><table class="sd-table"><thead><tr><th>Person</th><th>Roles</th><th class="sd-act"><span class="sr-only">View</span></th></tr></thead><tbody id="va-rows"></tbody></table></div>
+  <div class="empty-state" id="va-empty" hidden><strong>Nobody found</strong><p>Try another name or number.</p></div>
+</section>
+<section class="panel">
+  <div class="panel-header"><div class="panel-header-left"><div class="panel-icon-badge">{{ nav_icon("grid") }}</div><h2>Other offices</h2></div></div>
+  <p class="panel-hint">Or work as an office does, with your own sign-in: its menu and its home page. A bar at the top takes you back.</p>
+  <div class="row wrap"><a class="secondary-btn" href="/office/principal">{{ nav_icon("dashboard") }} Principal's office</a><a class="secondary-btn" href="/office/accounts">{{ nav_icon("fees") }} Accounts office</a></div>
+</section>
+<template id="va-eye">{{ nav_icon("eye") }}</template>
+{% endblock %}
+{% block scripts %}<script src="/static/js/view_as.js?v={{ version }}"></script>{% endblock %}

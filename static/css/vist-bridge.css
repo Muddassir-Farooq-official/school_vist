@@ -196,3 +196,11 @@ body:has(.sf-embed) .demo-pill { display: none; }
 .ch-add { display: flex; gap: 8px; }
 .ch-add input { flex: 1; min-width: 0; margin: 0; }
 .ch-lists .panel { margin: 0; }
+
+/* ---------------------------------------------------------------- View as and Other offices (11.7) */
+.va-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 var(--content-pad, 24px); margin-top: 12px; padding: 10px 14px; border-radius: 12px;
+  background: var(--yellow-50, #fffbeb); border: 1px solid var(--yellow-400, #facc15); color: var(--yellow-700, #a16207); font-size: .9rem; }
+.va-bar.office { background: var(--blue-50); border-color: var(--blue-500); color: var(--blue-700); }
+.va-bar svg { width: 18px; height: 18px; flex: none; }
+.va-bar span { flex: 1; min-width: 200px; }
+.va-exit { padding: 6px 14px; border-radius: 999px; border: 1px solid currentColor; background: var(--surface); color: inherit; font: inherit; font-weight: 600; font-size: .85rem; cursor: pointer; text-decoration: none; }

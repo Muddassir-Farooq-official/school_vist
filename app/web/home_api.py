@@ -9,7 +9,7 @@ from __future__ import annotations
 import uuid
 from datetime import date, datetime, timezone
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from fastapi.responses import FileResponse
 from sqlalchemy import distinct, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -135,8 +135,11 @@ async def _child_card(db: AsyncSession, s: Student) -> dict:
 
 
 @router.get("", summary="What this person's home page shows")
-async def home(db: AsyncSession = Depends(get_db), user: User = Depends(ready_user)) -> dict:
-    roles = set(user.role_codes)
+async def home(request: Request, db: AsyncSession = Depends(get_db), user: User = Depends(ready_user)) -> dict:
+    from app.web.office import office_of
+
+    office = office_of(request, user)
+    roles = {office} if office else set(user.role_codes)
     out: dict = {"name": user.full_name, "roles": sorted(roles), "now": datetime.now(timezone.utc).isoformat()}
     staff = roles & {Role.ADMIN, Role.PRINCIPAL, Role.ACCOUNTS}
     if Role.ADMIN in roles:

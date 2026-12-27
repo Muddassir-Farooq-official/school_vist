@@ -13,6 +13,8 @@ from app.core.config import settings
 
 _ph = PasswordHasher()
 COOKIE = "school_session"
+VIEW_COOKIE = "school_view"                            # a school admin viewing someone's screens, read-only (30 minutes)
+VIEW_MINUTES = 30
 PENDING_COOKIE = "school_two_step"                     # between the password and the authenticator code (5 minutes)
 
 
@@ -41,6 +43,12 @@ def make_pending_token(user_id: uuid.UUID, version: int) -> str:
     now = datetime.now(timezone.utc)
     return jwt.encode({"sub": str(user_id), "ver": version, "kind": "two_step", "iat": now, "exp": now + timedelta(minutes=5)},
                       settings.jwt_secret, algorithm="HS256")
+
+
+def make_view_token(admin_id: uuid.UUID, admin_version: int, user_id: uuid.UUID) -> str:
+    now = datetime.now(timezone.utc)
+    return jwt.encode({"sub": str(user_id), "va": str(admin_id), "va_ver": admin_version, "kind": "view", "iat": now,
+                       "exp": now + timedelta(minutes=VIEW_MINUTES)}, settings.jwt_secret, algorithm="HS256")
 
 
 def read_token(token: str) -> dict | None:

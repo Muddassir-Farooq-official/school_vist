@@ -1,5 +1,23 @@
 [
   {
+    "version": "11.7.0",
+    "date": "2026-12-27",
+    "title": "View as a person, and Other offices",
+    "summary": "School admins can see the portal exactly as a teacher, accountant, principal, parent or student sees it (read-only), and open the Principal's or Accounts office with their own sign-in.",
+    "changes": [
+      {
+        "kind": "new",
+        "for": "School admins",
+        "text": "Other offices → View as a person: find someone by name, code, mobile or a child's admission no. and open their screens. Read-only: nothing can be changed, it ends after 30 minutes or with Exit view, and every view is in the audit log. School admins cannot be viewed."
+      },
+      {
+        "kind": "new",
+        "for": "School admins",
+        "text": "Other offices → Principal's office and Accounts office: that office's menu and home page with your own sign-in; a bar at the top takes you back."
+      }
+    ]
+  },
+  {
     "version": "11.6.0",
     "date": "2026-12-27",
     "title": "Dropdown lists the school can change",
