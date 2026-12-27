@@ -61,3 +61,13 @@ label { font-weight: 600; font-size: 0.82rem; color: var(--text-secondary); }
 body:has(.drawer.drawer-open) .demo-pill { display: none; }
 .td-daynav input { width: auto !important; min-height: 44px; }
 .ar-form input, .ar-form select { width: 100%; }
+/* vist_lms's toolbars and add bars keep their fields on one line (school_vist's base style made every field full width). */
+.sd-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.sd-toolbar .sd-search { flex: 1 1 260px; min-width: 0; }
+.sd-toolbar select, .crs-add select, .crs-add input { width: auto !important; min-width: 0; }
+.crs-add input[type="number"], .dash-table td input[type="number"] { width: 90px !important; }
+.crs-add select { max-width: 260px; }
+.crs-program { min-width: 200px; }
+.sj-form input#sj-name { flex: 1 1 220px; }
+.sj-on { display: inline-flex; align-items: center; gap: 6px; }
+.panel-header select { width: auto !important; }

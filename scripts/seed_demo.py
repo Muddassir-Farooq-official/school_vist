@@ -18,6 +18,7 @@ import app.models  # noqa: E402,F401 - every table, so links between them resolv
 from datetime import date  # noqa: E402
 
 from app.auth.models import Role, User, UserRole  # noqa: E402
+from app.subjects.service import catalog_for  # noqa: E402
 from app.school.models import SUGGESTED_GROUPS, ClassGroup, School, SchoolClass, Section, Session, Subject  # noqa: E402
 from app.core.config import settings  # noqa: E402
 from app.core.db import SessionLocal  # noqa: E402
@@ -96,10 +97,11 @@ async def seed_school(s) -> str:
             own = SSC_GROUP if c.stage.startswith("SSC") else HSSC_GROUP if c.stage.startswith("HSSC") else {}
             n = 0
             for name, total, passing, practical in common:
-                s.add(Subject(class_id=c.id, name=name, total_marks=total, pass_marks=passing, practical_marks=practical, position=n)); n += 1
+                s.add(Subject(class_id=c.id, catalog_id=(await catalog_for(s, name)).id, name=name, total_marks=total, pass_marks=passing, practical_marks=practical, position=n)); n += 1
             for gname, subs in own.items():
                 for name, total, passing, practical in subs:
-                    s.add(Subject(class_id=c.id, group_id=groups[gname].id, name=name, total_marks=total, pass_marks=passing, practical_marks=practical, position=n)); n += 1
+                    s.add(Subject(class_id=c.id, group_id=groups[gname].id, catalog_id=(await catalog_for(s, name)).id, name=name, total_marks=total,
+                                  pass_marks=passing, practical_marks=practical, position=n)); n += 1
         added.append(f"{len(classes)} classes with their subjects")
     await s.flush()
     if not (await s.execute(select(func.count()).select_from(Section).where(Section.session_id == session.id))).scalar_one():
