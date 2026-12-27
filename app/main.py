@@ -28,6 +28,7 @@ from app.web.home_api import router as home_router
 from app.attendance.router import router as attendance_router
 from app.exams.router import router as exams_router
 from app.fees.challans import router as challans_router
+from app.choices.router import router as choices_router
 from app.timetable.router import router as timetable_router
 from app.timetable.wizard import router as timetable_wizard_router
 from app.staff.router import att as staff_att_router, router as staff_router
@@ -121,6 +122,7 @@ app.include_router(home_router)
 app.include_router(attendance_router)
 app.include_router(exams_router)
 app.include_router(challans_router)
+app.include_router(choices_router)
 app.include_router(timetable_router)
 app.include_router(timetable_wizard_router)
 app.include_router(staff_att_router)

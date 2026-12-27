@@ -21,7 +21,7 @@
     <button type="button" class="btn small" id="ap-reopen" hidden>Open again</button>
   </div>
   <div class="row wrap" id="ap-close-box" hidden>
-    <input id="ap-close-reason" maxlength="200" placeholder="Why not admitted (e.g. withdrew, did not come)" style="flex:1;min-width:220px" />
+    <input id="ap-close-reason" data-choices="admission_closed" maxlength="200" placeholder="Why not admitted (e.g. withdrew, did not come)" style="flex:1;min-width:220px" />
     <button type="button" class="btn small danger" id="ap-close">Close the application</button>
   </div>
   </div>
@@ -66,7 +66,7 @@
     <div><label for="ap-class">Class</label><select id="ap-class" required></select></div>
     <div id="ap-group-box" hidden><label for="ap-group">Group</label><select id="ap-group"></select></div>
     <div><label for="ap-own">Already a student here? Admission no.</label><input id="ap-own" maxlength="20" placeholder="e.g. 2025-014 (their record fills the form)" /></div>
-    <div><label for="ap-heard">How they heard of the school</label><input id="ap-heard" maxlength="80" /></div>
+    <div><label for="ap-heard">How they heard of the school</label><input id="ap-heard" data-choices="heard" maxlength="80" /></div>
   </div>
   <label for="ap-notes">Notes</label><input id="ap-notes" maxlength="500" />
 </section>
@@ -85,8 +85,8 @@
       <div><label for="ap-gender">Gender</label><select id="ap-gender"><option value="">Not known yet</option><option value="M">Male</option><option value="F">Female</option></select></div>
       <div><label for="ap-dob">Date of birth</label><input id="ap-dob" type="date" data-past="1980-01-01" /></div>
       <div><label for="ap-bform">B-Form number</label><input id="ap-bform" data-kind="id13" inputmode="numeric" maxlength="15" placeholder="12345-1234567-1" /></div>
-      <div><label for="ap-religion">Religion</label><input id="ap-religion" maxlength="30" value="Islam" /></div>
-      <div><label for="ap-nationality">Nationality</label><input id="ap-nationality" maxlength="40" value="Pakistani" /></div>
+      <div><label for="ap-religion">Religion</label><input id="ap-religion" data-choices="religion" maxlength="30" value="Islam" /></div>
+      <div><label for="ap-nationality">Nationality</label><input id="ap-nationality" data-choices="nationality" maxlength="40" value="Pakistani" /></div>
       <div><label for="ap-blood">Blood group</label><select id="ap-blood"><option value="">Not known</option></select></div>
       <div><label for="ap-medical">Medical notes</label><input id="ap-medical" maxlength="500" /></div>
     </div>
@@ -113,7 +113,7 @@
   <h2>Previous school</h2>
   <div class="grid3">
     <div><label for="ap-pschool">School</label><input id="ap-pschool" maxlength="150" /></div>
-    <div><label for="ap-pclass">Last class there</label><input id="ap-pclass" maxlength="40" /></div>
+    <div><label for="ap-pclass">Last class there</label><input id="ap-pclass" data-choices="previous_class" maxlength="40" /></div>
     <div><label for="ap-presult">Result / board roll no.</label><input id="ap-presult" maxlength="150" /></div>
   </div>
   <div class="grid3" id="ap-matric-box" hidden>

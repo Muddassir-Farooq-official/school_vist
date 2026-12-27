@@ -63,7 +63,7 @@
     <div><label for="f-name">Full name</label><input id="f-name" required maxlength="120" autocomplete="off"></div>
     <div><label for="f-gender">Gender</label><select id="f-gender"><option value="">-</option><option value="F">Female</option><option value="M">Male</option></select></div>
     <div><label for="f-cnic">CNIC</label><input id="f-cnic" data-kind="id13" inputmode="numeric" placeholder="12345-1234567-1"></div>
-    <div><label for="f-qualification">Qualification</label><input id="f-qualification" maxlength="120" placeholder="e.g. M.Sc. Mathematics, B.Ed."></div>
+    <div><label for="f-qualification">Qualification</label><input id="f-qualification" data-choices="qualification" maxlength="120" placeholder="e.g. M.Sc. Mathematics, B.Ed."></div>
   </div>
 </section>
 <section class="card ss-fs" data-tab="edit">
@@ -77,7 +77,7 @@
   <h2>Employment</h2>
   <div class="grid3">
     <div><label for="f-code">Employee code</label><input id="f-code" maxlength="40" autocomplete="off"><p class="hint" id="f-code-hint">Their username for signing in.</p></div>
-    <div><label for="f-designation">Designation</label><input id="f-designation" maxlength="80" placeholder="e.g. Teacher, Accountant, Coordinator"></div>
+    <div><label for="f-designation">Designation</label><input id="f-designation" data-choices="designation" maxlength="80" placeholder="e.g. Teacher, Accountant, Coordinator"></div>
     <div><label for="f-joined">Joined on</label><input id="f-joined" type="date" data-past></div>
     <div><label for="f-quota">Paid leave a session (days)</label><input id="f-quota" type="number" min="0" max="60" value="10"><p class="hint">Leave beyond this is cut from the salary.</p></div>
   </div>
@@ -95,7 +95,7 @@
     <p class="ss-hint" id="sp-status-text"></p>
     <div id="sp-leave" hidden>
       <div class="grid2"><div><label for="lv-on">Last day</label><input id="lv-on" type="date"></div>
-        <div><label for="lv-why">Reason</label><input id="lv-why" maxlength="200" placeholder="e.g. Resigned, moved city"></div></div>
+        <div><label for="lv-why">Reason</label><input id="lv-why" data-choices="staff_leaving" maxlength="200" placeholder="e.g. Resigned, moved city"></div></div>
       <p class="hint">Their sign-in stops at once, and they are no longer class teacher of any section. Their record and attendance are kept.</p>
       <div class="fx-actions"><button type="button" class="role-btn danger" id="lv-save">Record it</button><button type="button" class="btn" id="lv-cancel">Cancel</button></div>
     </div>

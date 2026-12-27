@@ -13,3 +13,4 @@ from app.exams.models import Exam, ExamMark, ExamSettings, Paper, Remark, Teachi
 from app.timetable.models import DiaryEntry, Period, Slot, SubjectLoad, TeacherBusy, TimetableDraft, TimetableSettings  # noqa: F401
 from app.staff.models import StaffDay, StaffProfile, StaffRegister  # noqa: F401
 from app.payroll.models import Advance, Allowance, PayRun, PaySlip, SalaryTerms  # noqa: F401
+from app.choices.models import ChoiceItem  # noqa: F401

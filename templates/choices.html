@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% from "_icons.html" import nav_icon %}
+{% block title %}Dropdown lists{% endblock %}
+{% block heading %}Dropdown lists{% endblock %}
+{% block subtitle %}<div class="content-subtitle">The choices in the school's forms. Change any list to suit your school; every box still has <b>Other…</b> to type something new.</div>{% endblock %}
+{% block content %}
+<div class="notice" id="ch-readonly" hidden>Only a school admin changes these lists.</div>
+<div class="ch-lists" id="ch-lists"></div>
+{% endblock %}
+{% block scripts %}<script src="/static/js/choices.js?v={{ version }}"></script>{% endblock %}

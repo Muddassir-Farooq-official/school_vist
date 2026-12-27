@@ -100,6 +100,11 @@ async def two_step_page(request: Request, user: User | None = Depends(optional_u
     return _page(request, "two_step.html", user, "two-step", required=user.needs_two_factor)
 
 
+@router.get("/admin/lists")
+async def lists_page(request: Request, user: User | None = Depends(optional_user)):
+    return await _roles_page(request, user, (Role.ADMIN, Role.PRINCIPAL), "choices.html", "choices")
+
+
 @router.get("/admin/setup")
 async def setup_page(request: Request, user: User | None = Depends(optional_user)):
     if user is None:
