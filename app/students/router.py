@@ -19,6 +19,7 @@ from app.core.db import get_db
 from app.core.deps import require
 from app.core.errors import Conflict, NotAllowed, NotFound, ValidationFailed
 from app.school.models import ClassGroup, School, SchoolClass, Section, Session
+from app.students.completeness import student_profile
 from app.students import service as sv
 from app.students.models import BLOOD_GROUPS, GENDERS, RELATIONS, Family, Status, Student
 
@@ -299,7 +300,7 @@ async def list_students(q: str = "", class_id: uuid.UUID | None = None, section_
     return {"total": total, "page": page, "size": size,
             "items": [{"id": str(s.id), "admission_no": s.admission_no, "full_name": s.full_name, "gender": s.gender, "father_name": f.father_name,
                        "mobile": f.mobile, "section": _label(c, g, sec) if sec and c else None, "roll_no": s.roll_no,
-                       "status": s.status, "has_photo": bool(s.photo)} for s, f, sec, c, g in rows]}
+                       "status": s.status, "has_photo": bool(s.photo), "profile": student_profile(s, f)} for s, f, sec, c, g in rows]}
 
 
 # ------------------------------------------------------------------ one student
@@ -325,7 +326,7 @@ async def get_student(student_id: uuid.UUID, db: AsyncSession = Depends(get_db),
             "section_id": str(s.section_id) if s.section_id else None, "section": _label(cls, g, sec) if sec and cls else None,
             "class_id": str(cls.id) if cls else None,
             "family": await _family_out(db, s.family), "student_sign_in": su.username if su else None, "parent_username": pu.username if pu else None,
-            "first_class": bool(cls and cls.id == await _first_class_id(db))}
+            "first_class": bool(cls and cls.id == await _first_class_id(db)), "profile": student_profile(s, s.family)}
 
 
 class StudentPatch(StudentIn):

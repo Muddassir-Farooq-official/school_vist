@@ -1,25 +1,40 @@
 {% extends "base.html" %}
 {% from "_icons.html" import nav_icon %}
-{% block title %}Staff{% endblock %}
-{% block heading %}Staff{% endblock %}
-{% block subtitle %}<div class="content-subtitle">Everyone who works at the school, with their roles and sign-in. Open one to change the record, give a new password or record that they left.</div>{% endblock %}
+{% block title %}Employees{% endblock %}
+{% block heading %}Employees{% endblock %}
+{% block subtitle %}<div class="content-subtitle">Everyone who works at the school. View one to see their record, pay and attendance, change their details, or manage their job, status and sign-in.</div>{% endblock %}
 {% block content %}
 <section class="panel sd-panel">
   <div class="sd-toolbar">
     <label class="sd-search" for="sf-q">{{ nav_icon("search") }}<span class="sr-only">Search</span>
       <input id="sf-q" type="search" placeholder="Name, employee code, designation or mobile" autocomplete="off" /></label>
     <div class="sd-tools">
-      <a class="secondary-btn" href="/staff/attendance">{{ nav_icon("attendance") }} Staff attendance</a>
-      <a class="role-btn" href="/staff/new" id="sf-add" hidden>{{ nav_icon("plus") }} Add staff</a>
+      <label class="sr-only" for="sf-status">Status</label>
+      <select id="sf-status" class="sd-select"><option value="active">Working</option><option value="left">Left</option><option value="all">Everyone</option></select>
+      <label class="sr-only" for="sf-job">Job title</label>
+      <select id="sf-job" class="sd-select"><option value="">All job titles</option></select>
+      <a class="role-btn" href="/staff/new" id="sf-add" hidden>{{ nav_icon("plus") }} Add employee</a>
+      <details class="sd-menu">
+        <summary class="secondary-btn" aria-label="More">{{ nav_icon("more") }} More</summary>
+        <div class="sd-menu-list">
+          <a href="/staff/attendance">{{ nav_icon("attendance") }} Staff attendance</a>
+          <a href="/staff/register">{{ nav_icon("file") }} Attendance register</a>
+          <a href="/payroll/salaries">{{ nav_icon("payroll") }} Salaries</a>
+          <a href="/payroll/advances">{{ nav_icon("fees") }} Advances</a>
+        </div>
+      </details>
     </div>
   </div>
-  <div class="ad-bar"><div class="step-chips" id="sf-show" role="tablist" aria-label="Show"></div></div>
   <p class="st-total" id="sf-count" aria-live="polite"></p>
   <div class="sd-table-wrap"><table class="sd-table">
-    <thead><tr><th>Name</th><th>Designation</th><th>Roles</th><th>Mobile</th><th>Sign-in</th></tr></thead>
+    <thead><tr><th>Employee</th><th>Job title</th><th>Mobile</th><th>Status</th><th>Profile</th><th class="sd-act"><span class="sr-only">View</span></th></tr></thead>
     <tbody id="sf-rows"></tbody>
   </table></div>
-  <div class="empty-state" id="sf-empty" hidden><strong>No staff</strong><p>Try another name.</p></div>
+  <div class="empty-state" id="sf-empty" hidden><strong>No employees found</strong><p>Try another name, or another status or job title.</p></div>
 </section>
+<dialog class="ss sf-dialog" id="student-sheet" aria-label="Employee record">
+  <iframe id="student-sheet-frame" title="Employee record" src="about:blank"></iframe>
+</dialog>
+<template id="st-eye">{{ nav_icon("eye") }}</template>
 {% endblock %}
-{% block scripts %}<script src="/static/js/staff.js?v={{ version }}"></script>{% endblock %}
+{% block scripts %}<script src="/static/js/sheet_dialog.js?v={{ version }}"></script><script src="/static/js/staff.js?v={{ version }}"></script>{% endblock %}

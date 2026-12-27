@@ -1,5 +1,43 @@
 [
   {
+    "version": "11.3.0",
+    "date": "2026-12-27",
+    "title": "Student and employee records, as in vist_lms",
+    "summary": "View a student or an employee from their list and the record opens over it, as in vist_lms: a header with the photo, status and quick buttons, then tabs. The lists show how complete each record is.",
+    "changes": [
+      {
+        "kind": "new",
+        "for": "The office",
+        "text": "A student's record has the tabs Overview (fees to pay, attendance, last exam, brothers and sisters; Admission, Personal, Contact & address), Guardians, Academics (results this session with the report card, and attendance), Fees, Edit details and Status & access (sign-ins, leaving or coming back, certificates)."
+      },
+      {
+        "kind": "new",
+        "for": "The office",
+        "text": "Click a student's photo on their record to change it: it is saved at once."
+      },
+      {
+        "kind": "new",
+        "for": "The office",
+        "text": "An employee's record has the tabs Overview (absent, late, leave taken and left; Employment, Personal, Contact & address), Pay & advances (salary, allowances, fund, advances to recover), Edit details and Job, status & access (sign-in and extra access, they left or came back, a new first password)."
+      },
+      {
+        "kind": "new",
+        "for": "The office",
+        "text": "Profile % on the Students and Employees lists: hover it to see what is still missing."
+      },
+      {
+        "kind": "changed",
+        "for": "The office",
+        "text": "Admit a student and Add employee open over the list. The Employees list filters by status and job title, and More has staff attendance, the register, salaries and advances."
+      },
+      {
+        "kind": "changed",
+        "for": "Everyone",
+        "text": "On a phone, a record opens as its own page with the same tabs."
+      }
+    ]
+  },
+  {
     "version": "11.2.0",
     "date": "2026-12-27",
     "title": "The Subjects page, as vist_lms's Courses",

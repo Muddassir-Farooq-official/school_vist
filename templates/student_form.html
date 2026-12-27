@@ -3,28 +3,63 @@
 {% block title %}{% if student_id %}Student{% else %}Admit a student{% endif %}{% endblock %}
 {% block heading %}{% if student_id %}Student{% else %}Admit a student{% endif %}{% endblock %}
 {% block subtitle %}{% if not student_id %}<div class="content-subtitle">Five short steps. Boxes marked * are needed.</div>{% endif %}{% endblock %}
+{% block shell %}{% if embed %}<main class="content-main content sf-embed">{{ self.content() }}</main>{% else %}{{ super() }}{% endif %}{% endblock %}
 {% block content %}
 <div id="sf" data-student="{{ student_id }}">
-<p class="stx-back"><a href="/students">{{ nav_icon("chevron-left") }} Students</a></p>
+{% if embed and not student_id %}<header class="sf-embed-head"><div><h2>Admit a student</h2><p class="ss-sub">Five short steps. Boxes marked * are needed.</p></div>
+  <button type="button" class="ss-icon-btn ss-close" id="sf-embed-close" title="Close" aria-label="Close">{{ nav_icon("close") }}</button></header>{% endif %}
+<p class="stx-back" id="sf-backlink"{% if embed %} hidden{% endif %}><a href="/students">{{ nav_icon("chevron-left") }} Students</a></p>
 
 {# ---------------------------------------------------------------- one student: the header and its tabs #}
-<section class="panel stx" id="sf-head" hidden>
+<section class="ss-shell sf-sheet" id="sf-head" hidden>
   <header class="ss-head">
-    <div class="ss-avatar-wrap"><span class="ss-avatar" id="sf-head-av"><img id="sf-head-photo" alt="" hidden /><span id="sf-head-initials" aria-hidden="true"></span></span></div>
+    <div class="ss-avatar-wrap">
+      <label class="ss-avatar is-editable" id="sf-head-av" for="sf-photo" title="Click to upload or replace the photo">
+        <img id="sf-head-photo" alt="" hidden /><span id="sf-head-initials" aria-hidden="true"></span>
+        <span class="ss-avatar-cam" aria-hidden="true">{{ nav_icon("camera") }}</span>
+      </label>
+    </div>
     <div class="ss-title">
       <h2 id="sf-head-name"></h2>
       <p class="ss-sub" id="sf-head-sub"></p>
       <div class="ss-chips" id="sf-head-chips"></div>
     </div>
+    <div class="ss-head-actions">
+      <a href="#" class="ss-icon-btn" id="sf-act-register" title="Attendance register" aria-label="Attendance register">{{ nav_icon("attendance") }}</a>
+      <button type="button" class="ss-icon-btn" id="sf-act-print" title="Print this record" aria-label="Print this record">{{ nav_icon("printer") }}</button>
+      <button type="button" class="ss-icon-btn" id="sf-act-docs" title="Leaving, certificates &amp; sign-ins" aria-label="Leaving, certificates and sign-ins">{{ nav_icon("folder") }}</button>
+      <a href="/students" class="ss-icon-btn ss-close" id="sf-close" title="Close" aria-label="Close">{{ nav_icon("close") }}</a>
+    </div>
   </header>
-  <nav class="ss-tabs portal-tabs" role="tablist" aria-label="Student record" id="sf-tabs">
-    <button type="button" class="ss-tab portal-tab active" role="tab" aria-selected="true" data-tab="profile">Profile</button>
-    <button type="button" class="ss-tab portal-tab" role="tab" aria-selected="false" data-tab="family">Family and siblings <span class="ss-count" id="sf-sib-count"></span></button>
-    <button type="button" class="ss-tab portal-tab" role="tab" aria-selected="false" data-tab="logins">Sign-ins</button>
-    <button type="button" class="ss-tab portal-tab" role="tab" aria-selected="false" data-tab="attendance">Attendance</button>
-    <button type="button" class="ss-tab portal-tab" role="tab" aria-selected="false" data-tab="fees">Fees</button>
-    <button type="button" class="ss-tab portal-tab" role="tab" aria-selected="false" data-tab="leaving">Leaving and certificates</button>
+  <nav class="ss-tabs" role="tablist" aria-label="Student record" id="sf-tabs">
+    <button type="button" class="ss-tab active" role="tab" aria-selected="true" data-tab="overview">Overview</button>
+    <button type="button" class="ss-tab" role="tab" aria-selected="false" data-tab="family">Guardians <span class="ss-count" id="sf-sib-count"></span></button>
+    <button type="button" class="ss-tab" role="tab" aria-selected="false" data-tab="academics">Academics</button>
+    <button type="button" class="ss-tab" role="tab" aria-selected="false" data-tab="fees">Fees</button>
+    <button type="button" class="ss-tab" role="tab" aria-selected="false" data-tab="edit">Edit details</button>
+    <button type="button" class="ss-tab" role="tab" aria-selected="false" data-tab="account">Status &amp; access</button>
   </nav>
+</section>
+
+<section class="ss-panel sf-overview" data-tab="overview" id="sf-overview" hidden>
+  <div class="ss-kpis" id="ov-kpis"></div>
+  <div class="ss-groups">
+    <section class="ss-group"><h3>Admission</h3><dl id="ov-admission"></dl></section>
+    <section class="ss-group"><h3>Personal</h3><dl id="ov-personal"></dl></section>
+    <section class="ss-group ss-group--wide"><h3>Contact &amp; address</h3><dl id="ov-contact"></dl></section>
+  </div>
+</section>
+
+<section class="ss-panel" data-tab="family" id="sf-guardians-card" hidden>
+  <h3 class="ss-h">Guardians</h3>
+  <div class="ss-cards" id="ov-guardians"></div>
+  <h3 class="ss-h">Emergency contact</h3>
+  <div class="ss-cards" id="ov-emergency"></div>
+</section>
+
+<section class="ss-panel" data-tab="academics" id="sf-results-card" hidden>
+  <h3 class="ss-h">Results this session</h3>
+  <div class="ss-cards" id="ov-results"></div>
 </section>
 
 {# ---------------------------------------------------------------- a new student: the steps #}
@@ -37,19 +72,19 @@
 </ol>
 
 <div class="notice" id="sf-none" hidden>There is no current session with sections yet. A school admin sets these up in <a href="/admin/setup#sections">School setup</a>.</div>
-<div class="notice" id="sf-gone-note" hidden>This student is not studying now, so their details cannot be changed. To bring them back, use <b>Leaving and certificates</b>.</div>
+<div class="notice" id="sf-gone-note" hidden>This student is not studying now, so their details cannot be changed. To bring them back, use <b>Status &amp; access</b>.</div>
 
 <form id="sf-form" novalidate>
-<section class="card" data-step="1" data-tab="profile">
-  <h2>Class</h2>
+<section class="card ss-fs" data-step="1" data-tab="edit">
+  <h2>Admission</h2>
   <div class="grid2">
     <div><label for="sf-section">Class and section</label><select id="sf-section" required></select><p class="hint" id="sf-section-hint"></p></div>
     <div id="sf-date-box"><label for="sf-date">Date of admission</label><input id="sf-date" type="date" required /></div>
   </div>
 </section>
 
-<section class="card" data-step="2" data-tab="profile">
-  <h2>Student</h2>
+<section class="card ss-fs" data-step="2" data-tab="edit">
+  <h2>Personal</h2>
   <div class="with-photo">
     <div class="photo-box">
       <img id="sf-photo-img" class="photo" alt="Student's photo" hidden />
@@ -70,8 +105,8 @@
   </div>
 </section>
 
-<section class="card" data-step="3" data-tab="family">
-  <h2>Family</h2>
+<section class="card ss-fs" data-step="3" data-tab="edit">
+  <h2>Guardian &amp; contact</h2>
   <p class="hint">Brothers and sisters are kept together by the father's or guardian's CNIC. Write it first: if the family is already here, the rest fills in.</p>
   <div class="grid2">
     <div><label for="sf-cnic">Father's / guardian's CNIC</label><input id="sf-cnic" data-kind="id13" inputmode="numeric" maxlength="15" placeholder="12345-1234567-1" required /></div>
@@ -89,7 +124,7 @@
   <label for="sf-address">Home address</label><input id="sf-address" maxlength="250" />
 </section>
 
-<section class="card" data-step="4" data-tab="profile" id="sf-prev-card">
+<section class="card ss-fs" data-step="4" data-tab="edit" id="sf-prev-card">
   <h2>Previous school</h2>
   <p class="hint" id="sf-prev-hint"></p>
   <div class="grid3">
@@ -99,9 +134,9 @@
   </div>
 </section>
 
-<section class="card" data-tab="family" id="sf-sibs-card" hidden>
-  <h2>Brothers and sisters</h2>
-  <div id="sf-sibs"></div>
+<section class="ss-panel" data-tab="family" id="sf-sibs-card" hidden>
+  <h3 class="ss-h">Brothers &amp; sisters at this school</h3>
+  <div class="ss-cards" id="sf-sibs"></div>
 </section>
 
 <section class="card" data-step="5" id="sf-check">
@@ -124,15 +159,10 @@
 
 {# ---------------------------------------------------------------- tabs of one student #}
 
-<section class="card" data-tab="logins" id="sf-logins-card" hidden>
-  <h2>Sign-ins</h2>
-  <p class="hint">The parent signs in with their mobile number; a student with their admission number. A new first password works once: they then choose their own.</p>
-  <div class="logins" id="sf-logins"></div>
-</section>
 
-<section class="card" data-tab="attendance" id="sf-att-card" hidden>
+<section class="card" data-tab="academics" id="sf-att-card" hidden>
   <div class="item-head"><h2>Attendance</h2><a class="btn small" id="sf-att-register" href="/attendance#registers">Open the register</a></div>
-  <div class="kpi-row" id="sf-att-kpis"></div>
+  <div class="ss-kpis sf-att-kpis" id="sf-att-kpis"></div>
   <h3>Recent absences and leave</h3>
   <div id="sf-att-away"></div>
 </section>
@@ -164,7 +194,14 @@
   <div class="row wrap fx-actions"><button type="button" class="role-btn" id="fe-save">Save</button></div>
 </section>
 
-<section class="card" data-tab="leaving" id="sf-leave-card" hidden>
+<div class="ss-blocks sf-blocks" data-tab="account" id="sf-account" hidden>
+<section class="card ss-block" data-tab="account" id="sf-logins-card" hidden>
+  <h2>Sign-ins</h2>
+  <p class="hint">The parent signs in with their mobile number; a student with their admission number. A new first password works once: they then choose their own.</p>
+  <div class="logins" id="sf-logins"></div>
+</section>
+
+<section class="card ss-block" data-tab="account" id="sf-leave-card" hidden>
   <h2>Leaving</h2>
   <div id="sf-leave-active">
     <p class="hint">When the student leaves or is struck off, their record stays here: they can be admitted again later with the same admission number.</p>
@@ -186,7 +223,7 @@
   </div>
 </section>
 
-<section class="card" data-tab="leaving" id="sf-cert-card" hidden>
+<section class="card ss-block" data-tab="account" id="sf-cert-card" hidden>
   <h2>Certificates</h2>
   <div id="ct-list"></div>
   <p class="hint">Unpaid dues are not checked yet: that comes with Fees.</p>
@@ -198,6 +235,7 @@
     <div class="stx-end"><button type="button" class="btn" id="ct-issue">Give the certificate</button></div>
   </div>
 </section>
+</div>
 
 <section class="card slip" id="sf-done" hidden>
   <h2 id="sf-done-title"></h2>
@@ -207,7 +245,7 @@
     <button type="button" class="btn" id="sf-print">Print</button>
     <button type="button" class="btn" id="sf-adm-challan" hidden>Print the admission challan</button>
     <a class="btn" id="sf-open">Open the student</a>
-    <a class="btn primary" href="/students/new" style="margin-top:0">Admit another</a>
+    <a class="btn primary" href="/students/new{% if embed %}?embed=1{% endif %}" style="margin-top:0">Admit another</a>
   </div>
 </section>
 </div>

@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.students.completeness import staff_profile
 from app.attendance.models import Mark
 from app.attendance.router import current_session, holidays_between, off_reason
 from app.audit.service import record
@@ -48,7 +49,8 @@ def _row(u: User, p: StaffProfile | None) -> dict:
             "parent_too": Role.PARENT in u.role_codes, "designation": p.designation if p else "", "mobile": p.mobile if p else "",
             "joined_on": p.joined_on.isoformat() if p and p.joined_on else None,
             "left_on": p.left_on.isoformat() if p and p.left_on else None, "active": u.is_active,
-            "signed_in": u.last_login_at.isoformat() if u.last_login_at else None, "signs_in": p.signs_in if p else True}
+            "signed_in": u.last_login_at.isoformat() if u.last_login_at else None, "signs_in": p.signs_in if p else True,
+            "profile": staff_profile(p)}
 
 
 async def next_code(db: AsyncSession) -> str:

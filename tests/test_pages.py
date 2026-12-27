@@ -68,7 +68,7 @@ async def test_student_and_admission_pages_steps_and_tabs(client, school):
     a = (await client.post("/api/v1/students", json=admit_body(school["places"][("A", "Playgroup")], await photo(client)))).json()
     pages = {"/students": ['id="st-filters"', 'class="sd-table"'],
              "/students/new": ['id="sf-steps"', 'data-step="5"', "Check and admit"],
-             f"/students/{a['id']}": ['data-tab="family"', 'data-tab="logins"', 'data-tab="leaving"'],
+             f"/students/{a['id']}": ['data-tab="overview"', 'data-tab="family"', 'data-tab="academics"', 'data-tab="edit"', 'data-tab="account"', 'Status &amp; access'],
              "/admissions/new": ['id="ap-steps"', "Check and save"]}
     for path, marks in pages.items():
         r = await client.get(path, headers={"Accept": "text/html"})

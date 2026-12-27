@@ -1,49 +1,120 @@
 {% extends "base.html" %}
 {% from "_icons.html" import nav_icon %}
-{% block title %}{{ "Add staff" if not staff_id else "Staff" }}{% endblock %}
-{% block heading %}<a href="/staff" class="stx-back">{{ nav_icon("chevron-left") }} Staff</a>{% endblock %}
+{% block title %}{{ "Add an employee" if not staff_id else "Employee" }}{% endblock %}
+{% block heading %}{{ "Add an employee" if not staff_id else "Employee" }}{% endblock %}
+{% block shell %}{% if embed %}<main class="content-main content sf-embed">{{ self.content() }}</main>{% else %}{{ super() }}{% endif %}{% endblock %}
 {% block content %}
-<div id="sp" data-id="{{ staff_id or '' }}">
-<section class="card ss-head" id="sp-head" hidden>
-  <div class="sd-who"><div><span class="sd-avatar" id="sp-ini"></span><span class="sd-name"><strong id="sp-name"></strong><small id="sp-sub"></small></span></div></div>
-  <div class="row wrap" id="sp-actions"></div>
+<div id="sp" class="sp-sheet-page" data-id="{{ staff_id or '' }}">
+<p class="stx-back" id="sp-backlink"{% if embed %} hidden{% endif %}><a href="/staff">{{ nav_icon("chevron-left") }} Employees</a></p>
+
+{% if embed and not staff_id %}<header class="sf-embed-head"><div><h2>Add an employee</h2><p class="ss-sub">Boxes marked * are needed. Their sign-in is made at once.</p></div>
+  <button type="button" class="ss-icon-btn ss-close" id="sp-embed-close" title="Close" aria-label="Close">{{ nav_icon("close") }}</button></header>{% endif %}
+
+{# ---------------------------------------------------------------- one employee: vist_lms's employee sheet #}
+<section class="ss-shell sf-sheet" id="sp-head" hidden>
+  <header class="ss-head">
+    <div class="ss-avatar-wrap"><span class="ss-avatar" id="sp-ini" aria-hidden="true"></span></div>
+    <div class="ss-title">
+      <h2 id="sp-name"></h2>
+      <p class="ss-sub" id="sp-sub"></p>
+      <div class="ss-chips" id="sp-chips"></div>
+    </div>
+    <div class="ss-head-actions">
+      <a href="/staff/register" class="ss-icon-btn" id="sp-act-att" title="Staff attendance register" aria-label="Staff attendance register">{{ nav_icon("attendance") }}</a>
+      <button type="button" class="ss-icon-btn" id="sp-act-print" title="Print this record" aria-label="Print this record">{{ nav_icon("printer") }}</button>
+      <button type="button" class="ss-icon-btn" id="sp-act-access" title="Job, status &amp; access" aria-label="Job, status and access">{{ nav_icon("key") }}</button>
+      <a href="/staff" class="ss-icon-btn ss-close" id="sp-close" title="Close" aria-label="Close">{{ nav_icon("close") }}</a>
+    </div>
+  </header>
+  <nav class="ss-tabs" role="tablist" aria-label="Employee record" id="sp-tabs">
+    <button type="button" class="ss-tab active" role="tab" aria-selected="true" data-tab="overview">Overview</button>
+    <button type="button" class="ss-tab" role="tab" aria-selected="false" data-tab="pay">Pay &amp; advances</button>
+    <button type="button" class="ss-tab" role="tab" aria-selected="false" data-tab="edit">Edit details</button>
+    <button type="button" class="ss-tab" role="tab" aria-selected="false" data-tab="access">Job, status &amp; access</button>
+  </nav>
 </section>
+
+<section class="ss-panel" data-tab="overview" hidden>
+  <div class="ss-kpis" id="ov-kpis"></div>
+  <div class="ss-groups">
+    <section class="ss-group"><h3>Employment</h3><dl id="ov-job"></dl></section>
+    <section class="ss-group"><h3>Personal</h3><dl id="ov-personal"></dl></section>
+    <section class="ss-group ss-group--wide"><h3>Contact &amp; address</h3><dl id="ov-contact"></dl></section>
+  </div>
+</section>
+
+<section class="ss-panel" data-tab="pay" hidden>
+  <div class="ss-kpis" id="pay-kpis"></div>
+  <div class="ss-groups">
+    <section class="ss-group"><h3>Salary</h3><dl id="pay-salary"></dl></section>
+    <section class="ss-group"><h3>Allowances</h3><dl id="pay-allow"></dl></section>
+  </div>
+  <h3 class="ss-h">Advances</h3>
+  <div class="ss-cards" id="pay-adv"></div>
+  <p class="ss-hint sp-pay-links" id="pay-links"><a href="/payroll/salaries">Change the salary on Salaries</a> · <a href="/payroll/advances">Give an advance</a> · <a href="/payroll">Pay sheets</a></p>
+</section>
+
+<div class="notice" id="sp-left" hidden></div>
+
+<form id="sp-form" novalidate>
+<section class="card ss-fs" data-tab="edit">
+  <h2>Personal</h2>
+  <div class="grid3">
+    <div><label for="f-name">Full name</label><input id="f-name" required maxlength="120" autocomplete="off"></div>
+    <div><label for="f-gender">Gender</label><select id="f-gender"><option value="">-</option><option value="F">Female</option><option value="M">Male</option></select></div>
+    <div><label for="f-cnic">CNIC</label><input id="f-cnic" data-kind="id13" inputmode="numeric" placeholder="12345-1234567-1"></div>
+    <div><label for="f-qualification">Qualification</label><input id="f-qualification" maxlength="120" placeholder="e.g. M.Sc. Mathematics, B.Ed."></div>
+  </div>
+</section>
+<section class="card ss-fs" data-tab="edit">
+  <h2>Contact &amp; address</h2>
+  <div class="grid3">
+    <div><label for="f-mobile">Mobile</label><input id="f-mobile" data-kind="mobile" inputmode="tel" placeholder="0300-1234567"></div>
+    <div class="span-2"><label for="f-address">Address</label><input id="f-address" maxlength="300"></div>
+  </div>
+</section>
+<section class="card ss-fs" data-tab="edit" id="sp-job-card">
+  <h2>Employment</h2>
+  <div class="grid3">
+    <div><label for="f-code">Employee code</label><input id="f-code" maxlength="40" autocomplete="off"><p class="hint" id="f-code-hint">Their username for signing in.</p></div>
+    <div><label for="f-designation">Designation</label><input id="f-designation" maxlength="80" placeholder="e.g. Teacher, Accountant, Coordinator"></div>
+    <div><label for="f-joined">Joined on</label><input id="f-joined" type="date" data-past></div>
+    <div><label for="f-quota">Paid leave a session (days)</label><input id="f-quota" type="number" min="0" max="60" value="10"><p class="hint">Leave beyond this is cut from the salary.</p></div>
+  </div>
+</section>
+<div class="ss-blocks sp-blocks" data-tab="access">
+  <section class="card ss-block" data-tab="access" id="sp-roles-card">
+    <h2>Sign-in and extra access</h2>
+    <p class="ss-hint">What they can do after signing in. School admins change setup and staff; accounts take fees and run payroll.</p>
+    <label class="sp-role sp-signs"><input type="checkbox" id="f-signs" checked> Signs in to the portal</label>
+    <p class="hint" id="f-signs-hint" hidden>Support staff (peon, guard, driver ...): kept for attendance and pay only, with no sign-in.</p>
+    <div id="f-roles" class="sp-role-list"></div>
+  </section>
+  <section class="card ss-block" data-tab="access" id="sp-status-card" hidden>
+    <h2>Status</h2>
+    <p class="ss-hint" id="sp-status-text"></p>
+    <div id="sp-leave" hidden>
+      <div class="grid2"><div><label for="lv-on">Last day</label><input id="lv-on" type="date"></div>
+        <div><label for="lv-why">Reason</label><input id="lv-why" maxlength="200" placeholder="e.g. Resigned, moved city"></div></div>
+      <p class="hint">Their sign-in stops at once, and they are no longer class teacher of any section. Their record and attendance are kept.</p>
+      <div class="fx-actions"><button type="button" class="role-btn danger" id="lv-save">Record it</button><button type="button" class="btn" id="lv-cancel">Cancel</button></div>
+    </div>
+    <div class="ss-inline" id="sp-status-actions"></div>
+  </section>
+  <section class="card ss-block" data-tab="access" id="sp-pass-card" hidden>
+    <h2>Sign-in password</h2>
+    <p class="ss-hint">Forgot the password? Give a new first password: it works once, then they choose their own.</p>
+    <div class="ss-inline" id="sp-pass-actions"></div>
+  </section>
+</div>
+<div class="stx-bar" id="sp-bar"><div class="stx-bar-row"><span class="stx-bar-gap"></span><button type="submit" class="role-btn" id="f-save">Add and make the sign-in</button></div></div>
+</form>
+
 <section class="card sp-cred-card" id="sp-pw" hidden>
   <h2>Sign-in for <span id="pw-who"></span></h2>
   <div class="sp-cred"><div><small>Username</small><b class="mono" id="pw-code"></b></div><div><small>First password</small><b class="mono" id="pw-pass"></b></div></div>
   <p class="hint">Give this to them now, or print it: the password is shown only once. They choose their own at the first sign-in.</p>
   <div class="fx-actions"><button type="button" class="secondary-btn" id="pw-print">{{ nav_icon("printer") }} Print</button><button type="button" class="btn" id="pw-done">Done</button></div>
-</section>
-<div class="notice" id="sp-left" hidden></div>
-<div class="kpi-row" id="sp-att" hidden></div>
-<form class="card" id="sp-form" novalidate>
-  <h2 id="sp-title">Add a member of staff</h2>
-  <div class="grid2">
-    <div><label for="f-name">Full name</label><input id="f-name" required maxlength="120" autocomplete="off"></div>
-    <div><label for="f-code">Employee code</label><input id="f-code" maxlength="40" autocomplete="off"><p class="hint" id="f-code-hint">Their username for signing in.</p></div>
-    <div><label for="f-designation">Designation</label><input id="f-designation" maxlength="80" placeholder="e.g. Teacher, Accountant, Coordinator"></div>
-    <div><label for="f-qualification">Qualification</label><input id="f-qualification" maxlength="120" placeholder="e.g. M.Sc. Mathematics, B.Ed."></div>
-    <div><label for="f-cnic">CNIC</label><input id="f-cnic" data-kind="id13" inputmode="numeric" placeholder="12345-1234567-1"></div>
-    <div><label for="f-mobile">Mobile</label><input id="f-mobile" data-kind="mobile" inputmode="tel" placeholder="0300-1234567"></div>
-    <div><label for="f-gender">Gender</label><select id="f-gender"><option value="">-</option><option value="F">Female</option><option value="M">Male</option></select></div>
-    <div><label for="f-joined">Joined on</label><input id="f-joined" type="date" data-past></div>
-    <div><label for="f-quota">Paid leave a session (days)</label><input id="f-quota" type="number" min="0" max="60" value="10"><p class="hint">Leave beyond this is cut from the salary.</p></div>
-  </div>
-  <label for="f-address">Address</label><input id="f-address" maxlength="300">
-  <fieldset class="sp-roles"><legend>Sign-in and roles</legend>
-    <label class="sp-role sp-signs"><input type="checkbox" id="f-signs" checked> Signs in to the portal</label>
-    <p class="hint" id="f-signs-hint" hidden>Support staff (peon, guard, driver ...): kept for attendance and pay only, with no sign-in.</p>
-    <div id="f-roles" class="sp-role-list"></div>
-    <p class="hint">What they can do after signing in. School admins change setup and staff; accounts take fees and run payroll.</p>
-  </fieldset>
-  <div class="fx-actions"><button type="submit" class="role-btn" id="f-save">Add and make the sign-in</button></div>
-</form>
-<section class="card" id="sp-leave" hidden>
-  <h2>Record that they left</h2>
-  <p class="hint">Their sign-in stops at once, and they are no longer class teacher of any section. Their record and attendance are kept.</p>
-  <div class="grid2"><div><label for="lv-on">Last day</label><input id="lv-on" type="date" required></div>
-    <div><label for="lv-why">Reason</label><input id="lv-why" maxlength="200" placeholder="e.g. Resigned, moved city"></div></div>
-  <div class="fx-actions"><button type="button" class="role-btn danger" id="lv-save">Record it</button><button type="button" class="btn" id="lv-cancel">Cancel</button></div>
 </section>
 </div>
 {% endblock %}

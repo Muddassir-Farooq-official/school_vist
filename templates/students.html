@@ -2,7 +2,7 @@
 {% from "_icons.html" import nav_icon %}
 {% block title %}Students{% endblock %}
 {% block heading %}Students{% endblock %}
-{% block subtitle %}<div class="content-subtitle">Every student on record. Open one to change their details, family or section, give a sign-in, or print a certificate.</div>{% endblock %}
+{% block subtitle %}<div class="content-subtitle">Every student on record. View one to see their profile, guardians, results and fees, change their details, or manage sign-ins and certificates.</div>{% endblock %}
 {% block content %}
 <section class="panel sd-panel">
   <div class="sd-toolbar">
@@ -16,7 +16,7 @@
           <a href="/students/upload">{{ nav_icon("cloud-upload") }} Upload from Excel</a>
         </div>
       </details>
-      <a class="role-btn" href="/students/new">{{ nav_icon("plus") }} Admit a student</a>
+      <a class="role-btn" href="/students/new" id="st-admit">{{ nav_icon("plus") }} Admit a student</a>
     </div>
   </div>
   <div class="st-filters" id="st-filters" hidden>
@@ -34,7 +34,7 @@
   <p class="st-total" id="st-count" aria-live="polite"></p>
   <div class="sd-table-wrap">
     <table class="sd-table">
-      <thead><tr><th>Student</th><th>Class</th><th>Father</th><th>Mobile</th><th>Status</th><th class="sd-act"><span class="sr-only">Open</span></th></tr></thead>
+      <thead><tr><th>Student</th><th>Class</th><th>Father &amp; mobile</th><th>Status</th><th>Profile</th><th class="sd-act"><span class="sr-only">View</span></th></tr></thead>
       <tbody id="st-rows"></tbody>
     </table>
   </div>
@@ -44,5 +44,9 @@
   </div>
   <div class="pager"><button type="button" class="btn" id="st-prev">Previous</button><span class="hint" id="st-page"></span><button type="button" class="btn" id="st-next">Next</button></div>
 </section>
+<dialog class="ss sf-dialog" id="student-sheet" aria-label="Student record">
+  <iframe id="student-sheet-frame" title="Student record" src="about:blank"></iframe>
+</dialog>
+<template id="st-eye">{{ nav_icon("eye") }}</template>
 {% endblock %}
-{% block scripts %}<script src="/static/js/students.js?v={{ version }}"></script>{% endblock %}
+{% block scripts %}<script src="/static/js/sheet_dialog.js?v={{ version }}"></script><script src="/static/js/students.js?v={{ version }}"></script>{% endblock %}

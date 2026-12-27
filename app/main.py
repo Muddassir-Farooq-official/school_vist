@@ -45,7 +45,7 @@ app = FastAPI(title=settings.app_name, version=VERSION, docs_url=None if setting
 errors.install(app)
 
 CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; "
-       "connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
+       "connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'")
 
 
 @app.middleware("http")
@@ -54,7 +54,7 @@ async def security_headers(request: Request, call_next):
     response.headers.setdefault("Content-Security-Policy", CSP)
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("Referrer-Policy", "same-origin")
-    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
     if settings.cookie_secure:
         response.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
     return response
