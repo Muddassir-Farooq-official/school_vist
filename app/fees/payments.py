@@ -197,7 +197,16 @@ async def payments(start: date | None = None, end: date | None = None, method: s
     rows = (await db.execute(query.order_by(Payment.paid_on, Payment.serial).limit(2000))).all()
     live = [p for p, _, _ in rows if not p.cancelled]
     by = {m: sum(p.amount + p.fine for p in live if p.method == m) for m in Method.ALL}
-    return {"start": start.isoformat(), "end": end.isoformat(), "count": len(live), "total": sum(by.values()), "fines": sum(p.fine for p in live),
+    from app.fees.refunds import HOW, paid_out
+
+    back = await paid_out(db, start, end)
+    kids = {k.id: k for k in (await db.execute(select(Student).where(Student.id.in_([r.student_id for r in back] or [uuid.uuid4()])))).scalars()}
+    refunds = [{"id": str(r.id), "paid_on": r.paid_on.isoformat() if r.paid_on else None, "amount": r.amount, "how": HOW[r.how], "reason": r.reason,
+                "student": kids[r.student_id].full_name if r.student_id in kids else "", "admission_no": kids[r.student_id].admission_no if r.student_id in kids else ""}
+               for r in back]
+    out_cash = sum(r.amount for r in back if r.how == "CASH")
+    return {"refunds": refunds, "refunded": sum(r.amount for r in back), "refunded_cash": out_cash,
+            "start": start.isoformat(), "end": end.isoformat(), "count": len(live), "total": sum(by.values()), "fines": sum(p.fine for p in live),
             "by_method": by, "methods": Method.LABELS,
             "items": [{**_pay_out(p), "student": s.full_name, "admission_no": s.admission_no, "challan": c.number, "class": c.class_label} for p, s, c in rows]}
 

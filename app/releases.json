@@ -1,5 +1,38 @@
 [
   {
+    "version": "11.10.0",
+    "date": "2026-12-27",
+    "title": "Refunds, credit and previous dues",
+    "summary": "Give money back (paid twice, admission cancelled, security deposit on leaving) in cash, by bank, or as credit off the next challan, with a school admin's approval; and bring in dues from before the portal.",
+    "changes": [
+      {
+        "kind": "new",
+        "for": "School admins, accounts",
+        "text": "Fees → Refunds & previous dues: ask for a refund for a student: paid twice / overpaid, admission cancelled (up to what was paid on the admission challan), or the security deposit on leaving (what was paid and not yet given back). Give it back in cash or by bank, or keep it as credit."
+      },
+      {
+        "kind": "new",
+        "for": "School admins",
+        "text": "Refunds wait on Approvals (a school admin's own counts at once). Credit comes off the student's next challan; cancelling that challan gives the credit back."
+      },
+      {
+        "kind": "new",
+        "for": "School admins",
+        "text": "A kind of fee can be marked as a security deposit (given back when the student leaves)."
+      },
+      {
+        "kind": "new",
+        "for": "School admins, accounts",
+        "text": "Bring in previous dues: paste admission no., amount, note from the old register; check first (unknown or repeated numbers are listed); they go on each student's next challan as Previous dues."
+      },
+      {
+        "kind": "changed",
+        "for": "Accounts",
+        "text": "Fees received shows refunds paid out and the net cash; a student's Fees tab shows their credit."
+      }
+    ]
+  },
+  {
     "version": "11.9.0",
     "date": "2026-12-27",
     "title": "Fines and charges, and Approvals",

@@ -58,6 +58,7 @@ class FeeHead(IdMixin, TimeMixin, Base):
     kind: Mapped[str] = mapped_column(String(8), nullable=False, default=Kind.MONTHLY)
     months: Mapped[str] = mapped_column(String(40), nullable=False, default="")           # MONTHS: "4" or "9,3" (month numbers)
     is_tuition: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)      # discounts come off this one (only one head)
+    refundable: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")   # a security deposit: given back on leaving
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     position: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
 
@@ -206,8 +207,9 @@ class Payment(IdMixin, TimeMixin, Base):
 class ChargeKind:
     FINE = "FINE"              # late coming, discipline, a lost ID card, damage …
     CHARGE = "CHARGE"          # extra classes, a trip, the board's exam fee, books, uniform, lunch or van by the day
-    ALL = (FINE, CHARGE)
-    LABELS = {FINE: "Fine", CHARGE: "Charge"}
+    DUES = "DUES"              # dues from before the portal (11.10: Previous dues), brought in once
+    ALL = (FINE, CHARGE, DUES)
+    LABELS = {FINE: "Fine", CHARGE: "Charge", DUES: "Previous dues"}
 
 
 class ChargeItem(IdMixin, Base):
@@ -251,3 +253,47 @@ class StudentCharge(IdMixin, TimeMixin, Base):
     asked_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     decided_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     decision_note: Mapped[str] = mapped_column(String(200), nullable=False, default="")
+# ------------------------------------------------------------------ refunds and credit (11.10)
+class RefundKind:
+    OVERPAID = "OVERPAID"      # paid twice, or more than was owed
+    ADMISSION = "ADMISSION"    # the admission was cancelled: part of the admission fee back
+    DEPOSIT = "DEPOSIT"        # the security deposit, given back when the student leaves
+    ALL = (OVERPAID, ADMISSION, DEPOSIT)
+    LABELS = {OVERPAID: "Paid twice / overpaid", ADMISSION: "Admission cancelled", DEPOSIT: "Security deposit on leaving"}
+
+
+class RefundStatus:
+    ASKED = "ASKED"            # waits for a school admin (Approvals)
+    PAID = "PAID"              # money given back
+    CREDITED = "CREDITED"      # kept as credit: comes off the next challan
+    TURNED_DOWN = "TURNED_DOWN"
+    LABELS = {ASKED: "Waiting for approval", PAID: "Paid back", CREDITED: "Credit on the next challan", TURNED_DOWN: "Turned down"}
+
+
+class Refund(IdMixin, TimeMixin, Base):
+    """Money owed back to a family: paid back (cash or bank) or kept as credit for the next challan. A school admin approves it."""
+    __tablename__ = "fee_refunds"
+    __table_args__ = (CheckConstraint("amount > 0", name="amount"), CheckConstraint("how IN ('CASH', 'BANK', 'CREDIT')", name="how"))
+
+    student_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("students.id", ondelete="RESTRICT"), nullable=False, index=True)
+    kind: Mapped[str] = mapped_column(String(10), nullable=False)
+    amount: Mapped[int] = mapped_column(Integer, nullable=False)
+    how: Mapped[str] = mapped_column(String(6), nullable=False)                           # CASH / BANK back, or CREDIT on the next challan
+    reference: Mapped[str] = mapped_column(String(60), nullable=False, default="")        # the receipt or bank scroll it is about
+    reason: Mapped[str] = mapped_column(String(200), nullable=False)
+    status: Mapped[str] = mapped_column(String(12), nullable=False, default=RefundStatus.ASKED, index=True)
+    asked_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    decided_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    decision_note: Mapped[str] = mapped_column(String(200), nullable=False, default="")
+    paid_on: Mapped[date | None] = mapped_column(Date, nullable=True, index=True)          # cash or bank: the day it was given back
+
+
+class Credit(IdMixin, TimeMixin, Base):
+    """A student's credit: + from a refund kept as credit, − when it comes off a challan."""
+    __tablename__ = "fee_credits"
+
+    student_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("students.id", ondelete="CASCADE"), nullable=False, index=True)
+    amount: Mapped[int] = mapped_column(Integer, nullable=False)
+    refund_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("fee_refunds.id", ondelete="SET NULL"), nullable=True)
+    challan_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("fee_challans.id", ondelete="SET NULL"), nullable=True)
+    note: Mapped[str] = mapped_column(String(200), nullable=False, default="")
