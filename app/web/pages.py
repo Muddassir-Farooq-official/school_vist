@@ -38,8 +38,8 @@ def _page(request: Request, name: str, user: User | None, active: str = "", **ex
 
     office = office_of(request, user)
     viewing_by = getattr(user, "viewing_by", None) if user else None
-    shown_roles = [office] if office else (user.role_codes if user else [])
-    menu = menu_for(shown_roles) if user else []
+    shown_roles = [office] if office else (user.base_role_codes if user else [])
+    menu = menu_for(user.base_role_codes if user and not office else shown_roles, None if office else getattr(user, "areas", None)) if user else []
     brand = getattr(request.state, "brand", None) or {"name": settings.institute_name, "short_name": settings.institute_name, "initials": "S",
                                                       "has_logo": False, "logo_url": "", "is_demo": settings.demo_site, "theme_color": "#0b1f4d"}
     have = {m["slug"] for m in menu}
@@ -97,6 +97,11 @@ async def open_office(code: str, request: Request, user: User | None = Depends(o
         return r
     r.set_cookie(OFFICE_COOKIE, code.upper(), max_age=12 * 3600, httponly=True, secure=settings.cookie_secure, samesite="strict", path="/")
     return r
+
+
+@router.get("/admin/access")
+async def access_page(request: Request, user: User | None = Depends(optional_user)):
+    return await _roles_page(request, user, (Role.ADMIN,), "access.html", "access")
 
 
 @router.get("/admin/view-as")

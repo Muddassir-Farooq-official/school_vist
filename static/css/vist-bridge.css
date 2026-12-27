@@ -204,3 +204,25 @@ body:has(.sf-embed) .demo-pill { display: none; }
 .va-bar svg { width: 18px; height: 18px; flex: none; }
 .va-bar span { flex: 1; min-width: 200px; }
 .va-exit { padding: 6px 14px; border-radius: 999px; border: 1px solid currentColor; background: var(--surface); color: inherit; font: inherit; font-weight: 600; font-size: .85rem; cursor: pointer; text-decoration: none; }
+
+/* ---------------------------------------------------------------- Access control (11.8) */
+.ac-split { display: grid; grid-template-columns: minmax(260px, 340px) 1fr; gap: 16px; align-items: start; }
+.ac-split > .panel { margin: 0; }
+.ac-roles { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ac-role { width: 100%; text-align: left; display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); font: inherit; cursor: pointer; }
+.ac-role small { color: var(--text-secondary); font-size: .78rem; }
+.ac-role:hover, .ac-role.on { border-color: var(--blue-500); background: var(--blue-50); }
+.ac-grid td, .ac-grid th { padding: 8px 10px; vertical-align: middle; }
+.ac-grid .ac-hint { display: block; font-weight: 400; }
+.ac-grid select, .ac-grid input[type=date] { margin: 0; min-width: 0; }
+.ac-templates { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 12px; }
+.ac-tpl { cursor: pointer; font: inherit; font-size: .78rem; }
+.ac-tpl:hover { border-color: var(--blue-500); color: var(--blue-600); }
+.ac-checks { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-bottom: 8px; }
+.ac-checks .check { margin: 0; }
+.sp-role-sep { flex-basis: 100%; font-size: .76rem; text-transform: uppercase; letter-spacing: .04em; color: var(--text-secondary); margin-top: 6px; }
+@media (max-width: 900px) { .ac-split { grid-template-columns: 1fr; } }
+.ac-grid .ac-lvl input[type=radio] { width: 15px; height: 15px; margin: 0; padding: 0; accent-color: var(--blue-600); }
+.ac-grid .ac-lvls { flex-wrap: nowrap; }
+.ac-grid select { min-width: 150px; }
+.ac-grid input[type=date], .ac-grid input[data-dmy] { width: 140px; }

@@ -16,7 +16,8 @@
   }
   function ini(n) { const p = (n || "?").trim().split(/\s+/); return (((p[0] || "")[0] || "") + (p.length > 1 ? p[p.length - 1][0] : "")).toUpperCase(); }
   function rs(n) { return "Rs " + Number(n || 0).toLocaleString("en-PK"); }
-  function roles() { return Array.prototype.map.call($("f-roles").querySelectorAll("input:checked"), function (i) { return i.value; }); }
+  function roles() { return Array.prototype.map.call($("f-roles").querySelectorAll("input:checked:not([data-office])"), function (i) { return i.value; }); }
+  function officeRoles() { return Array.prototype.map.call($("f-roles").querySelectorAll("input[data-office]:checked"), function (i) { return i.value; }); }
   function headBox() { const on = $("f-signs").checked; $("f-roles").hidden = !on; $("f-signs-hint").hidden = on; }
   function cred(who, code, pw) {
     $("pw-who").textContent = who; $("pw-code").textContent = code; $("pw-pass").textContent = pw;
@@ -61,7 +62,7 @@
     $("f-name").value = r.name; $("f-code").value = r.code; $("f-code").disabled = true; $("f-code-hint").textContent = "Their username; it does not change.";
     $("f-designation").value = r.designation; $("f-qualification").value = r.qualification; $("f-cnic").value = r.cnic; $("f-mobile").value = r.mobile ? S.phone(r.mobile) : "";
     $("f-gender").value = r.gender; $("f-joined").value = r.joined_on || ""; $("f-quota").value = r.leave_quota; $("f-address").value = r.address;
-    $("f-roles").querySelectorAll("input").forEach(function (i) { i.checked = r.roles.indexOf(i.value) >= 0; });
+    $("f-roles").querySelectorAll("input").forEach(function (i) { i.checked = (i.hasAttribute("data-office") ? r.office_roles || [] : r.roles).indexOf(i.value) >= 0; });
     $("f-signs").checked = r.signs_in;
     headBox();
     $("sp-left").hidden = !r.left_on || tab !== "edit";
@@ -72,7 +73,7 @@
     $("ov-kpis").innerHTML = kpi("Absent", a.absent, "days this session", a.absent > 0) + kpi("Late", a.late, "every " + a.lates_per_day + " = 1 absent day") +
       kpi("Leave taken", a.leave, "of " + a.quota + " paid") + kpi("Paid leave left", a.quota_left, "days this session", a.quota_left <= 0);
     $("ov-job").innerHTML = dl([["Employee code", r.code], ["Designation", r.designation], ["Joined on", r.joined_on ? S.dates.dmy(r.joined_on) : ""],
-      ["Roles", r.roles.map(function (x) { return opts.names[x] || x; }).join(", ") || "Support staff"], ["Class teacher of", r.class_teacher_of ? r.class_teacher_of + (r.class_teacher_of === 1 ? " section" : " sections") : ""],
+      ["Roles", r.roles.concat(r.office_roles || []).map(function (x) { return opts.names[x] || x; }).join(", ") || "Support staff"], ["Class teacher of", r.class_teacher_of ? r.class_teacher_of + (r.class_teacher_of === 1 ? " section" : " sections") : ""],
       ["Paid leave a session", r.leave_quota + " days"], ["Left on", r.left_on ? S.dates.dmy(r.left_on) + (r.left_reason ? " · " + r.left_reason : "") : ""]]);
     $("ov-personal").innerHTML = dl([["Gender", r.gender === "F" ? "Female" : r.gender === "M" ? "Male" : ""], ["CNIC", r.cnic], ["Qualification", r.qualification], ["Also a parent", r.parent_too ? "Yes" : ""]]);
     $("ov-contact").innerHTML = dl([["Mobile", r.mobile ? S.phone(r.mobile) : ""], ["Address", r.address], ["Sign-in", r.signs_in ? r.code : "No sign-in (support staff)"]]);
@@ -122,10 +123,11 @@
     const bad = S.form.check($("sp-form"));
     if (bad) { if (ID) showTab("edit"); bad.focus(); return; }
     const signs = $("f-signs").checked;
-    if (signs && !roles().length) { if (ID) showTab("access"); S.form.error($("f-roles").querySelector("input"), "Choose at least one role."); return; }
+    if (signs && !roles().length && !officeRoles().length) { if (ID) showTab("access"); S.form.error($("f-roles").querySelector("input"), "Choose at least one role."); return; }
     const body = { full_name: $("f-name").value.trim(), code: $("f-code").value.trim(), designation: $("f-designation").value.trim(), qualification: $("f-qualification").value.trim(),
       cnic: $("f-cnic").value, mobile: $("f-mobile").value, gender: $("f-gender").value, joined_on: $("f-joined").value || null,
-      leave_quota: Number($("f-quota").value || 0), address: $("f-address").value.trim(), signs_in: signs, roles: signs ? roles() : [] };
+      leave_quota: Number($("f-quota").value || 0), address: $("f-address").value.trim(), signs_in: signs, roles: signs ? roles() : [],
+      office_roles: signs ? officeRoles() : [] };
     $("f-save").disabled = true;
     const r = await S.api(ID ? "/api/v1/staff/" + ID : "/api/v1/staff", { method: ID ? "PUT" : "POST", json: body });
     $("f-save").disabled = false;
@@ -168,7 +170,10 @@
       if (!o.ok) { S.toast(S.message(o.body, "Could not load.")); return; }
       opts = o.body; opts.names = {};
       opts.roles.forEach(function (r) { opts.names[r.code] = r.name; });
-      $("f-roles").innerHTML = opts.roles.map(function (r) { return '<label class="sp-role"><input type="checkbox" value="' + r.code + '"' + (r.code === "TEACHER" && !ID ? " checked" : "") + "> " + esc(r.name) + "</label>"; }).join("");
+      opts.office_roles.forEach(function (r) { opts.names[r.id] = r.name; });
+      $("f-roles").innerHTML = opts.roles.map(function (r) { return '<label class="sp-role"><input type="checkbox" value="' + r.code + '"' + (r.code === "TEACHER" && !ID ? " checked" : "") + "> " + esc(r.name) + "</label>"; }).join("") +
+        (opts.office_roles.length ? '<span class="sp-role-sep">Custom roles (Access control)</span>' + opts.office_roles.map(function (r) {
+          return '<label class="sp-role" title="' + esc(r.description) + '"><input type="checkbox" data-office value="' + r.id + '"> ' + esc(r.name) + "</label>"; }).join("") : "");
       S.form.marks($("sp-form"));
     }
     if (!ID) {         // a new employee: every box on one page, as vist_lms's Add employee

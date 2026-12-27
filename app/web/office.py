@@ -13,7 +13,7 @@ OFFICES = {Role.PRINCIPAL: "Principal's office", Role.ACCOUNTS: "Accounts office
 
 def office_of(request: Request, user: User | None) -> str | None:
     """The office a school admin has open, if any (never while viewing someone)."""
-    if user is None or Role.ADMIN not in user.role_codes or getattr(user, "viewing_by", None) is not None:
+    if user is None or Role.ADMIN not in user.base_role_codes or getattr(user, "viewing_by", None) is not None:
         return None
     o = request.cookies.get(OFFICE_COOKIE, "")
     return o if o in OFFICES else None

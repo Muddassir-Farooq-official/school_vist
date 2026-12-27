@@ -13,19 +13,29 @@ from app.core.security import COOKIE, VIEW_COOKIE, read_token
 
 
 async def optional_user(request: Request, db: AsyncSession = Depends(get_db)) -> User | None:
+    """The signed-in person, with what Access control gave them on this page (app/access/service.py)."""
+    user = await _who(request, db)
+    if user is not None and getattr(user, "areas", None) is None:
+        from app.access.service import apply_to_request
+
+        await apply_to_request(db, user, request.url.path, request.method)
+    return user
+
+
+async def _who(request: Request, db: AsyncSession) -> User | None:
     """The signed-in person; while a school admin is viewing someone ("View as"), that person, read-only, with
     `viewing_by` set to the admin (main.py refuses every change while the view cookie is there)."""
     real = await session_user(request, db)
     if real is None:
         return None
     view = read_token(request.cookies.get(VIEW_COOKIE, ""))
-    if not view or view.get("kind") != "view" or view.get("va") != str(real.id) or view.get("va_ver") != real.token_version or "ADMIN" not in real.role_codes:
+    if not view or view.get("kind") != "view" or view.get("va") != str(real.id) or view.get("va_ver") != real.token_version or "ADMIN" not in real.base_role_codes:
         return real
     try:
         seen = await db.get(User, uuid.UUID(view["sub"]))
     except (KeyError, ValueError):
         return real
-    if seen is None or not seen.is_active or "ADMIN" in seen.role_codes:
+    if seen is None or not seen.is_active or "ADMIN" in seen.base_role_codes:
         return real
     seen.viewing_by = real          # type: ignore[attr-defined]
     return seen
@@ -67,7 +77,8 @@ async def ready_user(user: User = Depends(current_user)) -> User:
 def require(*roles: str):
     async def check(user: User = Depends(ready_user)) -> User:
         if not set(roles) & set(user.role_codes):
-            raise NotAllowed("You don't have access to this.")
+            area = getattr(user, "view_only_area", None)
+            raise NotAllowed(f"You can only view {area}: changing it needs Change access." if area else "You don't have access to this.")
         return user
 
     return check

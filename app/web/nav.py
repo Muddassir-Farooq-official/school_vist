@@ -76,6 +76,8 @@ ITEMS: list[dict] = [
      "keywords": "impersonate see their screens teacher parent student help"},
     {"slug": "choices", "label": "Dropdown lists", "href": "/admin/lists", "roles": (Role.ADMIN, Role.PRINCIPAL), "group": "System", "icon": "tasks",
      "keywords": "drop down options choices religion designation qualification heard reasons holidays exam names"},
+    {"slug": "access", "label": "Access control", "href": "/admin/access", "roles": (Role.ADMIN,), "group": "System", "icon": "shield",
+     "keywords": "roles permissions rights who can do what custom role fee clerk receptionist grant take away"},
     {"slug": "audit", "label": "Audit log", "href": "/admin/audit", "roles": (Role.ADMIN,), "group": "System", "icon": "shield",
      "keywords": "history who changed sign-ins"},
     {"slug": "two-step", "label": "Two-step sign-in", "href": "/account/two-step", "roles": (Role.ADMIN,), "group": "System", "icon": "key",
@@ -83,12 +85,16 @@ ITEMS: list[dict] = [
 ]
 
 
-def menu_for(roles: list[str]) -> list[dict]:
-    """The items this person sees, in order, each marked for the phone's bottom bar or not."""
+def menu_for(roles: list[str], areas: dict | None = None) -> list[dict]:
+    """The items this person sees, in order, each marked for the phone's bottom bar or not. `areas`: what Access control
+    gave them (its pages show too)."""
+    from app.access.areas import area_of
+
     mine = set(roles)
+    held = set(areas or {})
     out = []
     for it in ITEMS:
-        if not mine & set(it["roles"]):
+        if not mine & set(it["roles"]) and area_of(it["href"]) not in held:
             continue
         mobile = it.get("mobile", False) and bool(mine & set(it["roles"])) or bool(mine & set(it.get("mobile_for", ())))
         out.append({**it, "mobile": mobile})

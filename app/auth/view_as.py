@@ -32,7 +32,7 @@ async def _admin(request: Request, db: AsyncSession) -> User:
     real = await session_user(request, db)
     if real is None:
         raise NotSignedIn("Please sign in.")
-    if Role.ADMIN not in real.role_codes:
+    if Role.ADMIN not in real.base_role_codes:
         raise NotAllowed("Only a school admin can view as someone.")
     return real
 
@@ -59,14 +59,17 @@ async def people(request: Request, q: str = "", db: AsyncSession = Depends(get_d
                 who = await db.get(User, uid)
                 if who:
                     found[uid] = {"user": who, "detail": what}
+    from app.access.models import OfficeRoleMember
+
+    with_office = set((await db.execute(select(OfficeRoleMember.user_id).where(OfficeRoleMember.user_id.in_(list(found) or [uuid.uuid4()])))).scalars())
     out = []
     for x in list(found.values())[:40]:
         u = x["user"]
-        roles = u.role_codes
+        roles = u.base_role_codes
         why = "" if u.is_active else "Their account is switched off."
         if Role.ADMIN in roles:
             why = "School admins cannot be viewed."
-        elif not roles:
+        elif not roles and u.id not in with_office:
             why = "No role, so no screens."
         elif u.id == me.id:
             why = "This is you."
@@ -88,9 +91,12 @@ async def start(body: StartIn, request: Request, response: Response, db: AsyncSe
     u = await db.get(User, body.user_id)
     if u is None:
         raise NotFound("That person is not there.")
-    if Role.ADMIN in u.role_codes:
+    if Role.ADMIN in u.base_role_codes:
         raise NotAllowed("School admins cannot be viewed.")
-    if not u.is_active or not u.role_codes:
+    from app.access.models import OfficeRoleMember
+
+    office_role = (await db.execute(select(OfficeRoleMember).where(OfficeRoleMember.user_id == u.id).limit(1))).first()
+    if not u.is_active or not (u.base_role_codes or office_role):
         raise ValidationFailed("This account is switched off or has no role, so there is nothing to view.")
     response.set_cookie(VIEW_COOKIE, make_view_token(me.id, me.token_version, u.id), max_age=VIEW_MINUTES * 60, httponly=True,
                         secure=settings.cookie_secure, samesite="strict", path="/")
