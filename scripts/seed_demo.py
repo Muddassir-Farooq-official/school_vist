@@ -556,6 +556,22 @@ async def seed_timetable(s) -> str:
     return f"{len(lessons)} periods and a break, {n} lessons a week, {entries} diary entries"
 
 
+async def seed_timetable_loads(s) -> str:
+    """Periods a week for the timetable maker (11.5): each subject gets as many as the sample week gives it."""
+    from sqlalchemy import func
+
+    from app.timetable.models import Slot, SubjectLoad
+
+    if (await s.execute(select(func.count()).select_from(SubjectLoad))).scalar_one():
+        return "periods a week were already there"
+    counts: dict = {}
+    for sec_id, sub_id, n in (await s.execute(select(Slot.section_id, Slot.subject_id, func.count()).group_by(Slot.section_id, Slot.subject_id))).all():
+        counts[sub_id] = max(counts.get(sub_id, 0), n)
+    for sub_id, n in counts.items():
+        s.add(SubjectLoad(subject_id=sub_id, per_week=min(n, 20), doubles=0))
+    return f"{len(counts)} subjects"
+
+
 async def seed_staff(s) -> str:
     """Each sample staff member's record, two more teachers, three support staff without a sign-in, and the staff
     attendance of the session so far (a few absences, lates and leave)."""
@@ -766,6 +782,8 @@ async def main() -> int:
         exams = await seed_exams(s)
         await s.flush()
         tt = await seed_timetable(s)
+        await s.flush()
+        tt += "; periods a week: " + await seed_timetable_loads(s)
         await s.flush()
         staff = await seed_staff(s)
         await s.flush()
