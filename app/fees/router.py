@@ -270,3 +270,49 @@ async def save_student_fees(student_id: uuid.UUID, body: TermsIn, request: Reque
                      summary=f"Fee terms of {s.admission_no} {s.full_name}: " + ", ".join(k.replace("_", " ") for k in changed),
                      details={k: [before[k], after[k]] for k in changed})
     return {"terms": after, "changed": changed}
+
+
+# ------------------------------------------------------------------ the Fees page (vist_lms's): its tiles and the discounts list
+@router.get("/overview", summary="The Fees page's tiles: this month's billing and collection, what is outstanding and overdue")
+async def overview(db: AsyncSession = Depends(get_db), user: User = Depends(viewer)) -> dict:
+    from sqlalchemy import func
+
+    from app.fees.challans import LIVE
+    from app.fees.models import Challan, ChallanStatus, Payment
+    day = school_today()
+    first = day.replace(day=1)
+    billed = (await db.execute(select(func.coalesce(func.sum(Challan.fees), 0)).where(Challan.month == first, Challan.status != ChallanStatus.CANCELLED))).scalar_one()
+    pays = (await db.execute(select(func.coalesce(func.sum(Payment.amount + Payment.fine), 0), func.count())
+                             .where(Payment.paid_on >= first, Payment.paid_on <= day, Payment.cancelled.is_(False)))).one()
+    live = (await db.execute(select(Challan).where(Challan.status.in_(LIVE)))).scalars().all()
+    late = [c for c in live if c.due_on < day]
+    heads = (await db.execute(select(func.count()).select_from(FeeHead).where(FeeHead.is_active))).scalar_one()
+    return {"month": fs.month_name(first), "billed": int(billed), "collected": int(pays[0]), "receipts": int(pays[1]),
+            "outstanding": sum(c.balance for c in live), "open_challans": len(live),
+            "overdue": sum(c.balance for c in late), "overdue_students": len({c.student_id for c in late}), "kinds": int(heads)}
+
+
+@router.get("/discounts", summary="Every studying student with a scholarship, fixed discount, staff child discount or transport")
+async def discounts(db: AsyncSession = Depends(get_db), user: User = Depends(viewer)) -> dict:
+    from sqlalchemy import or_
+
+    from app.students.models import Status
+    rows = (await db.execute(select(StudentFee, Student).join(Student, Student.id == StudentFee.student_id)
+                             .where(Student.status == Status.ACTIVE,
+                                    or_(StudentFee.scholarship_percent > 0, StudentFee.fixed_discount > 0, StudentFee.staff_child,
+                                        StudentFee.transport > 0, StudentFee.no_sibling_discount))
+                             .order_by(Student.full_name))).all()
+    from app.school.models import ClassGroup
+    from app.students.router import _label
+    secs = {s.id: s for s in (await db.execute(select(Section))).scalars()}
+    classes = {c.id: c for c in (await db.execute(select(SchoolClass))).scalars()}
+    groups = {g.id: g for g in (await db.execute(select(ClassGroup))).scalars()}
+    items = []
+    for t, s in rows:
+        sec = secs.get(s.section_id) if s.section_id else None
+        kinds = ([f"Scholarship {t.scholarship_percent}%"] if t.scholarship_percent else []) + ([f"Rs {t.fixed_discount:,} off a month"] if t.fixed_discount else []) + \
+                (["Staff child"] if t.staff_child else []) + (["No sibling discount"] if t.no_sibling_discount else [])
+        items.append({"student_id": str(s.id), "name": s.full_name, "admission_no": s.admission_no,
+                      "class": _label(classes[sec.class_id], groups.get(sec.group_id) if sec.group_id else None, sec) if sec else "", "discounts": kinds, "transport": t.transport, "note": t.note})
+    return {"items": items, "with_discount": sum(1 for i in items if i["discounts"] and i["discounts"] != ["No sibling discount"]),
+            "with_transport": sum(1 for i in items if i["transport"])}

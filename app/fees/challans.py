@@ -241,7 +241,7 @@ async def admission_challan(student_id: uuid.UUID, request: Request, db: AsyncSe
         raise Conflict(f"This student already has a challan for {fs.month_name(month)}: cancel it first to put the admission fee on a new one.")
     c = await make_one(db, user, s, month, kind=ChallanKind.ADMISSION)
     if c is None:
-        raise ValidationFailed("There is nothing to charge: set the admission fee and monthly fees for this class in Fee setup.")
+        raise ValidationFailed("There is nothing to charge: set the admission fee and monthly fees for this class on the Fees page (Amounts by class).")
     await record(db, "fees.challans", actor=user, entity_type="challan", entity_id=str(c.id), request=request,
                  summary=f"Admission challan {c.number} for {s.admission_no} {s.full_name}")
     return _out(c, s)

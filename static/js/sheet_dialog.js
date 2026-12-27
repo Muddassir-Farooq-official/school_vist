@@ -6,9 +6,10 @@
   if (!dlg || !frame) return;
   let changed = false, after = null;
   function open(href, onChanged) {
-    if (!dlg.showModal || window.matchMedia("(max-width: 640px)").matches) { location.href = href; return; }
+    if (!dlg.showModal || window.matchMedia("(max-width: 640px)").matches) { location.href = href; return; }     // phones: the full page
     changed = false; after = onChanged || null;
-    frame.src = href + (href.indexOf("?") >= 0 ? "&" : "?") + "embed=1";
+    const at = href.indexOf("#"), path = at >= 0 ? href.slice(0, at) : href, hash = at >= 0 ? href.slice(at) : "";
+    frame.src = path + (path.indexOf("?") >= 0 ? "&" : "?") + "embed=1" + hash;
     dlg.showModal();
   }
   dlg.addEventListener("close", function () { frame.src = "about:blank"; if (changed && after) after(); });

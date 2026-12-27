@@ -1,5 +1,33 @@
 [
   {
+    "version": "11.4.0",
+    "date": "2026-12-27",
+    "title": "The Fees page, as in vist_lms",
+    "summary": "Fee setup is now the Fees page: tiles for this month's billing and collection, what is outstanding and overdue, then tabs for the kinds of fee, the amounts by class, the rules, every student's fee account, and scholarships and discounts.",
+    "changes": [
+      {
+        "kind": "new",
+        "for": "School admins, accounts, the principal",
+        "text": "Tiles: collected this month (with the number of receipts), billed this month, outstanding on open challans, overdue (tap it for the defaulters) and the kinds of fee charged."
+      },
+      {
+        "kind": "new",
+        "for": "School admins, accounts, the principal",
+        "text": "Student accounts: find any student and open their fee account over the page: what they pay each month, their challans, transport and discounts."
+      },
+      {
+        "kind": "new",
+        "for": "School admins, accounts, the principal",
+        "text": "Scholarships & discounts: every studying student with a scholarship, fixed discount, staff child discount, sibling discount turned off, or transport, with why."
+      },
+      {
+        "kind": "changed",
+        "for": "Everyone in the office",
+        "text": "Kinds of fee, Amounts by class and Due date, fine & bank are tabs of the Fees page. The old Fee setup address opens Amounts by class."
+      }
+    ]
+  },
+  {
     "version": "11.3.0",
     "date": "2026-12-27",
     "title": "Student and employee records, as in vist_lms",

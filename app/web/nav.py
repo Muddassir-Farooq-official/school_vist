@@ -53,6 +53,8 @@ ITEMS: list[dict] = [
      "hub": True, "keywords": "loan advance instalment"},
     {"slug": "my-pay", "label": "My pay slips", "href": "/my-pay", "roles": (Role.ADMIN, Role.PRINCIPAL, Role.ACCOUNTS, Role.TEACHER),
      "group": "HR & payroll", "icon": "payroll", "keywords": "my salary slip"},
+    {"slug": "fees", "label": "Fees", "href": "/fees", "roles": (Role.ADMIN, Role.ACCOUNTS, Role.PRINCIPAL), "group": "Fees & accounts", "icon": "fees",
+     "keywords": "fee setup kinds of fee structures amounts tuition discount scholarship sibling fine bank student account"},
     {"slug": "pay", "label": "Take a payment", "href": "/fees/pay", "roles": (Role.ADMIN, Role.ACCOUNTS), "group": "Fees & accounts", "icon": "fees",
      "mobile_for": (Role.ACCOUNTS,), "short": "Pay", "keywords": "receive cash bank receipt counter"},
     {"slug": "challans", "label": "Challans", "href": "/fees/challans", "roles": STAFF, "group": "Fees & accounts", "icon": "printer",
@@ -61,8 +63,7 @@ ITEMS: list[dict] = [
      "keywords": "cash book daily collection receipts"},
     {"slug": "defaulters", "label": "Fee defaulters", "href": "/fees/defaulters", "roles": STAFF, "group": "Fees & accounts", "icon": "clock",
      "keywords": "defaulters late unpaid arrears"},
-    {"slug": "fee-setup", "label": "Fee setup", "href": "/fees/setup", "roles": (Role.ADMIN, Role.ACCOUNTS, Role.PRINCIPAL), "group": "Fees & accounts",
-     "icon": "settings", "keywords": "tuition amounts discount sibling fine challan bank"},
+
     {"slug": "admission-settings", "label": "Admission settings", "href": "/admissions/settings", "roles": (Role.ADMIN,), "group": "System",
      "icon": "settings", "keywords": "test totals examiners seats"},
     {"slug": "setup", "label": "School setup", "href": "/admin/setup", "roles": (Role.ADMIN,), "group": "System", "icon": "programs",
