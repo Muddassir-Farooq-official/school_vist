@@ -174,6 +174,7 @@
 
   // ------------------------------------------------------------ 5. subjects
   function drawSubjects() {
+    if (!$("sb-class")) return;                         // subjects are edited on the Subjects page now (11.2)
     const sel = $("sb-class"), keep = sel.value;
     sel.innerHTML = data.classes.map(function (c) { return '<option value="' + c.id + '">' + esc(c.name) + "</option>"; }).join("");
     if (keep && data.classes.some(function (c) { return c.id === keep; })) sel.value = keep;
@@ -193,23 +194,25 @@
       '<td data-label="Practical"><input class="num" type="number" min="0" data-k="practical" value="' + s.practical_marks + '" aria-label="Practical marks"></td>' +
       '<td class="row"><button type="button" class="btn small" data-save>Save</button>' + (s.id ? '<button type="button" class="btn small danger" data-remove>Remove</button>' : "") + "</td></tr>";
   }
-  $("sb-class").addEventListener("change", drawSubjects);
-  $("sb-addrow").addEventListener("click", function () {
-    const c = data.classes.find(function (x) { return x.id === $("sb-class").value; });
-    const empty = $("sb-rows").querySelector("td[colspan]"); if (empty) empty.parentNode.remove();
-    $("sb-rows").insertAdjacentHTML("beforeend", subjectRow(c, null));
-  });
-  $("sb-rows").addEventListener("click", async function (e) {
-    const tr = e.target.closest("[data-subject]"); if (!tr) return;
-    const id = tr.getAttribute("data-subject");
-    const v = function (k) { return tr.querySelector('[data-k="' + k + '"]').value; };
-    if (e.target.matches("[data-save]")) {
-      const body = { name: v("name"), group_id: v("group") || null, total_marks: Number(v("total")), pass_marks: Number(v("pass")), practical_marks: Number(v("practical")) };
-      after(id ? await call("/subjects/" + id, "PATCH", body) : await call("/classes/" + $("sb-class").value + "/subjects", "POST", body), "Subject saved.");
-    } else if (e.target.matches("[data-remove]")) {
-      if (confirm("Remove the subject " + v("name") + "?")) after(await call("/subjects/" + id, "DELETE"), "Subject removed.");
-    }
-  });
+  if ($("sb-class")) {
+    $("sb-class").addEventListener("change", drawSubjects);
+    $("sb-addrow").addEventListener("click", function () {
+      const c = data.classes.find(function (x) { return x.id === $("sb-class").value; });
+      const empty = $("sb-rows").querySelector("td[colspan]"); if (empty) empty.parentNode.remove();
+      $("sb-rows").insertAdjacentHTML("beforeend", subjectRow(c, null));
+    });
+    $("sb-rows").addEventListener("click", async function (e) {
+      const tr = e.target.closest("[data-subject]"); if (!tr) return;
+      const id = tr.getAttribute("data-subject");
+      const v = function (k) { return tr.querySelector('[data-k="' + k + '"]').value; };
+      if (e.target.matches("[data-save]")) {
+        const body = { name: v("name"), group_id: v("group") || null, total_marks: Number(v("total")), pass_marks: Number(v("pass")), practical_marks: Number(v("practical")) };
+        after(id ? await call("/subjects/" + id, "PATCH", body) : await call("/classes/" + $("sb-class").value + "/subjects", "POST", body), "Subject saved.");
+      } else if (e.target.matches("[data-remove]")) {
+        if (confirm("Remove the subject " + v("name") + "?")) after(await call("/subjects/" + id, "DELETE"), "Subject removed.");
+      }
+    });
+  }
 
   // ------------------------------------------------------------ 6. sections
   const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";

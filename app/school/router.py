@@ -356,7 +356,10 @@ async def add_subject(class_id: uuid.UUID, body: SubjectIn, request: Request, db
     name = clean(body.name)
     await _unique(db, Subject, name, what=f"a subject in {c.name}" + (" for this group" if body.group_id else ""), class_id=c.id, group_id=body.group_id)
     n = (await db.execute(select(func.count()).select_from(Subject).where(Subject.class_id == c.id))).scalar_one()
-    s = Subject(class_id=c.id, group_id=body.group_id, name=name, total_marks=body.total_marks, pass_marks=body.pass_marks,
+    from app.subjects.service import catalog_for
+
+    cat = await catalog_for(db, name)
+    s = Subject(class_id=c.id, group_id=body.group_id, catalog_id=cat.id, name=cat.name, total_marks=body.total_marks, pass_marks=body.pass_marks,
                 practical_marks=body.practical_marks, position=n)
     db.add(s)
     await db.flush()
@@ -372,6 +375,11 @@ async def edit_subject(subject_id: uuid.UUID, body: SubjectIn, request: Request,
     await _check_group(db, s.class_id, body.group_id)
     name = clean(body.name)
     await _unique(db, Subject, name, exclude=s.id, what="a subject with that name here", class_id=s.class_id, group_id=body.group_id)
+    if name.lower() != s.name.lower():
+        from app.subjects.service import catalog_for
+
+        cat = await catalog_for(db, name)
+        s.catalog_id, name = cat.id, cat.name
     s.name, s.group_id, s.total_marks, s.pass_marks, s.practical_marks = name, body.group_id, body.total_marks, body.pass_marks, body.practical_marks
     await record(db, "setup.subject", actor=user, entity_type="subject", entity_id=str(s.id), summary=f"Subject changed: {name}", request=request)
     return {"ok": True}
