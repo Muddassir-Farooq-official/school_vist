@@ -37,7 +37,9 @@ def _page(request: Request, name: str, user: User | None, active: str = "", **ex
     menu = menu_for(user.role_codes) if user else []
     brand = getattr(request.state, "brand", None) or {"name": settings.institute_name, "short_name": settings.institute_name, "initials": "S",
                                                       "has_logo": False, "logo_url": "", "is_demo": settings.demo_site, "theme_color": "#0b1f4d"}
+    have = {m["slug"] for m in menu}
     ctx = {"user": user, "active": active, "menu": menu, "menu_groups": groups(menu), "brand": brand,
+           "shortcuts": [x for x in (user.shortcuts or []) if x in have] if user else [],
            "portal_label": portal_label(user.role_codes) if user else "", "user_initials": _initials(user.full_name) if user else "",
            "role_labels": [Role.LABELS.get(r, r) for r in user.role_codes] if user else [], **extra}
     response = templates.TemplateResponse(request, name, ctx)

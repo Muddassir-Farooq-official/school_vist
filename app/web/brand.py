@@ -65,6 +65,20 @@ def shades(hex_: str) -> dict[str, str]:
             "accent_soft": _mix(c, "#ffffff", 0.9), "accent_soft_2": _mix(c, "#ffffff", 0.8), "accent_ring": _mix(c, "#ffffff", 0.65)}
 
 
+def vist_theme(hex_: str) -> str:
+    """The same colour variables vist_lms sets from an institute's colour (app/core/brand.py theme_css there), so the
+    drawer, buttons and tiles follow the school's colour exactly as they do in vist_lms."""
+    c = usable(hex_)
+    k, w = "#000000", "#ffffff"
+    return (":root{"
+            f"--blue-600:{c};--blue-700:{_mix(c, k, .2)};--blue-500:{_mix(c, w, .15)};"
+            f"--blue-100:{_mix(c, w, .82)};--blue-50:{_mix(c, w, .92)};"
+            f"--sidebar-bg:{_mix(c, k, .62)};--sidebar-bg-alt:{_mix(c, k, .5)};"
+            f"--drawer-top:{c};--drawer-bottom:{_mix(c, k, .4)};"
+            f"--accent-blue-icon:{c};--accent-blue-bg:{_mix(c, w, .9)};"
+            "}")
+
+
 def logo_colour(path: Path) -> str | None:
     """The main colour of a logo: the most common strong colour (white, black and greys left out)."""
     try:
@@ -109,18 +123,19 @@ async def current() -> dict:
     from app.core.db import SessionLocal
     from app.school.models import School
 
-    name, short, logo, ok, colour = settings.institute_name or "School", "", "", True, DEFAULT
+    name, short, logo, ok, colour, source = settings.institute_name or "School", "", "", True, DEFAULT, "default"
     try:
         async with SessionLocal() as s:
             row = await s.get(School, 1)
             if row is not None:
                 name, short, logo = row.name or name, row.short_name or "", row.logo or ""
-                colour = chosen_colour(row)[0]
+                colour, source = chosen_colour(row)
     except Exception:            # the database is down: the page still shows, with the server's name (not kept)
         ok = False
     sh = shades(colour)
     brand = {"name": name, "short_name": short or name, "initials": _initials(short or name), "has_logo": bool(logo),
-             "logo_url": f"/school-logo?v={logo}" if logo else "", "is_demo": settings.demo_site, "theme_color": sh["accent"], "colours": sh}
+             "logo_url": f"/school-logo?v={logo}" if logo else "", "is_demo": settings.demo_site, "theme_color": sh["accent"], "colours": sh,
+             "theme_css": vist_theme(colour) if source != "default" else ""}
     if ok:
         _cache.update(at=time.monotonic(), brand=brand)
     return brand

@@ -215,6 +215,57 @@
     document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeDrawer(); });
     drawer.addEventListener("click", function (e) { if (e.target.closest("a.drawer-link") && window.innerWidth <= 1080) closeDrawer(); });
   }
+  // My shortcuts, as in vist_lms: the star beside a page's title keeps it at the top of the menu, on the person's account.
+  function wireShortcuts(navEl, links) {
+    const byslug = {};
+    links.forEach(function (x) { byslug[x.getAttribute("data-nav")] = x; });
+    const sec = document.createElement("div");
+    sec.className = "drawer-shortcuts"; sec.hidden = true;
+    sec.innerHTML = '<div class="drawer-shortcuts-h">My shortcuts</div><div class="drawer-group-items"></div>';
+    const anchor = document.getElementById("nav-noresult");
+    if (anchor) anchor.insertAdjacentElement("afterend", sec); else navEl.insertBefore(sec, navEl.firstChild);
+    const list = sec.querySelector(".drawer-group-items");
+    let slugs = (navEl.getAttribute("data-shortcuts") || "").split(",").filter(Boolean), max = 12;
+    const active = navEl.querySelector("a.drawer-link.active[data-nav]");
+    const title = document.querySelector(".content-title");
+    let star = null;
+    function paint() {
+      if (!star) return;
+      const on = slugs.indexOf(active.getAttribute("data-nav")) !== -1;
+      star.textContent = on ? "\u2605" : "\u2606";
+      star.setAttribute("aria-pressed", on ? "true" : "false");
+      star.setAttribute("aria-label", on ? "Remove this page from My shortcuts" : "Add this page to My shortcuts");
+      star.title = star.getAttribute("aria-label");
+    }
+    function render() {
+      list.innerHTML = "";
+      slugs.forEach(function (slug) {
+        const x = byslug[slug]; if (!x) return;
+        const c = x.cloneNode(true);
+        c.hidden = false; c.removeAttribute("aria-current"); c.classList.remove("active"); c.classList.add("drawer-shortcut");
+        list.appendChild(c);
+      });
+      sec.hidden = !list.children.length;
+      paint();
+    }
+    if (active && title && title.textContent.trim()) {
+      star = document.createElement("button");
+      star.type = "button"; star.className = "page-star";
+      title.appendChild(star);
+      star.addEventListener("click", async function () {
+        const slug = active.getAttribute("data-nav"), on = slugs.indexOf(slug) !== -1;
+        if (!on && slugs.length >= max) { toast("You can keep " + max + " shortcuts. Remove one first."); return; }
+        star.disabled = true;
+        const r = await api("/api/v1/nav/shortcuts", { method: "PUT", json: { slugs: on ? slugs.filter(function (x) { return x !== slug; }) : slugs.concat([slug]) } });
+        star.disabled = false;
+        if (!r.ok) { toast("Could not save your shortcut."); return; }
+        slugs = r.body.slugs; max = r.body.max || max;
+        render();
+        toast(on ? "Removed from My shortcuts." : "Added to My shortcuts (top of the menu).");
+      });
+    }
+    render();
+  }
   const nav = document.querySelector(".drawer-nav");
   if (nav) {
     const KEY = "school_nav_groups";
@@ -225,7 +276,7 @@
       sec.querySelector(".drawer-group").setAttribute("aria-expanded", open ? "true" : "false");
       sec.querySelector(".drawer-group-items").hidden = !open;
     };
-    const applySaved = function () { sections.forEach(function (sec) { setOpen(sec, sec.classList.contains("has-active") || saved[sec.getAttribute("data-group")] !== false); }); };
+    const applySaved = function () { sections.forEach(function (sec) { setOpen(sec, sec.classList.contains("has-active") || saved[sec.getAttribute("data-group")] === true); }); };
     sections.forEach(function (sec) {
       sec.querySelector(".drawer-group").addEventListener("click", function () {
         const open = this.getAttribute("aria-expanded") !== "true";
@@ -236,11 +287,12 @@
     applySaved();
     const input = document.getElementById("nav-search"), none = document.getElementById("nav-noresult");
     const links = Array.prototype.slice.call(nav.querySelectorAll("a.drawer-link[data-nav]"));
+    wireShortcuts(nav, links);
     const norm = function (t) { return String(t || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(); };
     links.forEach(function (a) { const sec = a.closest(".drawer-section"); a._w = norm(a.textContent + " " + (a.getAttribute("data-keywords") || "") + " " + (sec ? sec.getAttribute("data-group") : "")); });
     const filter = function () {
       const q = norm(input.value);
-      if (!q) { links.forEach(function (a) { a.hidden = false; }); sections.forEach(function (s) { s.hidden = false; }); none.hidden = true; applySaved(); return; }
+      if (!q) { links.forEach(function (a) { a.hidden = a.classList.contains("drawer-hub") && !a.classList.contains("active"); }); sections.forEach(function (s) { s.hidden = false; }); none.hidden = true; applySaved(); return; }
       const words = q.split(" "); let n = 0;
       links.forEach(function (a) { const hit = words.every(function (w) { return a._w.indexOf(w) !== -1; }); a.hidden = !hit; if (hit) n += 1; });
       sections.forEach(function (s) { s.hidden = !s.querySelector("a.drawer-link:not([hidden])"); setOpen(s, true); });

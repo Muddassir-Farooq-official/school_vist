@@ -4,10 +4,16 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>{% block title %}{{ brand.short_name }}{% endblock %} &mdash; {{ brand.short_name }}</title>
-  <link rel="preload" href="/static/fonts/inter-latin-variable.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/static/fonts/outfit-latin-variable.woff2" as="font" type="font/woff2" crossorigin />
+  {# vist_lms's own look (static/css/vist-*.css are copies of vist_lms's theme.css and dashboard.css), over school_vist's
+     base styles; vist-bridge.css gives school_vist's own parts the same look; app.css holds page details. #}
   <link rel="stylesheet" href="/static/css/ui.css?v={{ version }}" />
+  <link rel="stylesheet" href="/static/css/vist-theme.css?v={{ version }}" />
+  <link rel="stylesheet" href="/static/css/vist-dashboard.css?v={{ version }}" />
   <link rel="stylesheet" href="/static/css/app.css?v={{ version }}" />
+  <link rel="stylesheet" href="/static/css/vist-bridge.css?v={{ version }}" />
   {% set c = brand.colours %}{% if c %}<style>:root { --accent: {{ c.accent }}; --accent-hover: {{ c.accent_hover }}; --accent-strong: {{ c.accent_strong }}; --accent-soft: {{ c.accent_soft }}; --accent-soft-2: {{ c.accent_soft_2 }}; --accent-ring: {{ c.accent_ring }}; }</style>{% endif %}
+  {% if brand.theme_css %}<style id="brand-theme">{{ brand.theme_css }}</style>{% endif %}
   {% block extra_head %}{% endblock %}
   <link rel="icon" type="{{ 'image/png' if brand.has_logo else 'image/svg+xml' }}" href="{{ brand.logo_url if brand.has_logo else '/static/icons/app.svg' }}" />
   <link rel="manifest" href="/manifest.webmanifest" />
@@ -31,7 +37,7 @@
       <button id="drawer-close" class="drawer-close" type="button" aria-label="Close menu">{{ nav_icon("close") }}</button>
     </div>
 
-    <nav class="drawer-nav" aria-label="Menu">
+    <nav class="drawer-nav" aria-label="Menu" data-shortcuts="{{ shortcuts|join(',') }}">
       <div class="drawer-search" role="search">
         {{ nav_icon("search") }}
         <input type="search" id="nav-search" placeholder="Search the menu" aria-label="Search the menu" autocomplete="off" enterkeyhint="go" />
@@ -46,7 +52,7 @@
             <span class="drawer-group-name">{{ group }}</span>{{ nav_icon("chevron-down") }}
           </button>
           <div class="drawer-group-items" id="nav-g{{ loop.index }}">
-            {% for it in items %}<a href="{{ it.href }}" class="drawer-link{% if it.slug == active %} active{% endif %}" data-nav="{{ it.slug }}"{% if it.keywords %} data-keywords="{{ it.keywords }}"{% endif %}{% if it.slug == active %} aria-current="page"{% endif %}>{{ nav_icon(it.icon) }}<span>{{ it.label }}</span></a>{% endfor %}
+            {% for it in items %}<a href="{{ it.href }}" class="drawer-link{% if it.slug == active %} active{% endif %}{% if it.hub %} drawer-hub{% endif %}" data-nav="{{ it.slug }}"{% if it.keywords %} data-keywords="{{ it.keywords }}"{% endif %}{% if it.slug == active %} aria-current="page"{% elif it.hub %} hidden{% endif %}>{{ nav_icon(it.icon) }}<span>{{ it.label }}</span></a>{% endfor %}
           </div>
         </div>
         {% else %}
