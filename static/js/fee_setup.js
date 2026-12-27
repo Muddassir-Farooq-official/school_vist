@@ -87,7 +87,7 @@
   function when(h) { return h.kind === "MONTHS" ? h.months.map(function (m) { return data.months[m - 1]; }).join(", ") : h.kind_label; }
   function drawHeads() {
     $("fh-rows").innerHTML = data.heads.map(function (h) {
-      return "<tr><td><strong>" + esc(h.name) + "</strong></td><td>" + esc(when(h)) + "</td><td>" + (h.is_tuition ? '<span class="status-pill active">Come off this</span>' : '<span class="hint">-</span>') +
+      return "<tr><td><strong>" + esc(h.name) + "</strong></td><td>" + esc(when(h)) + "</td><td>" + (h.is_tuition ? '<span class="status-pill active">Come off this</span>' : h.refundable ? '<span class="status-pill pending">Deposit: given back</span>' : '<span class="hint">-</span>') +
         "</td><td>" + (h.is_active ? "Yes" : '<span class="status-pill dropped">Off</span>') + "</td><td>" +
         (data.can_change ? '<button type="button" class="btn small" data-edit="' + h.id + '">Change</button>' : "") + "</td></tr>";
     }).join("");
@@ -103,7 +103,7 @@
     editing = h;
     $("fh-form-title").textContent = h ? "Change: " + h.name : "Add a kind of fee";
     $("fh-name").value = h ? h.name : ""; $("fh-kind").value = h ? h.kind : "MONTHLY";
-    $("fh-tuition").checked = !!(h && h.is_tuition); $("fh-active").checked = !h || h.is_active;
+    $("fh-tuition").checked = !!(h && h.is_tuition); $("fh-active").checked = !h || h.is_active; $("fh-refundable").checked = !!(h && h.refundable);
     monthBoxes(h ? h.months : []); onKind();
     $("fh-save").textContent = h ? "Save" : "Add"; $("fh-cancel").hidden = !h;
     S.form.clear($("fh-form-card"));
@@ -118,7 +118,7 @@
     if (S.form.check($("fh-form-card"))) return;
     const months = Array.prototype.map.call($("fh-months").querySelectorAll("input:checked"), function (i) { return Number(i.value); });
     if ($("fh-kind").value === "MONTHS" && !months.length) { S.form.error($("fh-kind"), "Tick the months this fee is charged in."); return; }
-    const body = { name: $("fh-name").value.trim(), kind: $("fh-kind").value, months: months, is_tuition: $("fh-tuition").checked, is_active: $("fh-active").checked };
+    const body = { name: $("fh-name").value.trim(), kind: $("fh-kind").value, months: months, is_tuition: $("fh-tuition").checked, is_active: $("fh-active").checked, refundable: $("fh-refundable").checked };
     const r = await S.api(API + "/heads" + (editing ? "/" + editing.id : ""), { method: editing ? "PUT" : "POST", json: body });
     if (!r.ok) { S.form.error($("fh-name"), S.message(r.body, "Not saved.")); return; }
     S.toast(editing ? "Saved." : "Added."); formFor(null); load(data.session_id);

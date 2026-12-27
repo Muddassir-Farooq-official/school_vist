@@ -383,6 +383,9 @@
     if (!r.ok) return;
     const b = r.body;
     $("fc-owed").textContent = b.owed ? "Still to pay: " + rs(b.owed) : b.items.length ? "Nothing to pay now." : "";
+    S.api("/api/v1/fees/refunds/suggest?student_id=" + ID).then(function (c) {
+      if (c.ok && c.body.credit) $("fc-owed").textContent += " · Credit " + rs(c.body.credit) + " (comes off the next challan)";
+    });
     $("fc-list").innerHTML = b.items.length ? '<div class="table-wrap"><table class="dash-table"><thead><tr><th>Challan</th><th>Month</th><th>Due</th><th class="num">Asked</th><th class="num">Paid</th><th>Status</th><th></th></tr></thead><tbody>' +
       b.items.map(function (c) {
         return "<tr><td><b>" + esc(c.number) + "</b>" + (c.kind === "ADMISSION" ? '<br><small class="hint">Admission</small>' : "") + "</td><td>" + esc(c.month_name) + "</td><td>" + esc(S.dates.dmy(c.due_on)) +

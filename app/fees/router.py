@@ -39,7 +39,7 @@ def _rules_out(r) -> dict:
 
 def _head_out(h: FeeHead) -> dict:
     return {"id": str(h.id), "name": h.name, "kind": h.kind, "kind_label": Kind.LABELS[h.kind], "months": fs.month_numbers(h.months),
-            "is_tuition": h.is_tuition, "is_active": h.is_active, "position": h.position}
+            "is_tuition": h.is_tuition, "is_active": h.is_active, "position": h.position, "refundable": h.refundable}
 
 
 # ------------------------------------------------------------------ reading
@@ -95,6 +95,7 @@ class HeadIn(BaseModel):
     months: list[int] = Field(default_factory=list)
     is_tuition: bool = False
     is_active: bool = True
+    refundable: bool = False          # a security deposit (given back on leaving)
 
 
 async def _check_head(db: AsyncSession, body: HeadIn, head_id: uuid.UUID | None = None) -> tuple[str, str]:
@@ -123,7 +124,8 @@ async def add_head(body: HeadIn, request: Request, db: AsyncSession = Depends(ge
     await fs.settings_row(db)
     name, months = await _check_head(db, body)
     last = (await db.execute(select(FeeHead.position).order_by(FeeHead.position.desc()).limit(1))).scalar_one_or_none()
-    h = FeeHead(name=name, kind=body.kind, months=months, is_tuition=body.is_tuition, is_active=body.is_active, position=(last or 0) + 1)
+    h = FeeHead(name=name, kind=body.kind, months=months, is_tuition=body.is_tuition, is_active=body.is_active, position=(last or 0) + 1,
+                refundable=body.refundable and not body.is_tuition)
     db.add(h)
     await db.flush()
     await _only_tuition(db, h)
@@ -138,6 +140,7 @@ async def change_head(head_id: uuid.UUID, body: HeadIn, request: Request, db: As
         raise NotFound("That kind of fee is not there.")
     name, months = await _check_head(db, body, h.id)
     h.name, h.kind, h.months, h.is_tuition, h.is_active = name, body.kind, months, body.is_tuition, body.is_active
+    h.refundable = body.refundable and not body.is_tuition
     await _only_tuition(db, h)
     await record(db, "fees.head", actor=user, entity_type="fee_head", entity_id=str(h.id), request=request,
                  summary=f"Kind of fee changed: {name}" + ("" if body.is_active else " (turned off)"))

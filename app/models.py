@@ -7,7 +7,7 @@ from app.students.models import AdmissionCounter, CertCounter, Certificate, Fami
 from app.admissions.models import AdmissionClass, Applicant, AppCounter, Examiner, Seats  # noqa: F401
 from app.school.models import ClassGroup, School, SchoolClass, Section, Session, Subject, SubjectCatalog  # noqa: F401
 from app.fees.models import Challan, ChallanCounter, ChallanLine, FeeAmount, FeeHead, FeeSettings, Payment, ReceiptCounter, StudentFee  # noqa: F401
-from app.fees.models import ChargeItem, StudentCharge  # noqa: F401
+from app.fees.models import ChargeItem, Credit, Refund, StudentCharge  # noqa: F401
 from app.attendance.models import Attendance, Correction, Holiday, MonthLock, RollCall  # noqa: F401
 from app.messages.models import Notice, NoticeRead, PushDevice, PushKey  # noqa: F401
 from app.exams.models import Exam, ExamMark, ExamSettings, Paper, Remark, Teaching  # noqa: F401

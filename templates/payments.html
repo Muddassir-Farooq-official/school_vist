@@ -17,5 +17,9 @@
   <div class="sd-table-wrap"><table class="sd-table no-click"><thead><tr><th>Receipt</th><th>Student</th><th class="sd-session">Challan</th><th>Paid</th><th class="num">Fees</th><th class="num">Fine</th><th class="num">Total</th></tr></thead><tbody id="pm-rows"></tbody></table></div>
   <div class="empty-state" id="pm-empty" hidden><strong>No payments</strong><p>Nothing was received on these days.</p></div>
 </section>
+<section class="panel sd-panel" id="pm-refunds-box" hidden>
+  <div class="panel-header"><div class="panel-header-left"><h2>Refunds paid out</h2></div></div>
+  <div class="sd-table-wrap"><table class="sd-table no-click"><thead><tr><th>Day</th><th>Student</th><th>How</th><th>Why</th><th class="num">Amount</th></tr></thead><tbody id="pm-refunds"></tbody></table></div>
+</section>
 {% endblock %}
 {% block scripts %}<script src="/static/js/payments.js?v={{ version }}"></script>{% endblock %}

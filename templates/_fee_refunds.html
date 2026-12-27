@@ -1,0 +1,29 @@
+{% from "_icons.html" import nav_icon %}
+<section class="panel">
+  <div class="panel-header"><div class="panel-header-left"><div class="panel-icon-badge">{{ nav_icon("fees") }}</div><h2>Give money back</h2></div></div>
+  <p class="panel-hint">Paid twice or more than owed, an admission cancelled, or the security deposit when a student leaves. Give it back in cash or by bank, or keep it as credit that comes off the next challan. A school admin approves every refund (their own counts at once).</p>
+  <div class="grid3">
+    <div><label for="rf-find">Student</label><div class="fc-find"><input id="rf-find" type="search" placeholder="Name or admission no." autocomplete="off" /><ul class="fc-hits" id="rf-hits" hidden></ul></div><p class="hint" id="rf-who"></p></div>
+    <div><label for="rf-kind">For</label><select id="rf-kind"></select><p class="hint" id="rf-hint"></p></div>
+    <div><label for="rf-amount">Amount (Rs)</label><input id="rf-amount" type="number" min="1" inputmode="numeric" /></div>
+    <div><label for="rf-how">How</label><select id="rf-how"></select></div>
+    <div><label for="rf-ref">Receipt or bank scroll</label><input id="rf-ref" maxlength="60" placeholder="e.g. RC-2026-000123, HBL scroll 5521" /></div>
+    <div><label for="rf-reason">Why</label><input id="rf-reason" maxlength="200" placeholder="e.g. Paid at the bank and at the counter" /></div>
+  </div>
+  <div class="fx-actions"><button type="button" class="role-btn" id="rf-ask">Ask for the refund</button></div>
+</section>
+<section class="panel">
+  <div class="panel-header"><div class="panel-header-left"><div class="panel-icon-badge">{{ nav_icon("file") }}</div><h2>Refunds</h2></div>
+    <select id="rf-status" class="sd-select"><option value="">Every status</option></select></div>
+  <div class="sd-table-wrap"><table class="sd-table"><thead><tr><th>Student</th><th>For</th><th class="num">Amount</th><th>How</th><th>Status</th></tr></thead><tbody id="rf-rows"></tbody></table></div>
+  <div class="empty-state" id="rf-empty" hidden><strong>No refunds</strong><p>Refunds asked for show here.</p></div>
+</section>
+
+<section class="panel">
+  <div class="panel-header"><div class="panel-header-left"><div class="panel-icon-badge">{{ nav_icon("cloud-upload") }}</div><h2>Bring in previous dues</h2></div><span class="panel-hint" id="pd-total"></span></div>
+  <p class="panel-hint">Dues from before the portal (the old register). One student a line: <b>admission no., amount, note</b>, e.g. <code>2026-014, 4500, Up to Nov 2026</code>. You can paste from Excel. Check first; they go on each student's next challan as "Previous dues". A student is brought in once.</p>
+  <label for="pd-text" class="sr-only">Rows</label><textarea id="pd-text" rows="6" placeholder="2026-014, 4500, Up to Nov 2026&#10;2026-015, 1200"></textarea>
+  <div class="fx-actions"><button type="button" class="secondary-btn" id="pd-check">Check</button><button type="button" class="role-btn" id="pd-save" disabled>Bring them in</button></div>
+  <div class="notice" id="pd-result" hidden></div>
+  <div class="sd-table-wrap"><table class="sd-table"><thead><tr><th>Student</th><th>Note</th><th class="num">Amount</th><th>Status</th></tr></thead><tbody id="pd-rows"></tbody></table></div>
+</section>

@@ -18,7 +18,7 @@ from app.core.db import get_db
 from app.core.deps import require
 from app.core.errors import Conflict, NotFound, ValidationFailed
 from app.fees import service as fs
-from app.fees.models import Challan, ChallanKind, ChallanLine, ChallanStatus as CS, ChargeStatus, FeeSettings, StudentCharge
+from app.fees.models import Challan, ChallanKind, ChallanLine, ChallanStatus as CS, ChargeStatus, Credit, FeeSettings, StudentCharge
 from app.school.models import ClassGroup, School, SchoolClass, Section, Session
 from app.students import service as sv
 from app.students.models import Family, Status, Student
@@ -88,6 +88,13 @@ async def make_one(db: AsyncSession, user: User, s: Student, month: date, *, kin
     for x in extra:
         db.add(ChallanLine(challan_id=c.id, name=charge_line(x), amount=x.amount, position=pos)); pos += 1
         x.status, x.challan_id = ChargeStatus.ON_CHALLAN, c.id
+    # credit kept from a refund (11.10) comes off this month's fees
+    credit = (await db.execute(select(func.coalesce(func.sum(Credit.amount), 0)).where(Credit.student_id == s.id))).scalar_one()
+    use = min(int(credit), c.fees)
+    if use > 0:
+        db.add(ChallanLine(challan_id=c.id, name="Credit (from a refund)", amount=-use, position=pos)); pos += 1
+        c.fees -= use
+        db.add(Credit(student_id=s.id, amount=-use, challan_id=c.id, note=f"Used on challan {c.number}"))
     if arrears:
         months = ", ".join(fs.month_name(o.month) for o in sorted(older, key=lambda o: o.month))
         db.add(ChallanLine(challan_id=c.id, name=f"Arrears ({months})"[:80], amount=arrears, position=pos))
@@ -271,6 +278,8 @@ async def cancel(challan_id: uuid.UUID, body: CancelIn, request: Request, db: As
     c.status, c.cancel_reason = CS.CANCELLED, sv.clean(body.reason)
     for x in (await db.execute(select(StudentCharge).where(StudentCharge.challan_id == c.id, StudentCharge.status == ChargeStatus.ON_CHALLAN))).scalars():
         x.status, x.challan_id = ChargeStatus.WAITING, None                 # its fines and charges wait for the next challan again
+    for cr in (await db.execute(select(Credit).where(Credit.challan_id == c.id, Credit.amount < 0))).scalars():
+        await db.delete(cr)                                                 # credit it used is given back
     s = await db.get(Student, c.student_id)
     await record(db, "fees.challan_cancel", actor=user, entity_type="challan", entity_id=str(c.id), request=request,
                  summary=f"Challan {c.number} cancelled ({s.admission_no if s else ''}): {c.cancel_reason}")

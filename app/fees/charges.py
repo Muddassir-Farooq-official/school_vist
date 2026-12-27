@@ -269,12 +269,16 @@ async def let_off(charge_id: uuid.UUID, body: WhyIn, request: Request, db: Async
 
 
 # ------------------------------------------------------------------ Approvals (school admins)
-@router.get("/approvals", summary="Money waiting for a school admin: fines and charges asked to be let off")
+@router.get("/approvals", summary="Money waiting for a school admin: refunds, and fines and charges asked to be let off")
 async def approvals(db: AsyncSession = Depends(get_db), user: User = Depends(admin)) -> dict:
     rows = (await db.execute(select(StudentCharge, Student).join(Student, Student.id == StudentCharge.student_id)
                              .where(StudentCharge.status == CH.ASKED).order_by(StudentCharge.updated_at))).all()
     names = await _names(db, [x for x, _ in rows])
-    return {"items": [{**_out(x, s, names), "type": "let_off"} for x, s in rows], "count": len(rows)}
+    from app.fees.refunds import waiting_refunds
+
+    refunds = await waiting_refunds(db)
+    items = [{**_out(x, s, names), "type": "let_off"} for x, s in rows] + refunds
+    return {"items": items, "count": len(items)}
 
 
 class DecideIn(BaseModel):
