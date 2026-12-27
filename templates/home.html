@@ -2,14 +2,14 @@
 {% block title %}Home{% endblock %}
 {% block heading %}Home{% endblock %}
 {% block content %}
-<div class="dash" id="hm" data-roles="{{ user.role_codes|join(',') }}">
+<div class="dash" id="hm" data-roles="{{ shown_roles|join(',') }}">
   <section class="dash-hero" aria-labelledby="hm-greet">
     <div class="dash-hero-text">
       <h2 id="hm-greet">Welcome</h2>
       <p><span id="hm-date"></span><span class="dash-chip">{{ role_labels|join(" · ") }}</span><span class="dash-chip" id="hm-session" hidden></span></p>
     </div>
     <nav class="dash-actions" aria-label="Quick actions">
-      {% set r = user.role_codes %}
+      {% set r = shown_roles %}
       {% if "ADMIN" in r or "PRINCIPAL" in r or "ACCOUNTS" in r %}
       <a href="/students/new" class="dash-action">{{ nav_icon("plus") }}<span>Admit a student</span></a>
       <a href="/admissions/new" class="dash-action">{{ nav_icon("file") }}<span>New inquiry</span></a>

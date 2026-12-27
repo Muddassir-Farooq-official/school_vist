@@ -93,6 +93,8 @@
       </div>
     </header>
     <div class="licence-bar" id="licence-bar" role="status" hidden></div>
+    {% if viewing_by %}<div class="va-bar" role="status">{{ nav_icon("user") }}<span>You are viewing <b>{{ user.full_name }}</b>'s screens, read-only. Nothing can be changed.</span><button type="button" class="va-exit" id="va-exit">Exit view</button></div>{% endif %}
+    {% if office %}<div class="va-bar office" role="status">{{ nav_icon("grid") }}<span>You are in the <b>{{ office }}</b>, with your own sign-in.</span><a class="va-exit" href="/office/leave">Back to school admin</a></div>{% endif %}
     <main class="content-main content">{% block content %}{% endblock %}</main>
   </div>
 </div>

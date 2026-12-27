@@ -34,14 +34,21 @@ router = APIRouter(include_in_schema=False)
 def _page(request: Request, name: str, user: User | None, active: str = "", **extra):
     from app.web.brand import _initials
 
-    menu = menu_for(user.role_codes) if user else []
+    from app.web.office import OFFICES, office_of
+
+    office = office_of(request, user)
+    viewing_by = getattr(user, "viewing_by", None) if user else None
+    shown_roles = [office] if office else (user.role_codes if user else [])
+    menu = menu_for(shown_roles) if user else []
     brand = getattr(request.state, "brand", None) or {"name": settings.institute_name, "short_name": settings.institute_name, "initials": "S",
                                                       "has_logo": False, "logo_url": "", "is_demo": settings.demo_site, "theme_color": "#0b1f4d"}
     have = {m["slug"] for m in menu}
     ctx = {"user": user, "active": active, "menu": menu, "menu_groups": groups(menu), "brand": brand,
            "shortcuts": [x for x in (user.shortcuts or []) if x in have] if user else [],
-           "portal_label": portal_label(user.role_codes) if user else "", "user_initials": _initials(user.full_name) if user else "",
-           "role_labels": [Role.LABELS.get(r, r) for r in user.role_codes] if user else [], **extra}
+           "portal_label": (OFFICES[office] if office else portal_label(user.role_codes)) if user else "",
+           "user_initials": _initials(user.full_name) if user else "",
+           "role_labels": [Role.LABELS.get(r, r) for r in shown_roles] if user else [],
+           "shown_roles": shown_roles, "office": OFFICES.get(office or "", ""), "viewing_by": viewing_by.full_name if viewing_by else "", **extra}
     response = templates.TemplateResponse(request, name, ctx)
     response.headers["Cache-Control"] = "no-store"
     return response
@@ -61,6 +68,8 @@ async def root(user: User | None = Depends(optional_user)):
 
 def _first_step(user: User) -> str | None:
     """Where a person must go before anything else: their own password, then (school admins) two-step sign-in."""
+    if getattr(user, "viewing_by", None) is not None:
+        return None                                         # viewing someone: their first-time steps are theirs
     if user.must_change_password:
         return "/account/password"
     if user.needs_two_factor and not user.two_factor_on:
@@ -73,6 +82,26 @@ async def login_page(request: Request, user: User | None = Depends(optional_user
     if user is not None:
         return RedirectResponse("/", status_code=303)
     return _page(request, "login.html", None)
+
+
+@router.get("/office/{code}")
+async def open_office(code: str, request: Request, user: User | None = Depends(optional_user)):
+    """A school admin opens the Principal's or Accounts office (its menu and home); /office/leave goes back."""
+    from app.web.office import OFFICE_COOKIE, OFFICES
+
+    if user is None:
+        return _to_login(request)
+    r = RedirectResponse("/home", status_code=303)
+    if code == "leave" or Role.ADMIN not in user.role_codes or code.upper() not in OFFICES:
+        r.delete_cookie(OFFICE_COOKIE, path="/")
+        return r
+    r.set_cookie(OFFICE_COOKIE, code.upper(), max_age=12 * 3600, httponly=True, secure=settings.cookie_secure, samesite="strict", path="/")
+    return r
+
+
+@router.get("/admin/view-as")
+async def view_as_page(request: Request, user: User | None = Depends(optional_user)):
+    return await _roles_page(request, user, (Role.ADMIN,), "view_as.html", "view-as")
 
 
 @router.get("/home")

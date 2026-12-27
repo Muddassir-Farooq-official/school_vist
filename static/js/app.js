@@ -401,6 +401,9 @@
   if (bar) api("/api/v1/licence/banner").then(function (r) {
     if (r.ok && r.body && r.body.banner) { bar.textContent = r.body.banner.text; bar.className = "licence-bar " + r.body.banner.tone; bar.hidden = false; }
   });
+  // View as: leave the view, back to the school admin's own screens
+  const vx = document.getElementById("va-exit");
+  if (vx) vx.addEventListener("click", async function () { const r = await api("/api/v1/view-as/stop", { method: "POST" }); location.href = (r.ok && r.body.redirect) || "/home"; });
   ["sign-out", "sign-out-2"].forEach(function (id) {
     const out = document.getElementById(id);
     if (out) out.addEventListener("click", async function () { await api("/api/v1/auth/logout", { method: "POST" }); location.href = "/login"; });

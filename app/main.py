@@ -28,6 +28,8 @@ from app.web.home_api import router as home_router
 from app.attendance.router import router as attendance_router
 from app.exams.router import router as exams_router
 from app.fees.challans import router as challans_router
+from app.auth.view_as import READ_ONLY_ALLOWED
+from app.auth.view_as import router as view_as_router
 from app.choices.router import router as choices_router
 from app.timetable.router import router as timetable_router
 from app.timetable.wizard import router as timetable_wizard_router
@@ -88,6 +90,19 @@ async def licence_read_only(request: Request, call_next):
     return await call_next(request)
 
 
+@app.middleware("http")
+async def view_as_read_only(request: Request, call_next):
+    """While a school admin views someone's screens (View as), nothing can be changed (app/auth/view_as.py)."""
+    if request.method not in ("GET", "HEAD", "OPTIONS") and request.url.path not in READ_ONLY_ALLOWED:
+        from app.core.security import VIEW_COOKIE, read_token
+
+        view = read_token(request.cookies.get(VIEW_COOKIE, ""))
+        if view and view.get("kind") == "view":
+            return JSONResponse({"error": {"code": "VIEW_ONLY", "message": "You are viewing someone's screens: nothing can be changed. Exit the view first.",
+                                           "details": {"view_as": True}}}, status_code=403)
+    return await call_next(request)
+
+
 @app.get("/health/live", include_in_schema=False)
 async def live() -> dict:
     return {"status": "ok", "version": VERSION}
@@ -122,6 +137,7 @@ app.include_router(home_router)
 app.include_router(attendance_router)
 app.include_router(exams_router)
 app.include_router(challans_router)
+app.include_router(view_as_router)
 app.include_router(choices_router)
 app.include_router(timetable_router)
 app.include_router(timetable_wizard_router)

@@ -107,12 +107,14 @@ async def verify(body: CodeIn, request: Request, response: Response, db: AsyncSe
 
 @router.post("/logout", status_code=204, summary="Sign out of this browser")
 async def logout(request: Request, response: Response, db: AsyncSession = Depends(get_db)) -> None:
-    from app.core.deps import optional_user
+    from app.core.deps import session_user
+    from app.core.security import VIEW_COOKIE
 
-    user = await optional_user(request, db)
+    user = await session_user(request, db)          # the person who signed in, even while viewing someone
     if user is not None:
         await record(db, "auth.sign_out", actor=user, entity_type="user", entity_id=str(user.id), request=request)
     response.delete_cookie(COOKIE, path="/")
+    response.delete_cookie(VIEW_COOKIE, path="/")
     response.delete_cookie(PENDING_COOKIE, path="/")
 
 
