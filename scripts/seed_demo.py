@@ -18,7 +18,7 @@ import app.models  # noqa: E402,F401 - every table, so links between them resolv
 from datetime import date  # noqa: E402
 
 from app.auth.models import Role, User, UserRole  # noqa: E402
-from app.school.models import SUGGESTED_GROUPS, Campus, ClassGroup, School, SchoolClass, Section, Session, Subject  # noqa: E402
+from app.school.models import SUGGESTED_GROUPS, ClassGroup, School, SchoolClass, Section, Session, Subject  # noqa: E402
 from app.core.config import settings  # noqa: E402
 from app.core.db import SessionLocal  # noqa: E402
 from app.core.security import hash_password  # noqa: E402
@@ -34,7 +34,7 @@ PEOPLE = [
 ]
 
 
-# A sample school: two campuses, the 2026-27 session (April to March), Playgroup to Second Year.
+# A sample school (one campus: each campus is its own system): the 2026-27 session (April to March), Playgroup to Second Year.
 LADDER = [("Playgroup", "EARLY"), ("Nursery", "EARLY"), ("Prep", "EARLY")] + [(f"Class {n}", "PRIMARY") for n in range(1, 6)] + \
          [(f"Class {n}", "MIDDLE") for n in range(6, 9)] + [("Class 9", "SSC1"), ("Class 10", "SSC2"), ("First Year", "HSSC1"), ("Second Year", "HSSC2")]
 EARLY = [("English", 50, 17, 0), ("Urdu", 50, 17, 0), ("Mathematics", 50, 17, 0)]
@@ -53,7 +53,7 @@ HSSC_GROUP = {"Pre-Medical": [("Physics", 100, 33, 15), ("Chemistry", 100, 33, 1
 
 
 async def seed_school(s) -> str:
-    """Adds each part of the school that is missing (the school's details, campuses, the current session, the classes with
+    """Adds each part of the school that is missing (the school's details, the current session, the classes with
     their groups and subjects, this session's sections), so a demo where someone saved only the school's name still fills."""
     from sqlalchemy import func
 
@@ -64,11 +64,6 @@ async def seed_school(s) -> str:
         s.add(School(id=1, name="AMS School", short_name="AMS", registration_no="Sample-0001", board="BISE Abbottabad", address="Mansehra Road",
                      city="Abbottabad", phone="0992-000000", email="info@example.com", principal_name="Saima Akhtar"))
         added.append("school details")
-    campuses = (await s.execute(select(Campus).order_by(Campus.position))).scalars().all()
-    if not campuses:
-        campuses = [Campus(name="Main Campus", address="Mansehra Road, Abbottabad", position=0), Campus(name="Girls Campus", address="Jinnahabad, Abbottabad", position=1)]
-        s.add_all(campuses)
-        added.append("2 campuses")
     session = (await s.execute(select(Session).where(Session.is_current))).scalar_one_or_none()
     if session is None:
         t = today()
@@ -108,19 +103,15 @@ async def seed_school(s) -> str:
         added.append(f"{len(classes)} classes with their subjects")
     await s.flush()
     if not (await s.execute(select(func.count()).select_from(Section).where(Section.session_id == session.id))).scalar_one():
-        main, girls = campuses[0], campuses[1] if len(campuses) > 1 else campuses[0]
         for c in classes:
             groups = (await s.execute(select(ClassGroup).where(ClassGroup.class_id == c.id).order_by(ClassGroup.position))).scalars().all()
             if groups:
                 for g in groups:
-                    s.add(Section(session_id=session.id, campus_id=main.id, class_id=c.id, group_id=g.id, letter="A"))
-                if girls.id != main.id:
-                    s.add(Section(session_id=session.id, campus_id=girls.id, class_id=c.id, group_id=groups[0].id, letter="A"))
+                    s.add(Section(session_id=session.id, class_id=c.id, group_id=g.id, letter="A"))
+                s.add(Section(session_id=session.id, class_id=c.id, group_id=groups[0].id, letter="B"))
             else:
-                for letter in ("A", "B"):
-                    s.add(Section(session_id=session.id, campus_id=main.id, class_id=c.id, letter=letter))
-                if girls.id != main.id:
-                    s.add(Section(session_id=session.id, campus_id=girls.id, class_id=c.id, letter="A"))
+                for letter in ("A", "B", "C"):
+                    s.add(Section(session_id=session.id, class_id=c.id, letter=letter))
         added.append(f"sections for {session.name}")
     return ("added " + ", ".join(added)) if added else "the school was already set up"
 
@@ -201,7 +192,7 @@ async def seed_students(s) -> str:
             age = 3 + cls.position
             st = Student(admission_no=f"{year}-{serial:03d}", admission_year=year, admission_serial=serial, admitted_on=cur.starts_on,
                          full_name=name, gender="F" if girl else "M", admitted_class=cls.name, date_of_birth=date(year - age, 1 + n % 12, 1 + n % 27),
-                         b_form=f"13101-{2000000 + n:07d}-{n % 10}", family_id=fam.id, campus_id=sec.campus_id, section_id=sec.id, roll_no=j + 1,
+                         b_form=f"13101-{2000000 + n:07d}-{n % 10}", family_id=fam.id, section_id=sec.id, roll_no=j + 1,
                          previous_school="" if cls.id == first_class else "Sample Model School", photo=_sample_photo(n, girl),
                          blood_group=["A+", "B+", "O+", "AB+", ""][n % 5], user_id=users["2026-001"].id if n == 1 and "2026-001" in users else None)
             s.add(st)
@@ -222,9 +213,8 @@ async def seed_admissions(s) -> str:
     cur = (await s.execute(select(Session).where(Session.is_current))).scalar_one_or_none()
     fy = (await s.execute(select(SchoolClass).where(SchoolClass.stage == "HSSC1").order_by(SchoolClass.position).limit(1))).scalar_one_or_none()
     c1 = (await s.execute(select(SchoolClass).where(SchoolClass.name == "Class 1"))).scalar_one_or_none()
-    main = (await s.execute(select(Campus).order_by(Campus.position).limit(1))).scalar_one_or_none()
-    if cur is None or fy is None or main is None:
-        return "no current session, Class 11 or campus"
+    if cur is None or fy is None:
+        return "no current session or Class 11"
     pm = (await s.execute(select(ClassGroup).where(ClassGroup.class_id == fy.id, ClassGroup.name == "Pre-Medical"))).scalar_one_or_none()
     nadia = (await s.execute(select(User).where(User.username == "EMP-0003"))).scalar_one_or_none()
     a_fy = AdmissionClass(session_id=cur.id, class_id=fy.id, test_total=100, interview_total=20, test_when="Saturday 9:00 AM", test_place="Main hall")
@@ -235,21 +225,21 @@ async def seed_admissions(s) -> str:
     if nadia is not None:
         s.add(Examiner(admission_class_id=a_fy.id, user_id=nadia.id))
     if pm is not None:
-        s.add(Seats(session_id=cur.id, campus_id=main.id, group_id=pm.id, seats=4))
+        s.add(Seats(session_id=cur.id, group_id=pm.id, seats=4))
     year = cur.starts_on.year
     people = [("Ahmed Raza", 1010, 82, 17), ("Hira Naveed", 985, 88, 16), ("Usman Tariq", 940, 79, 18), ("Fatima Asif", 1045, 74, 15),
               ("Bilal Haider", 900, 91, 14), ("Sana Javed", 870, 66, 13), ("Zain Abbas", 960, None, None), ("Areeba Khan", 1000, 25, 15)]
     for n, (name, matric, test, interview) in enumerate(people, 1):
         girl = name.split()[0] in ("Hira", "Fatima", "Sana", "Areeba")
         step = Step.TESTED if test is not None else Step.FORM
-        s.add(Applicant(application_no=f"APP-{year}-{n:04d}", session_id=cur.id, class_id=fy.id, group_id=pm.id if pm else None, campus_id=main.id,
+        s.add(Applicant(application_no=f"APP-{year}-{n:04d}", session_id=cur.id, class_id=fy.id, group_id=pm.id if pm else None,
                         step=step, full_name=name, gender="F" if girl else "M", date_of_birth=date(year - 16, 1 + n % 12, 3 + n),
                         b_form=f"13101-{3000000 + n:07d}-{n % 10}", photo=_sample_photo(200 + n, girl), guardian_cnic=f"13101-{4000000 + n:07d}-{n % 10}",
                         father_name=FATHERS[n % len(FATHERS)], mobile=f"0312{4440000 + n:07d}", previous_school="Govt. High School No. 1",
                         previous_class="Class 10", matric_obtained=matric, matric_total=1100,
                         test_marks=Decimal(test) if test is not None else None, interview_marks=Decimal(interview) if interview is not None else None,
                         how_heard="Facebook" if n % 2 else "A relative"))
-    s.add(Applicant(application_no=f"APP-{year}-{len(people) + 1:04d}", session_id=cur.id, class_id=(c1 or fy).id, campus_id=main.id, step=Step.INQUIRY,
+    s.add(Applicant(application_no=f"APP-{year}-{len(people) + 1:04d}", session_id=cur.id, class_id=(c1 or fy).id, step=Step.INQUIRY,
                     full_name="Musa Kamran", mobile="03124449999", father_name="Kamran Shah", notes="Asked about the fee; will bring the B-Form."))
     await s.execute(text("INSERT INTO application_counters (year, last) VALUES (:y, :n) ON CONFLICT (year) DO UPDATE SET last = :n"),
                     {"y": year, "n": len(people) + 1})
@@ -306,18 +296,15 @@ async def seed_fees(s) -> str:
     await s.flush()
     heads = {h.name: h for h in (await s.execute(select(FeeHead))).scalars()}
 
-    # the amounts: each class, each campus (the Girls Campus a little more)
+    # the amounts: each class
     classes = (await s.execute(select(SchoolClass).order_by(SchoolClass.position))).scalars().all()
-    campuses = (await s.execute(select(Campus).order_by(Campus.position))).scalars().all()
     for c in classes:
         tuition = 2500 + 250 * c.position
         admission = 5000 if c.stage == "EARLY" else 8000 if c.stage in ("PRIMARY", "MIDDLE") else 10000
-        for k, cp in enumerate(campuses):
-            more = 300 * k
-            for head, amount in (("Tuition fee", tuition + more), ("Admission fee", admission), ("Annual charges", 2500 + 500 * (c.position > 10)),
-                                 ("Exam charges", 1000), ("Computer lab charges", 0 if c.stage == "EARLY" else 1500)):
-                if amount:
-                    s.add(FeeAmount(session_id=cur.id, class_id=c.id, campus_id=cp.id, head_id=heads[head].id, amount=amount))
+        for head, amount in (("Tuition fee", tuition), ("Admission fee", admission), ("Annual charges", 2500 + 500 * (c.position > 10)),
+                             ("Exam charges", 1000), ("Computer lab charges", 0 if c.stage == "EARLY" else 1500)):
+            if amount:
+                s.add(FeeAmount(session_id=cur.id, class_id=c.id, head_id=heads[head].id, amount=amount))
     await s.flush()
 
     # each student's own terms: transport for some, a few scholarships, the teacher's child, a fixed discount
@@ -378,7 +365,7 @@ async def seed_fees(s) -> str:
             await s.flush()
     finally:
         clock.restore()
-    return f"{len(classes)} classes x {len(campuses)} campuses of fees, {made} monthly challans over {len(months)} months, {paid} payments"
+    return f"{len(classes)} classes of fees, {made} monthly challans over {len(months)} months, {paid} payments"
 
 
 async def seed_attendance(s) -> str:
@@ -581,8 +568,6 @@ async def seed_staff(s) -> str:
     if (await s.execute(select(func.count()).select_from(StaffProfile))).scalar_one():
         return "the staff were already there"
     cur = (await s.execute(select(Session).where(Session.is_current))).scalar_one_or_none()
-    campuses = {c.name: c.id for c in (await s.execute(select(Campus))).scalars()}
-    main_c, girls = next(iter(campuses.values()), None), next((v for k, v in campuses.items() if "Girls" in k), None)
     pw = hash_password(PW)
     more = [("EMP-0005", "Asma Riaz", [Role.TEACHER]), ("EMP-0006", "Kamran Ali", [Role.TEACHER]),
             ("EMP-0007", "Muhammad Akram", []), ("EMP-0008", "Shazia Bibi", []), ("EMP-0009", "Rashid Mehmood", [])]
@@ -594,22 +579,22 @@ async def seed_staff(s) -> str:
             s.add(u)
     await s.flush()
     info = {
-        "EMP-0001": ("Principal", "M.A. Education", "F", date(2018, 4, 1), main_c, 15),
-        "EMP-0002": ("Accountant", "B.Com.", "M", date(2020, 6, 15), main_c, 10),
-        "EMP-0003": ("Teacher", "M.Sc. Mathematics, B.Ed.", "F", date(2021, 3, 1), girls, 10),
-        "EMP-0004": ("Teacher", "M.A. English", "M", date(2022, 8, 1), main_c, 10),
-        "EMP-0005": ("Teacher", "B.S. Computer Science", "F", date(2023, 4, 1), girls, 10),
-        "EMP-0006": ("Teacher", "M.Sc. Physics", "M", date(2026, 5, 2), main_c, 10),
-        "EMP-0007": ("Guard", "", "M", date(2019, 1, 1), main_c, 8),
-        "EMP-0008": ("Aya", "", "F", date(2020, 4, 1), girls, 8),
-        "EMP-0009": ("Driver", "", "M", date(2021, 9, 1), main_c, 8),
+        "EMP-0001": ("Principal", "M.A. Education", "F", date(2018, 4, 1), 15),
+        "EMP-0002": ("Accountant", "B.Com.", "M", date(2020, 6, 15), 10),
+        "EMP-0003": ("Teacher", "M.Sc. Mathematics, B.Ed.", "F", date(2021, 3, 1), 10),
+        "EMP-0004": ("Teacher", "M.A. English", "M", date(2022, 8, 1), 10),
+        "EMP-0005": ("Teacher", "B.S. Computer Science", "F", date(2023, 4, 1), 10),
+        "EMP-0006": ("Teacher", "M.Sc. Physics", "M", date(2026, 5, 2), 10),
+        "EMP-0007": ("Guard", "", "M", date(2019, 1, 1), 8),
+        "EMP-0008": ("Aya", "", "F", date(2020, 4, 1), 8),
+        "EMP-0009": ("Driver", "", "M", date(2021, 9, 1), 8),
     }
     users = {u.username: u for u in (await s.execute(select(User).where(User.username.in_(list(info))))).scalars()}
-    for i, (code, (des, qual, g, joined, campus, quota)) in enumerate(info.items()):
+    for i, (code, (des, qual, g, joined, quota)) in enumerate(info.items()):
         u = users.get(code)
         if u is None:
             continue
-        s.add(StaffProfile(user_id=u.id, designation=des, qualification=qual, gender=g, joined_on=joined, campus_id=campus, leave_quota=quota,
+        s.add(StaffProfile(user_id=u.id, designation=des, qualification=qual, gender=g, joined_on=joined, leave_quota=quota,
                            mobile=f"0321{5550001 + i:07d}", cnic=f"1310{i + 1}-{2345670 + i:07d}-{(i * 3) % 10}", address="Abbottabad",
                            signs_in=bool(next((r for c, n, r in PEOPLE + more if c == code), []))))
     if cur is None:
@@ -707,13 +692,11 @@ async def seed_messages(s) -> str:
     principal = (await s.execute(select(User).where(User.username == "EMP-0001"))).scalar_one_or_none()
     by = principal or admin
     first = (await s.execute(select(Section).join(SchoolClass, SchoolClass.id == Section.class_id).order_by(SchoolClass.position, Section.letter).limit(1))).scalar_one_or_none()
-    campus = (await s.execute(select(Campus).order_by(Campus.position).limit(1))).scalar_one_or_none()
     notes = [(To.SCHOOL, None, True, "Fees are due by the 10th", "Each month's fee challan is due by the 10th. After that a late fine of Rs 50 a day is added. You can print the challan from your home page and pay at HBL."),
              (To.SCHOOL, None, True, "Annual sports day on 15 January", "Parents are welcome. Students come in their house colours. The programme starts at 9:00 AM on the main ground.")]
     if first is not None:
         notes.append((To.SECTION, first.id, False, "Parent-teacher meeting on Saturday", "Please come on Saturday between 9 and 12 to meet the class teacher and see your child's notebooks."))
-    if campus is not None:
-        notes.append((To.CAMPUS, campus.id, False, "Change in school timings", f"From Monday, {campus.name} starts at 8:30 AM and closes at 1:30 PM for the winter months."))
+    notes.append((To.SCHOOL, None, False, "Change in school timings", "From Monday the school starts at 8:30 AM and closes at 1:30 PM for the winter months."))
     for audience, target, staff, title, body in notes:
         await ms.send(s, Notice(kind=Kind.NOTICE, title=title, body=body, audience=audience, target_id=target, to_parents=True, to_staff=staff, created_by=by.id if by else None))
     today = real_today()

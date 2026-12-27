@@ -21,7 +21,7 @@
         "</a></strong><small>" + esc(x.code) + "</small></span></div></td>" +
         '<td class="sd-prog"><div><strong>' + esc(x.designation || "-") + "</strong><small>" + (x.joined_on ? "Joined " + esc(S.dates.dmy(x.joined_on)) : "") + "</small></div></td>" +
         "<td>" + (x.roles.map(function (r) { return esc(b.roles[r]); }).join(", ") || '<span class="sd-dim">Support staff</span>') + (x.parent_too ? ' <small class="sd-dim">· parent</small>' : "") + "</td>" +
-        '<td class="sd-session">' + esc(x.campus || "-") + '</td><td class="sd-contact">' + (x.mobile ? '<a href="tel:' + esc(x.mobile) + '">' + esc(S.phone(x.mobile)) + "</a>" : "-") + "</td>" +
+        '<td class="sd-contact">' + (x.mobile ? '<a href="tel:' + esc(x.mobile) + '">' + esc(S.phone(x.mobile)) + "</a>" : "-") + "</td>" +
         '<td class="sd-status">' + (x.left_on ? '<span class="status-pill dropped">Left ' + esc(S.dates.dmy(x.left_on)) + "</span>" :
           !x.signs_in ? '<span class="status-pill">No sign-in</span>' : x.signed_in ? '<span class="status-pill active">Signed in</span>' : '<span class="status-pill pending">Not yet</span>') + "</td></tr>";
     }).join("");

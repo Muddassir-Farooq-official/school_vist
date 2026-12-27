@@ -74,7 +74,7 @@
         }).join("") + "</tbody></table></div>" +
         '<h3>Sections</h3><ul class="hm-list">' + c.sections.map(function (s) {
           const all = s.papers && s.complete === s.papers;
-          return '<li><a href="/exams/' + ID + "/results?section=" + s.id + '"><span><b>' + esc(s.label) + "</b><small>" + esc(s.campus + " · " + s.students + " students") + "</small></span></a>" +
+          return '<li><a href="/exams/' + ID + "/results?section=" + s.id + '"><span><b>' + esc(s.label) + "</b><small>" + esc(s.students + " students") + "</small></span></a>" +
             '<span class="status-pill ' + (all ? "active" : s.complete ? "pending" : "") + '">' + s.complete + " of " + s.papers + " papers complete</span></li>";
         }).join("") + "</ul></section>";
     }).join("");

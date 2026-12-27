@@ -42,7 +42,7 @@ async def test_status_in_the_consoles_shape(client, console, make_user):
     assert s["counts"] == {"students": 1, "staff": 1, "users": 2, "signed_in_last_7_days": 1}
     assert set(s["backups"]) == {"last", "last_ok", "verify", "failed_last_30_days"}
     assert s["licence"]["set"] is False and s["licence"]["state"] == "ACTIVE"
-    assert s["setup"]["total"] == 6 and s["setup"]["done"] == 2        # subjects and sections: no classes need them yet
+    assert s["setup"]["total"] == 5 and s["setup"]["done"] == 2        # subjects and sections: no classes need them yet
     cat = (await client.get("/internal/console/catalog", headers=console)).json()["modules"]
     assert [m["key"] for m in cat][:3] == ["setup", "admissions", "students"]
 
@@ -82,16 +82,16 @@ async def test_warning_then_read_only(client, console, make_user):
     await sign_in(client, "admin")
     b = (await client.get("/api/v1/licence/banner")).json()["banner"]
     assert b["tone"] == "warn" and "in 10 days" in b["text"] and "0300-0000000" in b["text"]
-    assert (await client.post("/api/v1/setup/campuses", json={"name": "Main"})).status_code == 201
+    assert (await client.post("/api/v1/setup/classes", json={"name": "Playgroup", "stage": "EARLY"})).status_code == 201
 
     await client.put("/internal/console/licence", headers=console, json={"expires_on": (lic.today() - timedelta(days=1)).isoformat()})
-    r = await client.post("/api/v1/setup/campuses", json={"name": "Girls"})
+    r = await client.post("/api/v1/setup/classes", json={"name": "Nursery", "stage": "EARLY"})
     assert r.status_code == 403 and r.json()["error"]["code"] == "READ_ONLY"
     assert (await client.get("/api/v1/setup")).status_code == 200                              # reading stays open
     assert (await client.post("/api/v1/auth/logout")).status_code in (200, 204)                # signing out still works
     await sign_in(client, "admin")                                                             # and signing in
     await client.put("/internal/console/licence", headers=console, json={"expires_on": (lic.today() + timedelta(days=365)).isoformat()})
-    assert (await client.post("/api/v1/setup/campuses", json={"name": "Girls"})).status_code == 201
+    assert (await client.post("/api/v1/setup/classes", json={"name": "Nursery", "stage": "EARLY"})).status_code == 201
 
     audit = (await client.get("/api/v1/audit?action=console.licence")).json()
     assert audit["total"] == 3 and audit["items"][0]["who"] == "Owner console"

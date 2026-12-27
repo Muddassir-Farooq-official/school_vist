@@ -14,6 +14,9 @@
 #   once (4.0)   a DEMO site still holding school_vist 3 tables is rebuilt empty for school_vist 4: its old database and
 #                files are MOVED aside (pgdata-v3-<time>, storage-v3-<time>), never deleted, and come back if the new
 #                version does not start. A site that is not a demo is never rebuilt: the deploy stops instead.
+#   once (10.0)  one campus per system: a DEMO site (two sample campuses) is rebuilt the same way, backed up first and
+#                its old database moved aside; a real school keeps its records (migration 0020), and the update stops
+#                by itself, changing nothing, if its records use more than one campus. Each campus is its own site.
 #
 #   bash scripts/server/school_site.sh console-link <name>    the address and key for the owner console (asks before a restart)
 #   bash scripts/server/school_site.sh seed-sample <name>     the sample school on a demo site (adds what is missing)
@@ -30,7 +33,7 @@ CODE_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 SITES_DIR="${SV_SITES_DIR:-/opt/school-sites}"
 FIRST_PORT=8300
 NEED_MB=600                       # app (2 web workers) + PostgreSQL + Redis
-GEN=4                             # school_vist 4 (rebuilt from scratch, December 2026): its own tables from migration 0001
+GEN=5                             # 5: one campus per system (December 2026); 4: rebuilt from scratch, its own tables from migration 0001
 SUDO=""; [ "$(id -u)" = "0" ] || SUDO="sudo -n"
 
 say()  { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
@@ -220,7 +223,7 @@ if [ "${1:-}" = schedule ]; then
   exit 0
 fi
 
-# seed-sample <name>: loads the sample school (AMS School, 2 campuses, 15 classes...) on a DEMO site. Adds only what is
+# seed-sample <name>: loads the sample school (AMS School, 15 classes...) on a DEMO site. Adds only what is
 # missing; never removes anything. Refused on a site that is not a demo.
 if [ "${1:-}" = seed-sample ]; then
   NAME="${2:-}"
@@ -335,7 +338,11 @@ PREV_IMAGE="$(val SV_IMAGE "$DIR/compose.env")"
 FRESH=0; OLD_PG=""; OLD_FILES=""
 [ "$NEW" = 1 ] && echo "$GEN" > "$DIR/generation"
 HAVE_GEN="$(cat "$DIR/generation" 2>/dev/null || echo 3)"
-if [ "$HAVE_GEN" != "$GEN" ]; then
+if [ "$HAVE_GEN" = 4 ] && [ "$GEN" = 5 ] && [ "$(val DEMO "$DIR/compose.env")" != 1 ]; then
+  # a real school moves to one campus per system by migration 0020 in step 3: it keeps every record, and the migration
+  # itself stops (changing nothing; the previous version comes back) if the school's records use more than one campus
+  ok "'$NAME' moves to one campus per system with its records kept (the update stops by itself if it uses 2+ campuses)"
+elif [ "$HAVE_GEN" != "$GEN" ]; then
   [ "$(val DEMO "$DIR/compose.env")" = 1 ] || die "'$NAME' holds school_vist $HAVE_GEN data and is not a demo site. Moving a real school's data to school_vist $GEN needs a data move, which this script does not do. Nothing was changed."
   say "2. Rebuilding the demo '$NAME' for school_vist $GEN (its sample data is replaced; the old database is kept aside)"
   stamp="$(date +%Y%m%d-%H%M%S)"

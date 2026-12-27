@@ -15,12 +15,12 @@ from app.core.deps import ready_user, require
 from app.core.errors import NotFound, ValidationFailed
 from app.messages import service as ms
 from app.messages.models import Kind, Notice, NoticeRead, PushDevice, To
-from app.school.models import Campus, ClassGroup, SchoolClass, Section, Session
+from app.school.models import ClassGroup, SchoolClass, Section, Session
 from app.students import service as sv
 from app.students.models import Family, Student
 
 router = APIRouter(prefix="/api/v1/messages", tags=["messages"])
-WRITERS = (Role.ADMIN, Role.PRINCIPAL, Role.CAMPUS_HEAD)
+WRITERS = (Role.ADMIN, Role.PRINCIPAL)
 writer = require(*WRITERS)
 office = require(Role.ADMIN, Role.ACCOUNTS)
 
@@ -72,17 +72,13 @@ async def mark_read(body: ReadIn, db: AsyncSession = Depends(get_db), user: User
 # ------------------------------------------------------------------ writing
 @router.get("/options", summary="Where a notice can be sent")
 async def options(db: AsyncSession = Depends(get_db), user: User = Depends(writer)) -> dict:
-    scope = sv.campus_scope(user)
     cur = (await db.execute(select(Session).where(Session.is_current))).scalar_one_or_none()
-    campuses = [c for c in (await db.execute(select(Campus).where(Campus.is_active).order_by(Campus.position))).scalars() if scope is None or c.id in scope]
     classes = (await db.execute(select(SchoolClass).order_by(SchoolClass.position))).scalars().all()
-    secs = (await db.execute(select(Section, SchoolClass, ClassGroup, Campus).join(SchoolClass, SchoolClass.id == Section.class_id)
-                             .outerjoin(ClassGroup, ClassGroup.id == Section.group_id).join(Campus, Campus.id == Section.campus_id)
+    secs = (await db.execute(select(Section, SchoolClass, ClassGroup).join(SchoolClass, SchoolClass.id == Section.class_id)
+                             .outerjoin(ClassGroup, ClassGroup.id == Section.group_id)
                              .where(Section.session_id == (cur.id if cur else uuid.UUID(int=0))).order_by(SchoolClass.position, Section.letter))).all()
-    return {"audiences": To.LABELS if scope is None else {k: v for k, v in To.LABELS.items() if k != To.SCHOOL},
-            "campuses": [{"id": str(c.id), "name": c.name} for c in campuses], "classes": [{"id": str(c.id), "name": c.name} for c in classes],
-            "sections": [{"id": str(s.id), "name": f"{c.name}{' ' + g.name if g else ''} - {s.letter}" + (f" · {cp.name}" if len(campuses) > 1 else "")}
-                         for s, c, g, cp in secs if scope is None or s.campus_id in scope]}
+    return {"audiences": To.LABELS, "classes": [{"id": str(c.id), "name": c.name} for c in classes],
+            "sections": [{"id": str(s.id), "name": f"{c.name}{' ' + g.name if g else ''} - {s.letter}"} for s, c, g in secs]}
 
 
 class NoticeIn(BaseModel):
@@ -101,29 +97,21 @@ async def write(body: NoticeIn, request: Request, db: AsyncSession = Depends(get
         raise ValidationFailed("Choose who the notice is for.")
     if not (body.to_parents or body.to_staff):
         raise ValidationFailed("Choose parents, staff or both.")
-    scope = sv.campus_scope(user)
     target, where = body.target_id, To.LABELS[body.audience]
     if body.audience == To.SCHOOL:
-        if scope is not None:
-            raise ValidationFailed("A campus head sends to their campus, a class or a section.")
         target = None
     elif body.audience == To.FAMILY:
         s = (await db.execute(select(Student).where(Student.admission_no == sv.clean(body.admission_no)))).scalar_one_or_none()
-        if s is None or not sv.in_scope(user, s.campus_id):
+        if s is None:
             raise ValidationFailed("Write the admission number of a student of that family.")
         target, fam = s.family_id, await db.get(Family, s.family_id)
         where = f"the family of {fam.father_name if fam else s.full_name}"
     else:
         if target is None:
             raise ValidationFailed("Choose the " + body.audience.lower() + ".")
-        if body.audience == To.CAMPUS:
-            c = await db.get(Campus, target)
-            if c is None or not sv.in_scope(user, c.id):
-                raise NotFound("That campus is not there.")
-            where = c.name
-        elif body.audience == To.SECTION:
+        if body.audience == To.SECTION:
             sec = await db.get(Section, target)
-            if sec is None or not sv.in_scope(user, sec.campus_id):
+            if sec is None:
                 raise NotFound("That section is not there.")
             cl = await db.get(SchoolClass, sec.class_id)
             where = f"{cl.name if cl else ''} {sec.letter}"
@@ -132,8 +120,8 @@ async def write(body: NoticeIn, request: Request, db: AsyncSession = Depends(get
             if cl is None:
                 raise NotFound("That class is not there.")
             where = cl.name
-    if body.to_staff and body.audience not in (To.SCHOOL, To.CAMPUS):
-        raise ValidationFailed("Staff get notices for the whole school or a campus.")
+    if body.to_staff and body.audience != To.SCHOOL:
+        raise ValidationFailed("Staff get notices for the whole school.")
     n = Notice(kind=Kind.NOTICE, title=sv.clean(body.title), body=body.body.strip(), audience=body.audience, target_id=target,
                to_parents=body.to_parents, to_staff=body.to_staff, created_by=user.id)
     devices = await ms.send(db, n)
@@ -149,7 +137,7 @@ class RemindIn(BaseModel):
 @router.post("/fee-reminders", summary="Remind the families of students with a challan past its due date (one notice per family)")
 async def fee_reminders(body: RemindIn, request: Request, db: AsyncSession = Depends(get_db), user: User = Depends(office)) -> dict:
     from app.fees.payments import defaulters
-    d = await defaulters(None, "", db, user)
+    d = await defaulters("", db, user)
     items = [i for i in d["items"] if not body.student_ids or uuid.UUID(i["student_id"]) in set(body.student_ids)]
     fams: dict[uuid.UUID, list[dict]] = {}
     for i in items:

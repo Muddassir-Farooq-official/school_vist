@@ -78,10 +78,10 @@
 
   $("mk-go").addEventListener("click", async function () {
     const m = $("mk-month").selectedOptions[0];
-    const where = [$("mk-campus").value ? $("mk-campus").selectedOptions[0].textContent : "", $("mk-class").value ? $("mk-class").selectedOptions[0].textContent : ""].filter(Boolean).join(", ");
+    const where = $("mk-class").value ? $("mk-class").selectedOptions[0].textContent : "";
     if (!window.confirm("Make the challans for " + m.textContent + (where ? " (" + where + ")" : " for every student") + "?")) return;
     $("mk-go").disabled = true; $("mk-go").setAttribute("aria-busy", "true");
-    const r = await S.api(API + "/make", { method: "POST", json: { month: $("mk-month").value, campus_id: $("mk-campus").value || null, class_id: $("mk-class").value || null } });
+    const r = await S.api(API + "/make", { method: "POST", json: { month: $("mk-month").value, class_id: $("mk-class").value || null } });
     $("mk-go").disabled = false; $("mk-go").removeAttribute("aria-busy");
     if (!r.ok) { S.toast(S.message(r.body, "Not made.")); return; }
     const b = r.body;
@@ -105,8 +105,6 @@
     if (here) { $("ch-month").value = opts.this_month; $("mk-month").value = opts.this_month; }
     const want = new URLSearchParams(location.search).get("status");
     if (want) { $("ch-status").value = want; $("ch-month").value = ""; }
-    fill($("mk-campus"), opts.campuses, opts.campuses.length > 1 ? "Every campus" : null);
-    $("mk-campus-box").hidden = opts.campuses.length < 2;
     fill($("mk-class"), opts.classes, "Every class");
     $("ch-make-card").hidden = !opts.can_make || !opts.months.length;
     if (!opts.months.length) { $("ch-empty").hidden = false; $("ch-empty-text").textContent = "There is no current session yet (School setup)."; return; }

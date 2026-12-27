@@ -17,7 +17,7 @@ from app.auth.models import Role, User, UserRole
 from app.core.db import get_db
 from app.core.deps import require
 from app.core.errors import Conflict, NotAllowed, NotFound, ValidationFailed
-from app.school.models import Campus, ClassGroup, School, SchoolClass, Session
+from app.school.models import ClassGroup, School, SchoolClass, Session
 from app.students import router as st
 from app.students import service as sv
 from app.students.models import BLOOD_GROUPS, RELATIONS, Family, Student
@@ -25,7 +25,7 @@ from app.students.models import BLOOD_GROUPS, RELATIONS, Family, Student
 router = APIRouter(prefix="/api/v1/admissions", tags=["admissions"])
 staff = require(*sv.STAFF)
 admin = require(Role.ADMIN)
-markers = require(Role.ADMIN, Role.PRINCIPAL, Role.CAMPUS_HEAD, Role.TEACHER)
+markers = require(Role.ADMIN, Role.PRINCIPAL, Role.TEACHER)
 MERIT_STAGE = "HSSC1"                      # Class 11 (First Year)
 
 STUDENT_FIELDS = ("full_name", "gender", "b_form", "religion", "nationality", "blood_group", "medical_notes", "previous_school", "previous_class",
@@ -62,9 +62,8 @@ async def get_settings(session_id: uuid.UUID | None = None, db: AsyncSession = D
     ex = (await db.execute(select(Examiner.admission_class_id, Examiner.user_id))).all()
     teachers = (await db.execute(select(User).join(UserRole, UserRole.user_id == User.id).where(UserRole.role == Role.TEACHER, User.is_active)
                                  .distinct().order_by(User.full_name))).scalars().all()
-    campuses = (await db.execute(select(Campus).order_by(Campus.position, Campus.name))).scalars().all()
     groups = (await db.execute(select(ClassGroup).order_by(ClassGroup.position))).scalars().all()
-    seats = {(x.campus_id, x.group_id): x.seats for x in (await db.execute(select(Seats).where(Seats.session_id == sess.id))).scalars()}
+    seats = {x.group_id: x.seats for x in (await db.execute(select(Seats).where(Seats.session_id == sess.id))).scalars()}
     out_classes = []
     for c in classes:
         a = settings_.get(c.id)
@@ -75,8 +74,7 @@ async def get_settings(session_id: uuid.UUID | None = None, db: AsyncSession = D
     merit_classes = {c.id for c in classes if c.stage == MERIT_STAGE}
     return {"sessions": [{"id": str(s.id), "name": s.name, "current": s.is_current} for s in sessions], "session_id": str(sess.id),
             "classes": out_classes, "teachers": [{"id": str(t.id), "name": t.full_name, "username": t.username} for t in teachers],
-            "seats": [{"campus_id": str(cp.id), "campus": cp.name, "group_id": str(g.id), "group": g.name, "seats": seats.get((cp.id, g.id), 0)}
-                      for cp in campuses for g in groups if g.class_id in merit_classes]}
+            "seats": [{"group_id": str(g.id), "group": g.name, "seats": seats.get(g.id, 0)} for g in groups if g.class_id in merit_classes]}
 
 
 class ClassSettingIn(BaseModel):
@@ -119,37 +117,32 @@ async def set_class(body: ClassSettingIn, request: Request, db: AsyncSession = D
 
 class SeatsIn(BaseModel):
     session_id: uuid.UUID
-    campus_id: uuid.UUID
     group_id: uuid.UUID
     seats: int = Field(ge=0, le=5000)
 
 
-@router.put("/settings/seats", summary="Class 11 seats for one group at one campus")
+@router.put("/settings/seats", summary="Class 11 seats for one group")
 async def set_seats(body: SeatsIn, request: Request, db: AsyncSession = Depends(get_db), user: User = Depends(admin)) -> dict:
     g = await db.get(ClassGroup, body.group_id)
     cls = await db.get(SchoolClass, g.class_id) if g else None
-    cp = await db.get(Campus, body.campus_id)
-    if g is None or cls is None or cls.stage != MERIT_STAGE or cp is None:
-        raise ValidationFailed("Seats are set for a Class 11 group at a campus.")
-    row = (await db.execute(select(Seats).where(Seats.session_id == body.session_id, Seats.campus_id == body.campus_id, Seats.group_id == body.group_id))).scalar_one_or_none()
+    if g is None or cls is None or cls.stage != MERIT_STAGE:
+        raise ValidationFailed("Seats are set for a Class 11 group.")
+    row = (await db.execute(select(Seats).where(Seats.session_id == body.session_id, Seats.group_id == body.group_id))).scalar_one_or_none()
     if row is None:
-        row = Seats(session_id=body.session_id, campus_id=body.campus_id, group_id=body.group_id)
+        row = Seats(session_id=body.session_id, group_id=body.group_id)
         db.add(row)
     row.seats = body.seats
-    await record(db, "admissions.seats", actor=user, entity_type="admission_seats", entity_id=f"{body.campus_id}:{body.group_id}",
-                 summary=f"Seats for {cls.name} {g.name} at {cp.name}: {body.seats}", request=request)
+    await record(db, "admissions.seats", actor=user, entity_type="admission_seats", entity_id=str(body.group_id),
+                 summary=f"Seats for {cls.name} {g.name}: {body.seats}", request=request)
     return {"ok": True}
 
 
 # ------------------------------------------------------------------ what the forms need
-@router.get("/options", summary="Sessions, classes with groups, campuses and the choices the applicant form needs")
+@router.get("/options", summary="Sessions, classes with groups and the choices the applicant form needs")
 async def options(db: AsyncSession = Depends(get_db), user: User = Depends(staff)) -> dict:
     sessions = await _open_sessions(db)
     classes = (await db.execute(select(SchoolClass).order_by(SchoolClass.position, SchoolClass.name))).scalars().all()
     groups = (await db.execute(select(ClassGroup).order_by(ClassGroup.position))).scalars().all()
-    scope = sv.campus_scope(user)
-    campuses = [c for c in (await db.execute(select(Campus).where(Campus.is_active).order_by(Campus.position, Campus.name))).scalars()
-                if scope is None or c.id in scope]
     sett = {(a.session_id, a.class_id): a for a in (await db.execute(select(AdmissionClass))).scalars()}
     sections = []
     for s in sessions:
@@ -157,7 +150,6 @@ async def options(db: AsyncSession = Depends(get_db), user: User = Depends(staff
     return {"sessions": [{"id": str(s.id), "name": s.name, "current": s.is_current} for s in sessions],
             "classes": [{"id": str(c.id), "name": c.name, "merit": c.stage == MERIT_STAGE,
                          "groups": [{"id": str(g.id), "name": g.name} for g in groups if g.class_id == c.id]} for c in classes],
-            "campuses": [{"id": str(c.id), "name": c.name} for c in campuses],
             "settings": [{"session_id": str(k[0]), "class_id": str(k[1]), "test_total": a.test_total, "interview_total": a.interview_total}
                          for k, a in sett.items()],
             "sections": sections, "first_class_id": str(await st._first_class_id(db) or "") or None,
@@ -171,7 +163,6 @@ class ApplicantIn(BaseModel):
     session_id: uuid.UUID
     class_id: uuid.UUID
     group_id: uuid.UUID | None = None
-    campus_id: uuid.UUID
     existing_admission_no: str = Field(default="", max_length=20)     # one of the school's own students (e.g. Class 10 -> Class 11)
     how_heard: str = Field(default="", max_length=80)
     notes: str = Field(default="", max_length=500)
@@ -200,7 +191,7 @@ class ApplicantIn(BaseModel):
     matric_total: int | None = Field(default=None, ge=1, le=2000)
 
 
-async def _place(db: AsyncSession, user: User, body: ApplicantIn) -> tuple[Session, SchoolClass, ClassGroup | None, Campus]:
+async def _place(db: AsyncSession, user: User, body: ApplicantIn) -> tuple[Session, SchoolClass, ClassGroup | None]:
     sess = await db.get(Session, body.session_id)
     if sess is None or sess.id not in {s.id for s in await _open_sessions(db)}:
         raise ValidationFailed("Applications are for the current session or the next one.")
@@ -213,12 +204,7 @@ async def _place(db: AsyncSession, user: User, body: ApplicantIn) -> tuple[Sessi
     has_groups = (await db.execute(select(ClassGroup.id).where(ClassGroup.class_id == cls.id).limit(1))).first() is not None
     if has_groups and g is None and cls.stage == MERIT_STAGE:
         raise ValidationFailed(f"Choose the group the applicant wants in {cls.name}.")
-    cp = await db.get(Campus, body.campus_id)
-    if cp is None:
-        raise NotFound("That campus is not there.")
-    if not sv.in_scope(user, cp.id):
-        raise NotAllowed("That campus is not one you look after.")
-    return sess, cls, g, cp
+    return sess, cls, g
 
 
 def _fields(body: ApplicantIn) -> dict:
@@ -248,7 +234,7 @@ async def _existing(db: AsyncSession, user: User, adm_no: str) -> Student | None
     if not adm_no.strip():
         return None
     s = (await db.execute(select(Student).where(Student.admission_no == sv.clean(adm_no).upper()))).scalar_one_or_none()
-    if s is None or not sv.in_scope(user, s.campus_id):
+    if s is None:
         raise ValidationFailed(f"There is no student {adm_no} here.")
     return s
 
@@ -271,12 +257,12 @@ async def _copy_from(db: AsyncSession, a: Applicant, s: Student) -> None:
 
 @router.post("/applicants", status_code=201, summary="A new inquiry: an application number; the rest of the form can follow bit by bit")
 async def add_applicant(body: ApplicantIn, request: Request, db: AsyncSession = Depends(get_db), user: User = Depends(staff)) -> dict:
-    sess, cls, g, cp = await _place(db, user, body)
+    sess, cls, g = await _place(db, user, body)
     v = _fields(body)
     year = sess.starts_on.year
     n: int = (await db.execute(text("INSERT INTO application_counters (year, last) VALUES (:y, 1) ON CONFLICT (year) DO UPDATE "
                                "SET last = application_counters.last + 1 RETURNING last"), {"y": year})).scalar_one()
-    a = Applicant(application_no=f"APP-{year}-{n:04d}", session_id=sess.id, class_id=cls.id, group_id=g.id if g else None, campus_id=cp.id,
+    a = Applicant(application_no=f"APP-{year}-{n:04d}", session_id=sess.id, class_id=cls.id, group_id=g.id if g else None,
                   step=Step.INQUIRY, **v)
     own = await _existing(db, user, body.existing_admission_no)
     if own is not None:
@@ -285,14 +271,14 @@ async def add_applicant(body: ApplicantIn, request: Request, db: AsyncSession = 
     db.add(a)
     await db.flush()
     await record(db, "admissions.inquiry", actor=user, entity_type="applicant", entity_id=str(a.id),
-                 summary=f"Inquiry {a.application_no}: {a.full_name} for {cls.name}{' ' + g.name if g else ''} ({sess.name}, {cp.name})", request=request)
+                 summary=f"Inquiry {a.application_no}: {a.full_name} for {cls.name}{' ' + g.name if g else ''} ({sess.name})", request=request)
     return {"id": str(a.id), "application_no": a.application_no}
 
 
 async def _applicant(db: AsyncSession, user: User, applicant_id: uuid.UUID) -> Applicant:
     a = await db.get(Applicant, applicant_id)
-    if a is None or not sv.in_scope(user, a.campus_id):
-        raise NotFound("That applicant is not there (or is on a campus you do not look after).")
+    if a is None:
+        raise NotFound("That applicant is not there.")
     return a
 
 
@@ -312,24 +298,21 @@ async def _what_is_missing(db: AsyncSession, a: Applicant) -> list[str]:
     return missing
 
 
-def _out(a: Applicant, cls: SchoolClass | None, g: ClassGroup | None, cp: Campus | None, sess: Session | None) -> dict:
+def _out(a: Applicant, cls: SchoolClass | None, g: ClassGroup | None, sess: Session | None) -> dict:
     return {"id": str(a.id), "application_no": a.application_no, "full_name": a.full_name, "father_name": a.father_name, "mobile": a.mobile,
-            "class": cls.name if cls else "", "group": g.name if g else None, "campus": cp.name if cp else "", "session": sess.name if sess else "",
+            "class": cls.name if cls else "", "group": g.name if g else None, "session": sess.name if sess else "",
             "step": a.step, "test_marks": float(a.test_marks) if a.test_marks is not None else None,
             "interview_marks": float(a.interview_marks) if a.interview_marks is not None else None, "has_photo": bool(a.photo)}
 
 
-@router.get("/applicants", summary="Applicants: search by name, application no., father or mobile; filter by session, class, campus and step")
-async def list_applicants(session_id: uuid.UUID | None = None, class_id: uuid.UUID | None = None, campus_id: uuid.UUID | None = None, step: str = "",
+@router.get("/applicants", summary="Applicants: search by name, application no., father or mobile; filter by session, class and step")
+async def list_applicants(session_id: uuid.UUID | None = None, class_id: uuid.UUID | None = None, step: str = "",
                           q: str = "", page: int = 1, size: int = 50, db: AsyncSession = Depends(get_db), user: User = Depends(staff)) -> dict:
     size = max(1, min(size, 200))
-    query = (select(Applicant, SchoolClass, ClassGroup, Campus, Session).join(SchoolClass, SchoolClass.id == Applicant.class_id)
-             .join(Campus, Campus.id == Applicant.campus_id).join(Session, Session.id == Applicant.session_id)
+    query = (select(Applicant, SchoolClass, ClassGroup, Session).join(SchoolClass, SchoolClass.id == Applicant.class_id)
+             .join(Session, Session.id == Applicant.session_id)
              .outerjoin(ClassGroup, ClassGroup.id == Applicant.group_id))
-    scope = sv.campus_scope(user)
-    if scope is not None:
-        query = query.where(Applicant.campus_id.in_(scope or {uuid.UUID(int=0)}))
-    for col, val in ((Applicant.session_id, session_id), (Applicant.class_id, class_id), (Applicant.campus_id, campus_id)):
+    for col, val in ((Applicant.session_id, session_id), (Applicant.class_id, class_id)):
         if val:
             query = query.where(col == val)
     if step in Step.ALL:
@@ -344,9 +327,8 @@ async def list_applicants(session_id: uuid.UUID | None = None, class_id: uuid.UU
         query = query.where(or_(*conds))
     total = (await db.execute(select(func.count()).select_from(query.subquery()))).scalar_one()
     rows = (await db.execute(query.order_by(Applicant.created_at.desc()).offset((max(page, 1) - 1) * size).limit(size))).all()
-    counts = dict((await db.execute(select(Applicant.step, func.count()).where(*(
-        [Applicant.campus_id.in_(scope or {uuid.UUID(int=0)})] if scope is not None else [])).group_by(Applicant.step))).all())
-    return {"total": total, "counts": counts, "items": [_out(a, c, g, cp, s) for a, c, g, cp, s in rows]}
+    counts = dict((await db.execute(select(Applicant.step, func.count()).group_by(Applicant.step))).all())
+    return {"total": total, "counts": counts, "items": [_out(a, c, g, s) for a, c, g, s in rows]}
 
 
 @router.get("/applicants/{applicant_id}", summary="One applicant: the whole form, what is still missing, marks and merit")
@@ -354,12 +336,12 @@ async def get_applicant(applicant_id: uuid.UUID, db: AsyncSession = Depends(get_
     a = await _applicant(db, user, applicant_id)
     cls = await db.get(SchoolClass, a.class_id)
     g = await db.get(ClassGroup, a.group_id) if a.group_id else None
-    cp, sess = await db.get(Campus, a.campus_id), await db.get(Session, a.session_id)
+    sess = await db.get(Session, a.session_id)
     setting = await _setting(db, a.session_id, a.class_id)
     own = await db.get(Student, a.existing_student_id) if a.existing_student_id else None
-    out = {**_out(a, cls, g, cp, sess), **{k: getattr(a, k) for k in STUDENT_FIELDS + FAMILY_FIELDS},
+    out = {**_out(a, cls, g, sess), **{k: getattr(a, k) for k in STUDENT_FIELDS + FAMILY_FIELDS},
            "date_of_birth": a.date_of_birth.isoformat() if a.date_of_birth else "", "session_id": str(a.session_id), "class_id": str(a.class_id),
-           "group_id": str(a.group_id) if a.group_id else None, "campus_id": str(a.campus_id), "how_heard": a.how_heard, "notes": a.notes,
+           "group_id": str(a.group_id) if a.group_id else None, "how_heard": a.how_heard, "notes": a.notes,
            "closed_reason": a.closed_reason, "matric_obtained": a.matric_obtained, "matric_total": a.matric_total,
            "existing_admission_no": own.admission_no if own else "", "student_id": str(a.student_id) if a.student_id else None,
            "missing": await _what_is_missing(db, a), "merit_class": bool(cls and cls.stage == MERIT_STAGE),
@@ -394,12 +376,12 @@ async def change_applicant(applicant_id: uuid.UUID, body: ApplicantIn, request: 
     a = await _applicant(db, user, applicant_id)
     if a.step in (Step.ADMITTED, Step.CLOSED):
         raise ValidationFailed("This application is finished: reopen it first (a closed one), or change the student's record.")
-    sess, cls, g, cp = await _place(db, user, body)
+    sess, cls, g = await _place(db, user, body)
     v = _fields(body)
     changed = [k.replace("_", " ") for k, val in v.items() if getattr(a, k) != val]
     for k, val in v.items():
         setattr(a, k, val)
-    a.session_id, a.class_id, a.group_id, a.campus_id = sess.id, cls.id, g.id if g else None, cp.id
+    a.session_id, a.class_id, a.group_id = sess.id, cls.id, g.id if g else None
     own = await _existing(db, user, body.existing_admission_no)
     a.existing_student_id = own.id if own else None
     if own is not None:
@@ -448,7 +430,7 @@ async def _may_mark(db: AsyncSession, user: User, a: Applicant) -> AdmissionClas
     setting = await _setting(db, a.session_id, a.class_id)
     if setting is None or not (setting.test_total or setting.interview_total):
         raise ValidationFailed("This class has no entry test or interview (Admissions → Settings).")
-    if any(r in user.role_codes for r in (Role.ADMIN, Role.PRINCIPAL)) or (Role.CAMPUS_HEAD in user.role_codes and sv.in_scope(user, a.campus_id)):
+    if any(r in user.role_codes for r in (Role.ADMIN, Role.PRINCIPAL)):
         return setting
     is_examiner = (await db.execute(select(Examiner).where(Examiner.admission_class_id == setting.id, Examiner.user_id == user.id))).scalar_one_or_none()
     if is_examiner is None:
@@ -487,28 +469,26 @@ async def set_marks(applicant_id: uuid.UUID, body: MarksIn, request: Request, db
     return {"ok": True, "step": a.step}
 
 
-@router.get("/marking", summary="Applicants whose test or interview this person marks (examiners: their classes; staff: their campuses)")
+@router.get("/marking", summary="Applicants whose test or interview this person marks (examiners: their classes; admins and the principal: every class)")
 async def marking(session_id: uuid.UUID | None = None, class_id: uuid.UUID | None = None, db: AsyncSession = Depends(get_db),
                   user: User = Depends(markers)) -> dict:
-    all_classes = any(r in user.role_codes for r in (Role.ADMIN, Role.PRINCIPAL, Role.CAMPUS_HEAD))
-    q = (select(Applicant, AdmissionClass, SchoolClass, ClassGroup, Campus).join(AdmissionClass, (AdmissionClass.session_id == Applicant.session_id)
+    all_classes = any(r in user.role_codes for r in (Role.ADMIN, Role.PRINCIPAL))
+    q = (select(Applicant, AdmissionClass, SchoolClass, ClassGroup).join(AdmissionClass, (AdmissionClass.session_id == Applicant.session_id)
                                                                                    & (AdmissionClass.class_id == Applicant.class_id))
-         .join(SchoolClass, SchoolClass.id == Applicant.class_id).join(Campus, Campus.id == Applicant.campus_id)
+         .join(SchoolClass, SchoolClass.id == Applicant.class_id)
          .outerjoin(ClassGroup, ClassGroup.id == Applicant.group_id).where(Applicant.step.in_((Step.FORM, Step.TESTED)))
          .where(or_(AdmissionClass.test_total.is_not(None), AdmissionClass.interview_total.is_not(None))))
     if not all_classes:
         q = q.join(Examiner, (Examiner.admission_class_id == AdmissionClass.id) & (Examiner.user_id == user.id))
-    elif Role.ADMIN not in user.role_codes and Role.PRINCIPAL not in user.role_codes:
-        q = q.where(Applicant.campus_id.in_(sv.campus_scope(user) or {uuid.UUID(int=0)}))
     if session_id:
         q = q.where(Applicant.session_id == session_id)
     if class_id:
         q = q.where(Applicant.class_id == class_id)
     rows = (await db.execute(q.order_by(SchoolClass.position, Applicant.application_no))).all()
     return {"items": [{"id": str(a.id), "application_no": a.application_no, "full_name": a.full_name, "father_name": a.father_name,
-                       "class": c.name + (" " + g.name if g else ""), "campus": cp.name, "step": a.step, "test_total": s.test_total,
+                       "class": c.name + (" " + g.name if g else ""), "step": a.step, "test_total": s.test_total,
                        "interview_total": s.interview_total, "test_marks": float(a.test_marks) if a.test_marks is not None else None,
-                       "interview_marks": float(a.interview_marks) if a.interview_marks is not None else None} for a, s, c, g, cp in rows]}
+                       "interview_marks": float(a.interview_marks) if a.interview_marks is not None else None} for a, s, c, g in rows]}
 
 
 # ------------------------------------------------------------------ admit, close, reopen
@@ -539,7 +519,7 @@ async def admit_applicant(applicant_id: uuid.UUID, body: AdmitApplicantIn, reque
             raise NotFound("Their student record is not there any more.")
         a.step, a.student_id, a.admitted_section_id = Step.ADMITTED, own.id, sec.id
         if sess.is_current:                                              # moved now; a next-session place is taken at promotion
-            own.section_id, own.campus_id, own.roll_no = sec.id, sec.campus_id, None
+            own.section_id, own.roll_no = sec.id, None
             await db.flush()
             own.roll_no = await sv.next_roll(db, sec.id)
         await record(db, "admissions.admit", actor=user, entity_type="applicant", entity_id=str(a.id),
@@ -594,18 +574,16 @@ async def applicant_photo(applicant_id: uuid.UUID, db: AsyncSession = Depends(ge
 
 
 # ------------------------------------------------------------------ the Class 11 merit list
-@router.get("/merit", summary="The Class 11 merit list for one group at one campus: rank, score, and who is within the seats")
-async def merit(session_id: uuid.UUID, campus_id: uuid.UUID, group_id: uuid.UUID, db: AsyncSession = Depends(get_db), user: User = Depends(staff)) -> dict:
-    if not sv.in_scope(user, campus_id):
-        raise NotAllowed("That campus is not one you look after.")
+@router.get("/merit", summary="The Class 11 merit list for one group: rank, score, and who is within the seats")
+async def merit(session_id: uuid.UUID, group_id: uuid.UUID, db: AsyncSession = Depends(get_db), user: User = Depends(staff)) -> dict:
     g = await db.get(ClassGroup, group_id)
     cls = await db.get(SchoolClass, g.class_id) if g else None
     if g is None or cls is None or cls.stage != MERIT_STAGE:
         raise ValidationFailed("The merit list is for a Class 11 group.")
     setting = await _setting(db, session_id, cls.id)
-    seats_row = (await db.execute(select(Seats).where(Seats.session_id == session_id, Seats.campus_id == campus_id, Seats.group_id == group_id))).scalar_one_or_none()
+    seats_row = (await db.execute(select(Seats).where(Seats.session_id == session_id, Seats.group_id == group_id))).scalar_one_or_none()
     seats = seats_row.seats if seats_row else 0
-    apps = (await db.execute(select(Applicant).where(Applicant.session_id == session_id, Applicant.campus_id == campus_id, Applicant.group_id == group_id,
+    apps = (await db.execute(select(Applicant).where(Applicant.session_id == session_id, Applicant.group_id == group_id,
                                                      Applicant.step.in_((Step.FORM, Step.TESTED, Step.ADMITTED))))).scalars().all()
     ranked, others = [], []
     for a in apps:

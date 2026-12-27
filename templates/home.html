@@ -10,7 +10,7 @@
     </div>
     <nav class="dash-actions" aria-label="Quick actions">
       {% set r = user.role_codes %}
-      {% if "ADMIN" in r or "PRINCIPAL" in r or "CAMPUS_HEAD" in r or "ACCOUNTS" in r %}
+      {% if "ADMIN" in r or "PRINCIPAL" in r or "ACCOUNTS" in r %}
       <a href="/students/new" class="dash-action">{{ nav_icon("plus") }}<span>Admit a student</span></a>
       <a href="/admissions/new" class="dash-action">{{ nav_icon("file") }}<span>New inquiry</span></a>
       <a href="/students" class="dash-action">{{ nav_icon("search") }}<span>Find a student</span></a>
@@ -36,9 +36,9 @@
       <div class="dash-panel-head"><h2>{{ nav_icon("file") }} Admissions waiting</h2><a href="/admissions" class="view-all-link">Open admissions {{ nav_icon("arrow-right") }}</a></div>
       <ul class="hm-list" id="hm-adm-list"></ul>
     </section>
-    <section class="panel dash-panel" id="hm-campus" hidden>
-      <div class="dash-panel-head"><h2>{{ nav_icon("students") }} Students by campus</h2><a href="/students" class="view-all-link">All students {{ nav_icon("arrow-right") }}</a></div>
-      <div class="table-wrap"><table class="dash-table"><thead><tr><th>Campus</th><th class="num">Students</th><th class="num">Girls</th><th class="num">Boys</th></tr></thead><tbody id="hm-campus-rows"></tbody></table></div>
+    <section class="panel dash-panel" id="hm-class" hidden>
+      <div class="dash-panel-head"><h2>{{ nav_icon("students") }} Students by class</h2><a href="/students" class="view-all-link">All students {{ nav_icon("arrow-right") }}</a></div>
+      <div class="table-wrap"><table class="dash-table"><thead><tr><th>Class</th><th class="num">Students</th><th class="num">Girls</th><th class="num">Boys</th></tr></thead><tbody id="hm-class-rows"></tbody></table></div>
     </section>
     <section class="panel dash-panel" id="hm-rc" hidden>
       <div class="dash-panel-head"><h2>{{ nav_icon("attendance") }} Roll call today</h2><a href="/attendance" class="view-all-link">Roll call {{ nav_icon("arrow-right") }}</a></div>

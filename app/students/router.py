@@ -1,5 +1,5 @@
 """Students (Phase 1a): admit, find, see and change a student, their family and sign-ins. School admins, the principal and
-accounts work on every campus; a campus head on their own campus only. Every change is in the audit log."""
+accounts work with them. Every change is in the audit log."""
 from __future__ import annotations
 
 import uuid
@@ -18,7 +18,7 @@ from app.core.config import settings
 from app.core.db import get_db
 from app.core.deps import require
 from app.core.errors import Conflict, NotAllowed, NotFound, ValidationFailed
-from app.school.models import Campus, ClassGroup, School, SchoolClass, Section, Session
+from app.school.models import ClassGroup, School, SchoolClass, Section, Session
 from app.students import service as sv
 from app.students.models import BLOOD_GROUPS, GENDERS, RELATIONS, Family, Status, Student
 
@@ -32,20 +32,17 @@ def today() -> date:
 
 # ------------------------------------------------------------------ what the forms need
 async def _places(db: AsyncSession, user: User, session_id: uuid.UUID | None = None) -> list[dict]:
-    """The sections of the current session this person may admit into, with their class, group, campus and how full."""
+    """The sections of the current session this person may admit into, with their class, group and how full."""
     cur = (await db.execute(select(Session).where(Session.is_current))).scalar_one_or_none() if session_id is None else await db.get(Session, session_id)
     if cur is None:
         return []
-    q = (select(Section, SchoolClass, ClassGroup, Campus).join(SchoolClass, SchoolClass.id == Section.class_id)
-         .join(Campus, Campus.id == Section.campus_id).outerjoin(ClassGroup, ClassGroup.id == Section.group_id)
-         .where(Section.session_id == cur.id).order_by(Campus.position, Campus.name, SchoolClass.position, ClassGroup.position, Section.letter))
-    scope = sv.campus_scope(user)
-    if scope is not None:
-        q = q.where(Section.campus_id.in_(scope or {uuid.UUID(int=0)}))
+    q = (select(Section, SchoolClass, ClassGroup).join(SchoolClass, SchoolClass.id == Section.class_id)
+         .outerjoin(ClassGroup, ClassGroup.id == Section.group_id)
+         .where(Section.session_id == cur.id).order_by(SchoolClass.position, ClassGroup.position, Section.letter))
     rows = (await db.execute(q)).all()
     counts = dict((await db.execute(select(Student.section_id, func.count()).where(Student.status == Status.ACTIVE).group_by(Student.section_id))).all())
     return [{"id": str(s.id), "label": _label(c, g, s), "class_id": str(c.id), "class": c.name, "group": g.name if g else None, "letter": s.letter,
-             "campus_id": str(cp.id), "campus": cp.name, "capacity": s.capacity, "students": counts.get(s.id, 0)} for s, c, g, cp in rows]
+             "capacity": s.capacity, "students": counts.get(s.id, 0)} for s, c, g in rows]
 
 
 def _label(c: SchoolClass, g: ClassGroup | None, s: Section) -> str:
@@ -56,16 +53,13 @@ async def _first_class_id(db: AsyncSession) -> uuid.UUID | None:
     return (await db.execute(select(SchoolClass.id).order_by(SchoolClass.position, SchoolClass.name).limit(1))).scalar_one_or_none()
 
 
-@router.get("/options", summary="What the admission form and the student list need: sections, campuses, classes, choices")
+@router.get("/options", summary="What the admission form and the student list need: sections, classes, choices")
 async def options(db: AsyncSession = Depends(get_db), user: User = Depends(staff)) -> dict:
     school = await db.get(School, 1)
     cur = (await db.execute(select(Session).where(Session.is_current))).scalar_one_or_none()
     places = await _places(db, user)
-    scope = sv.campus_scope(user)
-    campuses = (await db.execute(select(Campus).order_by(Campus.position, Campus.name))).scalars().all()
     classes = (await db.execute(select(SchoolClass).order_by(SchoolClass.position, SchoolClass.name))).scalars().all()
     return {"session": {"id": str(cur.id), "name": cur.name} if cur else None, "sections": places,
-            "campuses": [{"id": str(c.id), "name": c.name} for c in campuses if scope is None or c.id in scope],
             "classes": [{"id": str(c.id), "name": c.name} for c in classes],
             "first_class_id": str(await _first_class_id(db) or "") or None,
             "students_sign_in": bool(school and school.students_sign_in), "today": today().isoformat(),
@@ -182,8 +176,6 @@ async def _section(db: AsyncSession, user: User, section_id: uuid.UUID, *, allow
     sec = await db.get(Section, section_id)
     if sec is None:
         raise NotFound("That section is not there.")
-    if not sv.in_scope(user, sec.campus_id):
-        raise NotAllowed("That section is on a campus you do not look after.")
     sess = await db.get(Session, sec.session_id)
     nxt = await next_session(db) if allow_next else None
     if sess is None or not (sess.is_current or (nxt is not None and sess.id == nxt.id)):
@@ -255,7 +247,7 @@ async def admit_checked(db: AsyncSession, user: User, request: Request, sec: Sec
     g0 = await db.get(ClassGroup, sec.group_id) if sec.group_id else None
     st = Student(**v, admission_no=adm_no, admission_year=sess.starts_on.year, admission_serial=serial, admitted_on=admitted_on or today(),
                  admitted_class=cls.name + (" " + g0.name if g0 else ""),
-                 family_id=family.id, campus_id=sec.campus_id, section_id=sec.id, roll_no=await sv.next_roll(db, sec.id), status=Status.ACTIVE)
+                 family_id=family.id, section_id=sec.id, roll_no=await sv.next_roll(db, sec.id), status=Status.ACTIVE)
     db.add(st)
     await db.flush()
     parent = await _parent_sign_in(db, family)
@@ -277,21 +269,16 @@ async def admit_checked(db: AsyncSession, user: User, request: Request, sec: Sec
 
 # ------------------------------------------------------------------ find
 @router.get("", summary="Students, newest first: search by name, admission no., B-Form, father's CNIC or mobile")
-async def list_students(q: str = "", campus_id: uuid.UUID | None = None, class_id: uuid.UUID | None = None, section_id: uuid.UUID | None = None,
+async def list_students(q: str = "", class_id: uuid.UUID | None = None, section_id: uuid.UUID | None = None,
                         status: str = Status.ACTIVE, no_photo: bool = False, page: int = 1, size: int = 50, db: AsyncSession = Depends(get_db), user: User = Depends(staff)) -> dict:
     size = max(1, min(size, 200))
-    query = (select(Student, Family, Section, SchoolClass, ClassGroup, Campus).join(Family, Family.id == Student.family_id)
-             .join(Campus, Campus.id == Student.campus_id).outerjoin(Section, Section.id == Student.section_id)
+    query = (select(Student, Family, Section, SchoolClass, ClassGroup).join(Family, Family.id == Student.family_id)
+             .outerjoin(Section, Section.id == Student.section_id)
              .outerjoin(SchoolClass, SchoolClass.id == Section.class_id).outerjoin(ClassGroup, ClassGroup.id == Section.group_id))
-    scope = sv.campus_scope(user)
-    if scope is not None:
-        query = query.where(Student.campus_id.in_(scope or {uuid.UUID(int=0)}))
     if status in Status.ALL:
         query = query.where(Student.status == status)
     if no_photo:
         query = query.where(Student.photo == "")
-    if campus_id:
-        query = query.where(Student.campus_id == campus_id)
     if class_id:
         query = query.where(Section.class_id == class_id)
     if section_id:
@@ -311,15 +298,15 @@ async def list_students(q: str = "", campus_id: uuid.UUID | None = None, class_i
     rows = (await db.execute(query.order_by(*order).offset((max(page, 1) - 1) * size).limit(size))).all()
     return {"total": total, "page": page, "size": size,
             "items": [{"id": str(s.id), "admission_no": s.admission_no, "full_name": s.full_name, "gender": s.gender, "father_name": f.father_name,
-                       "mobile": f.mobile, "section": _label(c, g, sec) if sec and c else None, "campus": cp.name, "roll_no": s.roll_no,
-                       "status": s.status, "has_photo": bool(s.photo)} for s, f, sec, c, g, cp in rows]}
+                       "mobile": f.mobile, "section": _label(c, g, sec) if sec and c else None, "roll_no": s.roll_no,
+                       "status": s.status, "has_photo": bool(s.photo)} for s, f, sec, c, g in rows]}
 
 
 # ------------------------------------------------------------------ one student
 async def _student(db: AsyncSession, user: User, student_id: uuid.UUID) -> Student:
     s = await db.get(Student, student_id)
-    if s is None or not sv.in_scope(user, s.campus_id):
-        raise NotFound("That student is not there (or is on a campus you do not look after).")
+    if s is None:
+        raise NotFound("That student is not there.")
     return s
 
 
@@ -329,7 +316,6 @@ async def get_student(student_id: uuid.UUID, db: AsyncSession = Depends(get_db),
     sec = await db.get(Section, s.section_id) if s.section_id else None
     cls = await db.get(SchoolClass, sec.class_id) if sec else None
     g = await db.get(ClassGroup, sec.group_id) if sec and sec.group_id else None
-    cp = await db.get(Campus, s.campus_id)
     su = await db.get(User, s.user_id) if s.user_id else None
     pu = await db.get(User, s.family.parent_user_id) if s.family.parent_user_id else None
     return {"id": str(s.id), **{k: getattr(s, k) for k in ("admission_no", "full_name", "gender", "b_form", "religion", "nationality", "blood_group",
@@ -337,7 +323,7 @@ async def get_student(student_id: uuid.UUID, db: AsyncSession = Depends(get_db),
             "date_of_birth": s.date_of_birth.isoformat(), "admitted_on": s.admitted_on.isoformat(), "has_photo": bool(s.photo),
             "left_on": s.left_on.isoformat() if s.left_on else None, "leaving_reason": s.leaving_reason,
             "section_id": str(s.section_id) if s.section_id else None, "section": _label(cls, g, sec) if sec and cls else None,
-            "class_id": str(cls.id) if cls else None, "campus": cp.name if cp else "",
+            "class_id": str(cls.id) if cls else None,
             "family": await _family_out(db, s.family), "student_sign_in": su.username if su else None, "parent_username": pu.username if pu else None,
             "first_class": bool(cls and cls.id == await _first_class_id(db))}
 
@@ -390,7 +376,7 @@ async def change(student_id: uuid.UUID, body: ChangeIn, request: Request, db: As
         if full and not body.over_capacity:
             raise Conflict(full + " Move the student anyway?", details={"section_full": True})
         g = await db.get(ClassGroup, sec.group_id) if sec.group_id else None
-        s.section_id, s.campus_id, s.roll_no = sec.id, sec.campus_id, None
+        s.section_id, s.roll_no = sec.id, None
         await db.flush()
         s.roll_no = await sv.next_roll(db, sec.id)
         changes.append(f"section (now {_label(cls, g, sec)}, roll no. {s.roll_no})")
@@ -425,7 +411,7 @@ async def sign_in(student_id: uuid.UUID, body: SignInIn, request: Request, db: A
         label = s.full_name
     assert target is not None
     if made is None or made["password"] is None:
-        if any(r in target.role_codes for r in (Role.ADMIN, Role.PRINCIPAL, Role.CAMPUS_HEAD, Role.ACCOUNTS, Role.TEACHER)):
+        if any(r in target.role_codes for r in (Role.ADMIN, Role.PRINCIPAL, Role.ACCOUNTS, Role.TEACHER)):
             raise NotAllowed("This sign-in belongs to a member of staff: its password is changed by them or a school admin.")
         made = {"username": target.username, "password": await sv.new_password(db, target), "who": target.full_name}
     await record(db, "students.sign_in", actor=user, entity_type="user", entity_id=str(target.id),

@@ -4,11 +4,12 @@ from __future__ import annotations
 from datetime import date
 
 from tests.conftest import sign_in
+from app.students.router import today as school_today  # the school's day (Pakistan), not the machine's (UTC in CI)
 from tests.school_fixtures import admit_body, jpeg, photo
 
 
 async def _admitted(client, school, **kw):
-    r = await client.post("/api/v1/students", json=admit_body(school["places"][("Main", "Class 1")], await photo(client), previous_school="City School", **kw))
+    r = await client.post("/api/v1/students", json=admit_body(school["places"][("A", "Class 1")], await photo(client), previous_school="City School", **kw))
     assert r.status_code == 201, r.text
     return r.json()
 
@@ -30,7 +31,7 @@ async def test_leave_certificate_reprint_and_verify(client, school):
     assert cc["serial"] == "CC-2026-0001"
     r = await client.post(f"/api/v1/students/{sid}/certificates", json={"kind": "SLC", "conduct": "Good", "last_exam": "Annual 2026"})
     assert r.status_code == 422 and "has left" in r.json()["error"]["message"]
-    today = date.today().isoformat()
+    today = school_today().isoformat()
     assert (await client.post(f"/api/v1/students/{sid}/leave", json={"status": "LEFT", "on": "2020-01-01", "reason": "Moving"})).status_code == 422
     r = await client.post(f"/api/v1/students/{sid}/leave", json={"status": "LEFT", "on": today, "reason": "Family moving to another city"})
     assert r.status_code == 200
@@ -69,14 +70,14 @@ async def test_leave_certificate_reprint_and_verify(client, school):
 async def test_struck_off_and_back_with_the_same_number(client, school):
     a = await _admitted(client, school)
     b = await _admitted(client, school, name="Bilal Ahmed", b_form="17301-1234567-9", cnic="17301-1111111-1", mobile="03009998887")
-    r = await client.post(f"/api/v1/students/{a['id']}/leave", json={"status": "STRUCK_OFF", "on": date.today().isoformat(), "reason": "Long absence"})
+    r = await client.post(f"/api/v1/students/{a['id']}/leave", json={"status": "STRUCK_OFF", "on": school_today().isoformat(), "reason": "Long absence"})
     assert r.status_code == 200
     # the roll number is free again for the section; coming back gives the next one
-    back = await client.post(f"/api/v1/students/{a['id']}/readmit", json={"section_id": school["places"][("Main", "Class 1")]})
+    back = await client.post(f"/api/v1/students/{a['id']}/readmit", json={"section_id": school["places"][("A", "Class 1")]})
     assert back.status_code == 200 and back.json()["roll_no"] == 3
     s = (await client.get(f"/api/v1/students/{a['id']}")).json()
     assert s["admission_no"] == a["admission_no"] and s["status"] == "ACTIVE" and s["left_on"] is None
-    assert (await client.post(f"/api/v1/students/{a['id']}/readmit", json={"section_id": school["places"][("Main", "Class 1")]})).status_code == 422
+    assert (await client.post(f"/api/v1/students/{a['id']}/readmit", json={"section_id": school["places"][("A", "Class 1")]})).status_code == 422
     assert b["roll_no"] == 2
     audit = (await client.get("/api/v1/audit?action=students.readmit")).json()["items"][0]["summary"]
     assert "struck off before" in audit
@@ -103,4 +104,4 @@ async def test_logo_and_who_may(client, school, make_user):
     assert (await client.post(f"/api/v1/students/{a['id']}/certificates", json={"kind": "CC", "conduct": "Good"})).status_code == 201  # accounts may
     await client.post("/api/v1/auth/logout")
     await sign_in(client, "EMP-0003")
-    assert (await client.post(f"/api/v1/students/{a['id']}/leave", json={"status": "LEFT", "on": date.today().isoformat(), "reason": "Moving"})).status_code == 403
+    assert (await client.post(f"/api/v1/students/{a['id']}/leave", json={"status": "LEFT", "on": school_today().isoformat(), "reason": "Moving"})).status_code == 403

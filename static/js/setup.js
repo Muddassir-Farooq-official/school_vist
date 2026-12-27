@@ -36,7 +36,7 @@
   function draw() {
     $("su-missing").hidden = !data.missing.length;
     $("su-missing").textContent = data.missing.length ? "Still to set up: " + data.missing.join("; ") + "." : "";
-    drawSchool(); drawCampuses(); drawSessions(); drawClasses(); drawSubjects(); drawSections();
+    drawSchool(); drawSessions(); drawClasses(); drawSubjects(); drawSections();
   }
 
   // ------------------------------------------------------------ 1. the school
@@ -93,34 +93,6 @@
     const ok = await call("/school", "PUT", body);
     after(ok, "School details saved.");
     if (ok) setTimeout(function () { location.reload(); }, 700);       // every shade of the new colour comes from the server
-  });
-
-  // ------------------------------------------------------------ 2. campuses
-  function drawCampuses() {
-    $("cp-list").innerHTML = data.campuses.map(function (c) {
-      return '<div class="item" data-campus="' + c.id + '"><div class="grid3">' +
-        '<div><label>Name</label><input data-k="name" maxlength="100" value="' + esc(c.name) + '"></div>' +
-        '<div><label>Address</label><input data-k="address" maxlength="250" value="' + esc(c.address) + '"></div>' +
-        '<div><label>Phone</label><input data-k="phone" maxlength="40" value="' + esc(c.phone) + '"></div></div>' +
-        '<div class="row"><label class="row"><input type="checkbox" data-k="is_active"' + (c.is_active ? " checked" : "") + ' style="width:auto"> Open</label>' +
-        '<button type="button" class="btn small" data-save>Save</button><button type="button" class="btn small danger" data-remove>Remove</button></div></div>';
-    }).join("") || '<p class="hint">No campuses yet.</p>';
-  }
-  $("cp-list").addEventListener("click", async function (e) {
-    const box = e.target.closest("[data-campus]"); if (!box) return;
-    const id = box.getAttribute("data-campus");
-    const v = function (k) { return box.querySelector('[data-k="' + k + '"]'); };
-    if (e.target.matches("[data-save]")) {
-      after(await call("/campuses/" + id, "PATCH", { name: v("name").value, address: v("address").value, phone: v("phone").value, is_active: v("is_active").checked }), "Campus saved.");
-    } else if (e.target.matches("[data-remove]")) {
-      if (!confirm("Remove the campus " + v("name").value + "?")) return;
-      after(await call("/campuses/" + id, "DELETE"), "Campus removed.");
-    }
-  });
-  $("cp-add").addEventListener("click", async function () {
-    const saved = await call("/campuses", "POST", { name: $("cp-name").value, address: $("cp-address").value, phone: $("cp-phone").value });
-    if (saved) { $("cp-name").value = $("cp-address").value = $("cp-phone").value = ""; }
-    after(saved, "Campus added.");
   });
 
   // ------------------------------------------------------------ 3. sessions
@@ -248,28 +220,26 @@
     const others = data.sessions.filter(function (s) { return s.id !== sel.value; });
     $("sx-copy-box").hidden = !others.length || data.sections.length > 0;
     $("sx-copy").innerHTML = others.map(function (s) { return '<option value="' + s.id + '">' + esc(s.name) + "</option>"; }).join("");
-    if (!data.sessions.length || !data.campuses.length || !data.classes.length) {
-      $("sx-table").innerHTML = '<tbody><tr><td class="hint">Add a campus, a session and the classes first.</td></tr></tbody>'; return;
+    if (!data.sessions.length || !data.classes.length) {
+      $("sx-table").innerHTML = '<tbody><tr><td class="hint">Add a session and the classes first.</td></tr></tbody>'; return;
     }
     const rows = [];
     data.classes.forEach(function (c) {
       if (c.groups.length) c.groups.forEach(function (g) { rows.push({ c: c, g: g, label: c.name + " \u00b7 " + g.name }); });
       else rows.push({ c: c, g: null, label: c.name });
     });
-    $("sx-table").innerHTML = "<thead><tr><th>Class</th>" + data.campuses.map(function (k) { return "<th>" + esc(k.name) + "</th>"; }).join("") + "</tr></thead><tbody>" +
+    $("sx-table").innerHTML = "<thead><tr><th>Class</th><th>Sections</th></tr></thead><tbody>" +
       rows.map(function (r) {
-        return "<tr><td>" + esc(r.label) + "</td>" + data.campuses.map(function (k) {
-          const n = data.sections.filter(function (x) { return x.class_id === r.c.id && x.campus_id === k.id && x.group_id === (r.g ? r.g.id : null); }).length;
-          return '<td><input class="cell-num" type="number" min="0" max="26" value="' + n + '" data-class="' + r.c.id + '" data-group="' + (r.g ? r.g.id : "") + '" data-campus="' + k.id +
-            '" aria-label="Sections of ' + esc(r.label) + " at " + esc(k.name) + '"><span class="letters">' + (n ? LETTERS.slice(0, n).split("").join(", ") : "none") + "</span></td>";
-        }).join("") + "</tr>";
+        const n = data.sections.filter(function (x) { return x.class_id === r.c.id && x.group_id === (r.g ? r.g.id : null); }).length;
+        return "<tr><td>" + esc(r.label) + '</td><td><input class="cell-num" type="number" min="0" max="26" value="' + n + '" data-class="' + r.c.id + '" data-group="' + (r.g ? r.g.id : "") +
+          '" aria-label="Sections of ' + esc(r.label) + '"><span class="letters">' + (n ? LETTERS.slice(0, n).split("").join(", ") : "none") + "</span></td></tr>";
       }).join("") + "</tbody>";
   }
   $("sx-session").addEventListener("change", function () { sectionsSession = $("sx-session").value; load(); });
   $("sx-table").addEventListener("change", async function (e) {
-    const inp = e.target.closest("input[data-campus]"); if (!inp) return;
+    const inp = e.target.closest("input[data-class]"); if (!inp) return;
     const n = Math.max(0, Math.min(26, Number(inp.value) || 0));
-    after(await call("/sections", "PUT", { session_id: $("sx-session").value, campus_id: inp.getAttribute("data-campus"), class_id: inp.getAttribute("data-class"),
+    after(await call("/sections", "PUT", { session_id: $("sx-session").value, class_id: inp.getAttribute("data-class"),
       group_id: inp.getAttribute("data-group") || null, count: n }), "Sections saved.");
   });
   $("sx-copy-btn").addEventListener("click", async function () {

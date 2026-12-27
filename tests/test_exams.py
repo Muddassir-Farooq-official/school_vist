@@ -21,7 +21,7 @@ async def _school(client, school, make_user):
     subs = {}
     for name, total, passing in (("English", 50, 17), ("Urdu", 50, 17), ("Mathematics", 100, 33)):
         subs[name] = (await client.post(f"/api/v1/setup/classes/{cls}/subjects", json={"name": name, "total_marks": total, "pass_marks": passing})).json()["id"]
-    pg = school["places"][("Main", "Playgroup")]
+    pg = school["places"][("A", "Playgroup")]
     kids = [await _admit(client, pg, name=n, b_form=f"17301-123456{i}-{i}", cnic=f"17301-765432{i}-{i}", mobile=f"0300-111222{i}", dob="2020-01-0" + str(i + 1))
             for i, n in enumerate(("Ali Raza", "Sara Khan", "Omar Shah", "Zoya Ali"))]
     t = await make_user(username="EMP-0003", roles=("TEACHER",), name="Nadia Hussain")
@@ -36,7 +36,7 @@ async def test_marks_results_grades_and_positions(client, school, make_user):
     cls, subs, pg, kids, exam, _ = await _school(client, school, make_user)
     d = (await client.get(f"/api/v1/exams/{exam}")).json()
     papers = {p["subject"]: p["id"] for p in d["by_class"][0]["papers"]}
-    assert {(s["label"], s["campus"]): s["students"] for s in d["by_class"][0]["sections"]}[("Playgroup - A", "Main")] == 4, d["by_class"][0]["sections"]
+    assert {s["label"]: s["students"] for s in d["by_class"][0]["sections"]}["Playgroup - A"] == 4, d["by_class"][0]["sections"]
     # a short English paper out of 40 this term
     assert (await client.put(f"/api/v1/exams/papers/{papers['English']}", json={"total_marks": 40, "pass_marks": 14})).status_code == 200
     await client.put(f"/api/v1/exams/{exam}", json={"state": "MARKING"})

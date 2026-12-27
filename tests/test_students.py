@@ -6,7 +6,7 @@ from tests.school_fixtures import admit_body, jpeg, photo
 
 
 async def test_admit_numbers_family_and_parent_sign_in(client, school):
-    pg = school["places"][("Main", "Playgroup")]
+    pg = school["places"][("A", "Playgroup")]
     r = await client.post("/api/v1/students", json=admit_body(pg, await photo(client)))
     assert r.status_code == 201, r.text
     first = r.json()
@@ -15,7 +15,7 @@ async def test_admit_numbers_family_and_parent_sign_in(client, school):
     assert first["student_sign_in"] is None                                    # the school has not switched it on
 
     # the sister, same CNIC: same family, the parent's sign-in is not made again, the next number
-    c1 = school["places"][("Main", "Class 1")]
+    c1 = school["places"][("A", "Class 1")]
     r = await client.post("/api/v1/students", json=admit_body(c1, await photo(client), name="Sara Raza", b_form="17301-1234567-2",
                                                               previous_school="Little Stars"))
     second = r.json()
@@ -32,7 +32,7 @@ async def test_admit_numbers_family_and_parent_sign_in(client, school):
 
 
 async def test_what_is_required(client, school):
-    c1 = school["places"][("Main", "Class 1")]
+    c1 = school["places"][("A", "Class 1")]
     p = await photo(client)
     r = await client.post("/api/v1/students", json=admit_body(c1, p))
     assert r.status_code == 422 and "previous school" in r.json()["error"]["message"]
@@ -62,7 +62,7 @@ async def test_section_full_rolls_and_renumber(client, school):
     from app.core.db import SessionLocal
     from app.school.models import Section
 
-    pg = school["places"][("Main", "Playgroup")]
+    pg = school["places"][("A", "Playgroup")]
     async with SessionLocal() as db:
         (await db.get(Section, __import__("uuid").UUID(pg))).capacity = 2
         await db.commit()
@@ -82,10 +82,10 @@ async def test_section_full_rolls_and_renumber(client, school):
 
 
 async def test_change_section_and_family(client, school):
-    pg, pg_girls = school["places"][("Main", "Playgroup")], school["places"][("Girls", "Playgroup")]
+    pg, pg_girls = school["places"][("A", "Playgroup")], school["places"][("B", "Playgroup")]
     a = (await client.post("/api/v1/students", json=admit_body(pg, await photo(client)))).json()
     s = (await client.get(f"/api/v1/students/{a['id']}")).json()
-    assert s["section"] == "Playgroup - A" and s["campus"] == "Main" and s["parent_username"] == "03001112223"
+    assert s["section"] == "Playgroup - A" and s["parent_username"] == "03001112223"
     body = {"student": {**{k: s[k] for k in ("full_name", "gender", "date_of_birth", "b_form", "religion", "nationality", "blood_group",
                                             "medical_notes", "previous_school", "previous_class", "previous_result")}, "photo": "", "blood_group": "B+"},
             "family": {**{k: s["family"][k] for k in ("guardian_cnic", "father_name", "guardian_relation", "guardian_name", "mother_name", "mother_cnic",
@@ -94,7 +94,7 @@ async def test_change_section_and_family(client, school):
     r = await client.put(f"/api/v1/students/{a['id']}", json=body)
     assert r.status_code == 200 and "blood group" in r.json()["changed"] and "address" in r.json()["changed"]
     s = (await client.get(f"/api/v1/students/{a['id']}")).json()
-    assert s["campus"] == "Girls" and s["roll_no"] == 1 and s["blood_group"] == "B+"
+    assert s["section"] == "Playgroup - B" and s["roll_no"] == 1 and s["blood_group"] == "B+"
     body["family"]["guardian_cnic"] = "17301-9999999-9"                              # the CNIC was typed wrongly at admission
     body["section_id"] = pg_girls
     await client.put(f"/api/v1/students/{a['id']}", json=body)
@@ -104,7 +104,7 @@ async def test_change_section_and_family(client, school):
 
 
 async def test_sign_ins_from_the_profile(client, school):
-    pg = school["places"][("Main", "Playgroup")]
+    pg = school["places"][("A", "Playgroup")]
     a = (await client.post("/api/v1/students", json=admit_body(pg, await photo(client)))).json()
     assert (await client.post(f"/api/v1/students/{a['id']}/sign-in", json={"who": "student"})).status_code == 422   # school has it off
     await client.put("/api/v1/setup/school", json={"name": "Green Valley School", "students_sign_in": True})
@@ -120,31 +120,13 @@ async def test_sign_ins_from_the_profile(client, school):
 
 
 async def test_who_may(client, school, make_user):
-    pg_main, pg_girls = school["places"][("Main", "Playgroup")], school["places"][("Girls", "Playgroup")]
+    pg_main, pg_girls = school["places"][("A", "Playgroup")], school["places"][("B", "Playgroup")]
     a = (await client.post("/api/v1/students", json=admit_body(pg_girls, await photo(client)))).json()
-    await client.post("/api/v1/auth/logout")
-
-    from app.auth.models import UserRole
-    from app.core.db import SessionLocal
-
-    head = await make_user(username="EMP-0009", roles=("TEACHER",))
-    async with SessionLocal() as db:
-        db.add(UserRole(user_id=head.id, role="CAMPUS_HEAD", campus_id=__import__("uuid").UUID(school["main"])))
-        await db.commit()
-    await sign_in(client, "EMP-0009")
-    opts = (await client.get("/api/v1/students/options")).json()
-    assert {s["campus"] for s in opts["sections"]} == {"Main"} and [c["name"] for c in opts["campuses"]] == ["Main"]
-    assert (await client.get(f"/api/v1/students/{a['id']}")).status_code == 404        # the girls campus is not theirs
-    assert (await client.get("/api/v1/students")).json()["total"] == 0
-    p = await photo(client)
-    r = await client.post("/api/v1/students", json=admit_body(pg_girls, p, name="Xavier", b_form="17301-1234567-5"))
-    assert r.status_code == 403, r.text
-    assert (await client.post("/api/v1/students", json=admit_body(pg_main, p, name="Xavier", b_form="17301-1234567-5"))).status_code == 201
     await client.post("/api/v1/auth/logout")
 
     await make_user(username="EMP-0002", roles=("ACCOUNTS",))
     await sign_in(client, "EMP-0002")
-    assert (await client.get("/api/v1/students")).json()["total"] == 2               # accounts: every campus
+    assert (await client.get("/api/v1/students")).json()["total"] == 1               # accounts see every student
     await client.post("/api/v1/auth/logout")
     await make_user(username="EMP-0003", roles=("TEACHER",))
     await sign_in(client, "EMP-0003")

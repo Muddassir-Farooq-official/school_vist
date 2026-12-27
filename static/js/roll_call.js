@@ -24,7 +24,7 @@
     $("rc-sections").innerHTML = day.sections.map(function (x) {
       const a = x.marks.A || 0, l = x.marks.L || 0, v = x.marks.V || 0, here = (x.marks.P || 0) + l;
       return '<button type="button" class="rc-sec' + (x.taken ? " taken" : "") + '" data-sec="' + x.id + '"' + (day.closed || !x.students ? " disabled" : "") + ">" +
-        "<span><strong>" + esc(x.label) + "</strong><small>" + esc(x.campus + " · " + x.students + " students" + (x.class_teacher ? " · " + x.class_teacher : "")) + "</small></span>" +
+        "<span><strong>" + esc(x.label) + "</strong><small>" + esc(x.students + " students" + (x.class_teacher ? " · " + x.class_teacher : "")) + "</small></span>" +
         (x.taken ? '<span class="rc-sum"><span class="status-pill active">' + here + " here</span>" + (a ? '<span class="status-pill dropped">' + a + " absent</span>" : "") +
           (v ? '<span class="status-pill cancelled">' + v + " leave</span>" : "") + "</span>"
           : '<span class="status-pill pending">' + (day.closed ? "Closed" : "Not taken") + "</span>") + "</button>";

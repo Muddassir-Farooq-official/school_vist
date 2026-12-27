@@ -1,5 +1,4 @@
-"""People who sign in. A person can hold several roles (a teacher who is also a parent); a role can later be limited to
-one campus (a campus head)."""
+"""People who sign in. A person can hold several roles (a teacher who is also a parent)."""
 from __future__ import annotations
 
 import uuid
@@ -14,14 +13,13 @@ from app.core.db import Base, IdMixin, TimeMixin
 class Role:
     ADMIN = "ADMIN"                  # school admin: setup, admissions, students, fees settings, staff, every report
     PRINCIPAL = "PRINCIPAL"          # dashboard, approvals, results, messages
-    CAMPUS_HEAD = "CAMPUS_HEAD"      # a principal limited to one campus
     ACCOUNTS = "ACCOUNTS"            # vouchers, payments, concessions, defaulters, payroll
     TEACHER = "TEACHER"              # roll call, diary, marks, own timetable
     PARENT = "PARENT"                # every child in the family
     STUDENT = "STUDENT"              # own timetable, diary, results (when the school allows)
 
-    ALL = (ADMIN, PRINCIPAL, CAMPUS_HEAD, ACCOUNTS, TEACHER, PARENT, STUDENT)
-    LABELS = {ADMIN: "School admin", PRINCIPAL: "Principal", CAMPUS_HEAD: "Campus head", ACCOUNTS: "Accounts", TEACHER: "Teacher",
+    ALL = (ADMIN, PRINCIPAL, ACCOUNTS, TEACHER, PARENT, STUDENT)
+    LABELS = {ADMIN: "School admin", PRINCIPAL: "Principal", ACCOUNTS: "Accounts", TEACHER: "Teacher",
               PARENT: "Parent", STUDENT: "Student"}
 
 
@@ -72,7 +70,5 @@ class UserRole(IdMixin, Base):
 
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     role: Mapped[str] = mapped_column(String(20), nullable=False)
-    # A campus head (and later a campus's staff) sees only this campus; empty = the whole school.
-    campus_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("campuses.id", ondelete="SET NULL"), nullable=True)
 
     user: Mapped[User] = relationship(back_populates="roles")

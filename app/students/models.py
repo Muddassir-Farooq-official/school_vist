@@ -1,5 +1,5 @@
 """Students and their families (Phase 1a). Owner's decisions (December 2026):
-- admission numbers are <session start year>-<serial>, e.g. 2026-001; one serial for the whole school (all campuses)
+- admission numbers are <session start year>-<serial>, e.g. 2026-001; one serial for the whole school
 - brothers and sisters are one family, found by the father's / guardian's CNIC
 - the parent's sign-in (username = their mobile number) is made when their first child is admitted
 - a student may sign in (username = admission number) only if the school switched that on in setup
@@ -84,7 +84,6 @@ class Student(IdMixin, TimeMixin, Base):
     last_exam: Mapped[str] = mapped_column(String(150), nullable=False, default="", server_default="")
 
     family_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("families.id", ondelete="RESTRICT"), nullable=False, index=True)
-    campus_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("campuses.id", ondelete="RESTRICT"), nullable=False, index=True)
     section_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("sections.id", ondelete="RESTRICT"), nullable=True, index=True)
     roll_no: Mapped[int | None] = mapped_column(Integer, nullable=True)
     user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)

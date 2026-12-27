@@ -29,10 +29,10 @@ async def _school_with_fees(client, school):
 
 async def test_month_challans_and_the_admission_challan(client, school, on_day):
     await _school_with_fees(client, school)
-    pg = school["places"][("Main", "Playgroup")]
+    pg = school["places"][("A", "Playgroup")]
     a = await _admit(client, pg, dob="2019-01-01")
     b = await _admit(client, pg, name="Sara Raza", b_form="17301-1234567-2", dob="2020-06-01")
-    await _admit(client, school["places"][("Main", "Class 1")], name="No Fee", b_form="17301-1234567-5", cnic="17301-7654321-9",
+    await _admit(client, school["places"][("A", "Class 1")], name="No Fee", b_form="17301-1234567-5", cnic="17301-7654321-9",
                  mobile="0300-9998887", previous_school="City School")          # Class 1 has no fees set
 
     adm = (await client.post(f"/api/v1/fees/challans/admission/{a['id']}")).json()
@@ -54,7 +54,7 @@ async def test_month_challans_and_the_admission_challan(client, school, on_day):
 
 async def test_unpaid_challans_move_on_as_arrears_and_cancelling_brings_them_back(client, school, on_day):
     await _school_with_fees(client, school)
-    kid = await _admit(client, school["places"][("Main", "Playgroup")])
+    kid = await _admit(client, school["places"][("A", "Playgroup")])
     dec = (await client.post("/api/v1/fees/challans/make", json={"month": "2026-12"})).json()["ids"][0]
     on_day(date(2026, 12, 28))
     jan = (await client.post("/api/v1/fees/challans/make", json={"month": "2027-01"})).json()["ids"][0]
@@ -75,7 +75,7 @@ async def test_unpaid_challans_move_on_as_arrears_and_cancelling_brings_them_bac
 
 async def test_a_challan_made_after_the_due_day_gives_a_week(client, school, on_day):
     await _school_with_fees(client, school)
-    await _admit(client, school["places"][("Main", "Playgroup")])
+    await _admit(client, school["places"][("A", "Playgroup")])
     on_day(date(2026, 12, 15))
     c = (await client.post("/api/v1/fees/challans/make", json={"month": "2026-12"})).json()["ids"][0]
     assert (await client.get(f"/api/v1/fees/challans/{c}")).json()["due_on"] == "2026-12-22"
@@ -83,7 +83,7 @@ async def test_a_challan_made_after_the_due_day_gives_a_week(client, school, on_
 
 async def test_who_may_make_and_see_challans(client, school, make_user, on_day):
     await _school_with_fees(client, school)
-    await _admit(client, school["places"][("Main", "Playgroup")])
+    await _admit(client, school["places"][("A", "Playgroup")])
     await client.post("/api/v1/auth/logout")
     await make_user(username="EMP-0002", roles=("ACCOUNTS",))
     await sign_in(client, "EMP-0002")

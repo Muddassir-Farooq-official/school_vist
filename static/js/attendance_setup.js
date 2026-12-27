@@ -16,7 +16,7 @@
     $("as-readonly").hidden = !ro; $("as-add").hidden = ro;
     const opts = '<option value="">Nobody (the office takes it)</option>' + data.teachers.map(function (t) { return '<option value="' + t.id + '">' + esc(t.name + " (" + t.username + ")") + "</option>"; }).join("");
     $("as-rows").innerHTML = data.sections.map(function (s) {
-      return "<tr><td><b>" + esc(s.label) + "</b></td><td>" + esc(s.campus) + '</td><td><select data-sec="' + s.id + '" aria-label="Class teacher of ' + esc(s.label) + '"' + (ro ? " disabled" : "") + ">" + opts + "</select></td></tr>";
+      return "<tr><td><b>" + esc(s.label) + '</b></td><td><select data-sec="' + s.id + '" aria-label="Class teacher of ' + esc(s.label) + '"' + (ro ? " disabled" : "") + ">" + opts + "</select></td></tr>";
     }).join("") || '<tr><td colspan="3" class="empty-state">No sections in the current session yet (School setup).</td></tr>';
     data.sections.forEach(function (s) { const el = document.querySelector('[data-sec="' + s.id + '"]'); if (el) el.value = s.class_teacher_id || ""; });
     $("as-hols").innerHTML = data.holidays.map(function (h) {

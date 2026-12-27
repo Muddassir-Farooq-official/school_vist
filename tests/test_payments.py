@@ -26,7 +26,7 @@ def on_day(monkeypatch):
 
 async def _one_challan(client, school):
     await _school_with_fees(client, school)                 # due day 10, Rs 50 a day, at most Rs 500
-    kid = await _admit(client, school["places"][("Main", "Playgroup")])
+    kid = await _admit(client, school["places"][("A", "Playgroup")])
     cid = (await client.post("/api/v1/fees/challans/make", json={"month": "2026-12"})).json()["ids"][0]
     return kid, cid
 

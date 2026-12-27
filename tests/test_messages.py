@@ -29,7 +29,7 @@ def sent(monkeypatch):
 
 
 async def test_notices_reach_the_right_parents(client, school, make_user, sent):
-    pg, c1 = school["places"][("Main", "Playgroup")], school["places"][("Main", "Class 1")]
+    pg, c1 = school["places"][("A", "Playgroup")], school["places"][("A", "Class 1")]
     await _admit(client, pg)                                                                     # family A, parent 03001112223
     await _admit(client, c1, name="Bilal Shah", b_form="17301-1234567-5", cnic="17301-7654321-9", mobile="0300-9998887", previous_school="City School")
     r = await client.post("/api/v1/messages", json={"title": "Playgroup trip on Friday", "body": "Bring a lunch box.", "audience": "SECTION", "target_id": pg})
@@ -62,7 +62,7 @@ async def test_absent_today_and_fee_reminders_tell_the_family(client, school, mo
         monkeypatch.setattr(m, n, lambda: date(2026, 12, 14))
     from tests.test_challans import _school_with_fees
     await _school_with_fees(client, school)
-    pg = school["places"][("Main", "Playgroup")]
+    pg = school["places"][("A", "Playgroup")]
     a = await _admit(client, pg, dob="2019-01-01")
     b = await _admit(client, pg, name="Sara Raza", b_form="17301-1234567-2", dob="2020-06-01")
     await client.put(f"/api/v1/attendance/sections/{pg}", json={"on": "2026-12-14", "marks": {b["id"]: "A"}})
@@ -83,7 +83,7 @@ async def test_absent_today_and_fee_reminders_tell_the_family(client, school, mo
 
 
 async def test_push_devices_get_the_notice(client, school, sent):
-    pg = school["places"][("Main", "Playgroup")]
+    pg = school["places"][("A", "Playgroup")]
     await _admit(client, pg)
     await client.post("/api/v1/auth/logout")
     await _parent_login("03001112223")

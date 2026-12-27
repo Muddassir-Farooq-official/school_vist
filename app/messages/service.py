@@ -15,7 +15,6 @@ from app.auth.models import Role, User
 from app.messages import webpush
 from app.messages.models import Kind, Notice, PushDevice, PushKey, To
 from app.school.models import Section
-from app.students import service as sv
 from app.students.models import Family, Status, Student
 
 log = logging.getLogger("school.push")
@@ -32,21 +31,15 @@ async def visible(db: AsyncSession, user: User):
     """A condition on Notice: the notices this person can see."""
     roles = set(user.role_codes)
     conds = []
-    staff = roles & {Role.ADMIN, Role.PRINCIPAL, Role.CAMPUS_HEAD, Role.ACCOUNTS, Role.TEACHER}
+    staff = roles & {Role.ADMIN, Role.PRINCIPAL, Role.ACCOUNTS, Role.TEACHER}
     if staff:
         conds.append(and_(Notice.to_staff.is_(true()), Notice.audience == To.SCHOOL))
-        scope = sv.campus_scope(user)
-        if scope:
-            conds.append(and_(Notice.to_staff.is_(true()), Notice.audience == To.CAMPUS, Notice.target_id.in_(scope)))
-        elif scope is None:
-            conds.append(and_(Notice.to_staff.is_(true()), Notice.audience == To.CAMPUS))
     kids = await my_children(db, user)
     if kids:
         secs = [k.section_id for k in kids if k.section_id]
         classes = list((await db.execute(select(Section.class_id).where(Section.id.in_(secs)))).scalars()) if secs else []
         parent = Notice.to_parents.is_(true())
         conds += [and_(parent, Notice.audience == To.SCHOOL),
-                  and_(parent, Notice.audience == To.CAMPUS, Notice.target_id.in_({k.campus_id for k in kids})),
                   and_(parent, Notice.audience == To.FAMILY, Notice.target_id.in_({k.family_id for k in kids}))]
         if secs:
             conds.append(and_(parent, Notice.audience == To.SECTION, Notice.target_id.in_(secs)))
@@ -62,9 +55,7 @@ async def recipients(db: AsyncSession, n: Notice) -> list[uuid.UUID]:
     users: set[uuid.UUID] = set()
     if n.to_parents:
         q = select(Student.family_id, Student.user_id).where(Student.status == Status.ACTIVE)
-        if n.audience == To.CAMPUS:
-            q = q.where(Student.campus_id == n.target_id)
-        elif n.audience == To.SECTION:
+        if n.audience == To.SECTION:
             q = q.where(Student.section_id == n.target_id)
         elif n.audience == To.CLASS:
             q = q.where(Student.section_id.in_(select(Section.id).where(Section.class_id == n.target_id)))
@@ -75,9 +66,9 @@ async def recipients(db: AsyncSession, n: Notice) -> list[uuid.UUID]:
         users |= {u for _, u in rows if u}
         if fams:
             users |= {p for p in (await db.execute(select(Family.parent_user_id).where(Family.id.in_(fams)))).scalars() if p}
-    if n.to_staff and n.audience in (To.SCHOOL, To.CAMPUS):
+    if n.to_staff and n.audience == To.SCHOOL:
         from app.auth.models import UserRole
-        staff_roles = (Role.ADMIN, Role.PRINCIPAL, Role.CAMPUS_HEAD, Role.ACCOUNTS, Role.TEACHER)
+        staff_roles = (Role.ADMIN, Role.PRINCIPAL, Role.ACCOUNTS, Role.TEACHER)
         users |= set((await db.execute(select(UserRole.user_id).where(UserRole.role.in_(staff_roles)))).scalars())
     return list(users)
 

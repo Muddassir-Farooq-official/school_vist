@@ -1,10 +1,9 @@
 """What each person's home page shows (step 2 of the audit's plan). Owner's decisions (December 2026):
-- school admin and principal: the setup checklist (admins, until it is done), the school's numbers by campus,
+- school admin and principal: the setup checklist (admins, until it is done), the school's numbers by class,
   admissions waiting, and recent activity (admins: the audit log is theirs)
 - accounts: the students and admissions numbers (fee tiles come with Fees)
 - teacher: the test marks waiting and the classes they examine
-- parent: a card for each child; student: their own card (fees, attendance and results tiles come with those parts)
-Campus heads see their own campus only, as everywhere."""
+- parent: a card for each child; student: their own card (fees, attendance and results tiles come with those parts)"""
 from __future__ import annotations
 
 import uuid
@@ -26,7 +25,7 @@ from app.auth.models import Role, User
 from app.core.db import get_db
 from app.core.deps import ready_user
 from app.core.errors import NotFound
-from app.school.models import Campus, ClassGroup, School, SchoolClass, Section, Session
+from app.school.models import ClassGroup, School, SchoolClass, Section, Session
 from app.students import service as sv
 from app.students.models import Family, Status, Student
 
@@ -37,23 +36,17 @@ NONE = uuid.UUID(int=0)
 STEPS = [
     ("school", "School details", "Name, address, board and logo: printed on slips and certificates.", "/admin/setup#school",
      "School setup → The school: type the name and address, choose the logo, press Save."),
-    ("campus", "Campuses", "Each building or branch: students, sections and fees belong to one.", "/admin/setup#campuses",
-     "School setup → Campuses: add each campus by name (one is enough for a single building)."),
     ("session", "Current session", "The school year, e.g. 2026-27, with its first and last day.", "/admin/setup#sessions",
      "School setup → Sessions: add the year with its dates and make it current."),
     ("classes", "Classes", "Your classes in order, from the first (e.g. Playgroup) up.", "/admin/setup#classes",
      "School setup → Classes: add each class with its stage; groups such as Science are added for Classes 9 to 12."),
     ("subjects", "Subjects", "Each class's subjects with total, pass and practical marks.", "/admin/setup#subjects",
      "School setup → Subjects: choose a class and add its subjects."),
-    ("sections", "Sections", "How many sections (A, B, C) each class has this session, on each campus.", "/admin/setup#sections",
-     "School setup → Sections: choose the campus, type the number of sections for each class, press Save."),
+    ("sections", "Sections", "How many sections (A, B, C) each class has this session.", "/admin/setup#sections",
+     "School setup → Sections: type the number of sections for each class, press Save."),
     ("students", "Students", "Admit new students, or upload those already at the school from Excel.", "/students/upload",
      "Students → Upload from Excel for the students you have now; Students → Admit a student for each new one."),
 ]
-
-
-def _scope_filter(col, scope):
-    return [] if scope is None else [col.in_(scope or {NONE})]
 
 
 async def _setup(db: AsyncSession) -> dict:
@@ -70,27 +63,28 @@ async def _setup(db: AsyncSession) -> dict:
 
 
 async def _numbers(db: AsyncSession, user: User) -> dict:
-    scope = sv.campus_scope(user)
     cur = (await db.execute(select(Session).where(Session.is_current))).scalar_one_or_none()
     first = date.today().replace(day=1)
-    active = [Student.status == Status.ACTIVE, *_scope_filter(Student.campus_id, scope)]
+    active = [Student.status == Status.ACTIVE]
     students = (await db.execute(select(func.count()).select_from(Student).where(*active))).scalar_one()
     families = (await db.execute(select(func.count(distinct(Student.family_id))).where(*active))).scalar_one()
     new = (await db.execute(select(func.count()).select_from(Student).where(*active, Student.admitted_on >= first))).scalar_one()
     no_photo = (await db.execute(select(func.count()).select_from(Student).where(*active, Student.photo == ""))).scalar_one()
-    sections = (await db.execute(select(func.count()).select_from(Section).where(Section.session_id == (cur.id if cur else NONE),
-                                                                                  *_scope_filter(Section.campus_id, scope)))).scalar_one()
-    by = dict((await db.execute(select(Student.campus_id, func.count()).where(*active).group_by(Student.campus_id))).all())
-    girls = dict((await db.execute(select(Student.campus_id, func.count()).where(*active, Student.gender == "F").group_by(Student.campus_id))).all())
-    campuses = [{"name": c.name, "students": by.get(c.id, 0), "girls": girls.get(c.id, 0)}
-                for c in (await db.execute(select(Campus).order_by(Campus.position, Campus.name))).scalars() if scope is None or c.id in scope]
+    sections = (await db.execute(select(func.count()).select_from(Section).where(Section.session_id == (cur.id if cur else NONE)))).scalar_one()
+    rows = (await db.execute(select(SchoolClass.name, Student.gender, func.count()).join(Section, Section.id == Student.section_id)
+                             .join(SchoolClass, SchoolClass.id == Section.class_id).where(*active)
+                             .group_by(SchoolClass.position, SchoolClass.name, Student.gender).order_by(SchoolClass.position))).all()
+    by_class: dict[str, dict] = {}
+    for name, gender, n in rows:
+        c = by_class.setdefault(name, {"name": name, "students": 0, "girls": 0})
+        c["students"] += n
+        c["girls"] += n if gender == "F" else 0
     return {"session": cur.name if cur else None, "students": students, "families": families, "sections": sections, "new_this_month": new,
-            "no_photo": no_photo, "campuses": campuses}
+            "no_photo": no_photo, "classes": list(by_class.values())}
 
 
 async def _admissions(db: AsyncSession, user: User) -> dict:
-    scope = sv.campus_scope(user)
-    where = _scope_filter(Applicant.campus_id, scope)
+    where: list = []
     counts = dict((await db.execute(select(Applicant.step, func.count()).where(*where).group_by(Applicant.step))).all())
     # waiting for marks: forms complete in classes that hold a test or interview, with a mark still missing
     waiting_marks = (await db.execute(
@@ -100,9 +94,9 @@ async def _admissions(db: AsyncSession, user: User) -> dict:
     offered = 0
     from app.admissions.router import merit
 
-    for s in (await db.execute(select(Seats).where(Seats.seats > 0, *_scope_filter(Seats.campus_id, scope)))).scalars():
+    for s in (await db.execute(select(Seats).where(Seats.seats > 0))).scalars():
         try:
-            m = await merit(s.session_id, s.campus_id, s.group_id, db, user)
+            m = await merit(s.session_id, s.group_id, db, user)
         except Exception:      # a group without settings yet: nothing offered there
             continue
         offered += sum(1 for r in m["ranked"] if r["within_seats"] and r["step"] != Step.ADMITTED)
@@ -134,10 +128,9 @@ async def _child_card(db: AsyncSession, s: Student) -> dict:
     sec = await db.get(Section, s.section_id) if s.section_id else None
     cls = await db.get(SchoolClass, sec.class_id) if sec else None
     g = await db.get(ClassGroup, sec.group_id) if sec and sec.group_id else None
-    cp = await db.get(Campus, s.campus_id)
     return {"id": str(s.id), "name": s.full_name, "admission_no": s.admission_no, "status": s.status, "status_label": Status.LABELS[s.status],
             "class": (cls.name + (" " + g.name if g else "")) if cls else None, "section": sec.letter if sec else None, "roll_no": s.roll_no,
-            "campus": cp.name if cp else "", "has_photo": bool(s.photo), "gender": s.gender, "fees": await child_fees(db, s.id),
+            "has_photo": bool(s.photo), "gender": s.gender, "fees": await child_fees(db, s.id),
             "attendance": await student_summary(db, s), "results": await child_results(db, s), "diary_today": await child_diary_count(db, s)}
 
 
@@ -145,7 +138,7 @@ async def _child_card(db: AsyncSession, s: Student) -> dict:
 async def home(db: AsyncSession = Depends(get_db), user: User = Depends(ready_user)) -> dict:
     roles = set(user.role_codes)
     out: dict = {"name": user.full_name, "roles": sorted(roles), "now": datetime.now(timezone.utc).isoformat()}
-    staff = roles & {Role.ADMIN, Role.PRINCIPAL, Role.CAMPUS_HEAD, Role.ACCOUNTS}
+    staff = roles & {Role.ADMIN, Role.PRINCIPAL, Role.ACCOUNTS}
     if Role.ADMIN in roles:
         out["setup"] = await _setup(db)
         out["activity"] = await _activity(db)
@@ -153,7 +146,7 @@ async def home(db: AsyncSession = Depends(get_db), user: User = Depends(ready_us
         out["numbers"] = await _numbers(db, user)
         out["admissions"] = await _admissions(db, user)
         out["fees"] = await home_numbers(db, user)
-        if roles & {Role.ADMIN, Role.PRINCIPAL, Role.CAMPUS_HEAD}:
+        if roles & {Role.ADMIN, Role.PRINCIPAL}:
             out["attendance"] = await attendance_numbers(db, user)
             out["staff_today"] = await staff_numbers(db, user)
     if Role.TEACHER in roles:
@@ -176,8 +169,7 @@ async def home(db: AsyncSession = Depends(get_db), user: User = Depends(ready_us
 async def child_photo(student_id: uuid.UUID, db: AsyncSession = Depends(get_db), user: User = Depends(ready_user)):
     s = await db.get(Student, student_id)
     fam = await db.get(Family, s.family_id) if s else None
-    if s is None or not (s.user_id == user.id or (fam is not None and fam.parent_user_id == user.id) or sv.in_scope(user, s.campus_id)
-                         and set(user.role_codes) & set(sv.STAFF)):
+    if s is None or not (s.user_id == user.id or (fam is not None and fam.parent_user_id == user.id) or set(user.role_codes) & set(sv.STAFF)):
         raise NotFound("No photo.")
     p = sv.photo_path(s.photo)
     if p is None:

@@ -16,18 +16,16 @@ async def test_only_admins(client, make_user):
     await make_user(roles=("PRINCIPAL",))
     await sign_in(client)
     assert (await client.get("/api/v1/setup")).status_code == 403
-    assert (await client.post("/api/v1/setup/campuses", json={"name": "Main"})).status_code == 403
+    assert (await client.post("/api/v1/setup/classes", json={"name": "KG", "stage": "EARLY"})).status_code == 403
     assert "not part of your role" in (await client.get("/admin/setup")).text
 
 
 async def test_a_school_set_up_from_empty(client, make_user, monkeypatch):
     await _admin(client, make_user, monkeypatch)
     first = (await client.get("/api/v1/setup")).json()
-    assert first["missing"] == ["the school's name", "at least one campus", "the current session", "the classes"]
+    assert first["missing"] == ["the school's name", "the current session", "the classes"]
     assert (await client.put("/api/v1/setup/school", json={"name": "Green Valley School", "email": "nope"})).status_code == 422
     assert (await client.put("/api/v1/setup/school", json={"name": "Green  Valley School", "board": "FBISE"})).status_code == 200
-    main = (await client.post("/api/v1/setup/campuses", json={"name": "Main Campus"})).json()["id"]
-    assert (await client.post("/api/v1/setup/campuses", json={"name": "main campus"})).status_code == 409
     s1 = (await client.post("/api/v1/setup/sessions", json={"starts_on": "2026-08-01", "ends_on": "2027-06-30"})).json()
     assert s1["name"] == "2026-27"
     clash = await client.post("/api/v1/setup/sessions", json={"starts_on": "2027-06-01", "ends_on": "2028-05-31"})
@@ -52,12 +50,11 @@ async def test_a_school_set_up_from_empty(client, make_user, monkeypatch):
     other = await client.post(f"/api/v1/setup/classes/{kg['id']}/subjects", json={"name": "Physics", "group_id": sci})
     assert other.status_code == 422                                                              # a group of another class
 
-    # sections A, B, C per campus; fewer removes the last ones
-    r = await client.put("/api/v1/setup/sections", json={"session_id": s1["id"], "campus_id": main, "class_id": g9["id"], "group_id": sci, "count": 3})
+    # sections A, B, C; fewer removes the last ones
+    r = await client.put("/api/v1/setup/sections", json={"session_id": s1["id"], "class_id": g9["id"], "group_id": sci, "count": 3})
     assert r.json()["letters"] == ["A", "B", "C"]
-    r = await client.put("/api/v1/setup/sections", json={"session_id": s1["id"], "campus_id": main, "class_id": g9["id"], "group_id": sci, "count": 2})
+    r = await client.put("/api/v1/setup/sections", json={"session_id": s1["id"], "class_id": g9["id"], "group_id": sci, "count": 2})
     assert r.json()["letters"] == ["A", "B"]
-    assert (await client.delete(f"/api/v1/setup/campuses/{main}")).status_code == 409             # it has sections
     data = (await client.get("/api/v1/setup")).json()
     assert len(data["sections"]) == 2
 

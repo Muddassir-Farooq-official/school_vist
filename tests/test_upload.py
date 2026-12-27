@@ -6,6 +6,7 @@ import io
 
 from tests.school_fixtures import admit_body, photo
 
+# an old file still has a Campus column: it is ignored (one campus per system)
 HEAD = ["Admission no.", "Full name", "Gender (M/F)", "Date of birth", "B-Form", "Father's name", "Father's / guardian's CNIC", "Mobile",
         "Campus", "Class", "Group", "Section", "Roll no."]
 
@@ -80,7 +81,7 @@ async def test_check_then_save_with_families_and_sign_ins(client, school):
 
 async def test_wrong_rows_save_nothing(client, school):
     p = await photo(client)
-    await client.post("/api/v1/students", json=admit_body(school["places"][("Main", "Class 1")], p, b_form="17301-5555555-1", previous_school="X School"))
+    await client.post("/api/v1/students", json=admit_body(school["places"][("A", "Class 1")], p, b_form="17301-5555555-1", previous_school="X School"))
     rows = [GOOD[0],
             ["1456", "Copy", "M", "04/05/2018", "17301-1111112-1", "Raza Khan", "17301-9999999-1", "03001110001", "Main", "Class 1", "", "A", ""],
             ["1500", "Has B-Form", "M", "04/05/2018", "17301-5555555-1", "X", "17301-7777777-1", "03001110005", "Main", "Class 1", "", "A", ""],
@@ -102,23 +103,6 @@ async def test_wrong_rows_save_nothing(client, school):
 async def test_new_numbers_pass_over_old_ones(client, school):
     rows = [["2026-001", "Old Number", "M", "04/05/2018", "17301-1111111-1", "Raza Khan", "17301-9999999-1", "0300-1110001", "Main", "Class 1", "", "A", ""]]
     assert (await send(client, xlsx(rows), check=False)).json()["saved"] is True
-    r = await client.post("/api/v1/students", json=admit_body(school["places"][("Main", "Class 1")], await photo(client), b_form="17301-5555555-1",
+    r = await client.post("/api/v1/students", json=admit_body(school["places"][("A", "Class 1")], await photo(client), b_form="17301-5555555-1",
                                                               cnic="17301-1212121-1", mobile="0300-5550000", previous_school="X School"))
     assert r.json()["admission_no"] == "2026-002" and r.json()["roll_no"] == 2
-
-
-async def test_campus_heads_upload_only_their_campus(client, school, make_user):
-    import uuid
-
-    from app.auth.models import UserRole
-    from app.core.db import SessionLocal
-    from tests.conftest import sign_in
-
-    await client.post("/api/v1/auth/logout")
-    head = await make_user(username="EMP-0009", roles=("TEACHER",))
-    async with SessionLocal() as db:
-        db.add(UserRole(user_id=head.id, role="CAMPUS_HEAD", campus_id=uuid.UUID(school["main"])))
-        await db.commit()
-    await sign_in(client, "EMP-0009")
-    b = (await send(client, xlsx(GOOD))).json()
-    assert [p["row"] for p in b["problems"]] == [4] and "not a campus you look after" in b["problems"][0]["problems"][0]

@@ -5,7 +5,7 @@
   const $ = function (id) { return document.getElementById(id); };
   const esc = function (v) { const d = document.createElement("div"); d.textContent = v == null ? "" : String(v); return d.innerHTML; };
   const ROLES = $("dy").getAttribute("data-roles").split(",");
-  const STAFF = ["ADMIN", "PRINCIPAL", "CAMPUS_HEAD", "TEACHER"].some(function (r) { return ROLES.indexOf(r) >= 0; });
+  const STAFF = ["ADMIN", "PRINCIPAL", "TEACHER"].some(function (r) { return ROLES.indexOf(r) >= 0; });
   function iso(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
   function shift(n) { const d = new Date($("dy-on").value + "T12:00:00"); d.setDate(d.getDate() + n); $("dy-on").value = iso(d); load(); }
   function entry(e, del) {

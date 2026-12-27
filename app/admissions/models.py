@@ -3,10 +3,10 @@
 - each applicant gets an application number APP-<session start year>-<serial> and a printable test slip
 - each class (in each session) sets whether it holds an entry test and an interview, and out of how many marks
 - the entry test needs 33% to pass, in every class that holds one
-- Class 11 (stage HSSC1) has a merit list per campus and group with its own seats:
+- Class 11 (stage HSSC1) has a merit list per group with its own seats:
   merit = Matric 50% + entry test 30% + interview 20%; a tie goes to the higher Matric marks, then the older candidate;
   Matric must be passed (33%); the school's own Class 10 students are on the same list as outsiders
-- teachers who mark the test are chosen per class, each session; admins, the principal and campus heads may also mark
+- teachers who mark the test are chosen per class, each session; admins and the principal may also mark
 - those offered a seat are admitted when they come; applicants can be admitted into the current or the next session
 """
 from __future__ import annotations
@@ -58,13 +58,12 @@ class Examiner(Base):
 
 
 class Seats(IdMixin, Base):
-    """Class 11 seats for one group at one campus in one session."""
+    """Class 11 seats for one group in one session."""
     __tablename__ = "admission_seats"
-    __table_args__ = (UniqueConstraint("session_id", "campus_id", "group_id", name="uq_admission_seats_place"),
+    __table_args__ = (UniqueConstraint("session_id", "group_id", name="uq_admission_seats_place"),
                       CheckConstraint("seats >= 0", name="seats"))
 
     session_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("sessions.id", ondelete="CASCADE"), nullable=False)
-    campus_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("campuses.id", ondelete="CASCADE"), nullable=False)
     group_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("class_groups.id", ondelete="CASCADE"), nullable=False)
     seats: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
 
@@ -86,7 +85,6 @@ class Applicant(IdMixin, TimeMixin, Base):
     session_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("sessions.id", ondelete="RESTRICT"), nullable=False, index=True)
     class_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("classes.id", ondelete="RESTRICT"), nullable=False, index=True)
     group_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("class_groups.id", ondelete="RESTRICT"), nullable=True)
-    campus_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("campuses.id", ondelete="RESTRICT"), nullable=False, index=True)
     step: Mapped[str] = mapped_column(String(10), nullable=False, default=Step.INQUIRY, index=True)
     closed_reason: Mapped[str] = mapped_column(String(200), nullable=False, default="")
     how_heard: Mapped[str] = mapped_column(String(80), nullable=False, default="")

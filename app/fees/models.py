@@ -1,5 +1,5 @@
 """Fees, part 1: the setup (Phase 2a). Owner's decisions (December 2026):
-- each fee is set per session, per class and per campus (the same class can cost more on one campus)
+- each fee is set per session and per class
 - kinds of fee: monthly (tuition ...), once at admission (admission fee, on its own challan at admission),
   in chosen months of the year (annual charges, exam charges); transport is set per student
 - discounts take money off the tuition fee only: sibling (2nd child onward, eldest pays full, % set by the school),
@@ -63,14 +63,13 @@ class FeeHead(IdMixin, TimeMixin, Base):
 
 
 class FeeAmount(IdMixin, Base):
-    """How much one fee is, for one class on one campus, in one session."""
+    """How much one fee is, for one class, in one session."""
     __tablename__ = "fee_amounts"
-    __table_args__ = (UniqueConstraint("session_id", "class_id", "campus_id", "head_id", name="uq_fee_amounts_place"),
+    __table_args__ = (UniqueConstraint("session_id", "class_id", "head_id", name="uq_fee_amounts_place"),
                       CheckConstraint("amount >= 0", name="amount"))
 
     session_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("sessions.id", ondelete="CASCADE"), nullable=False)
     class_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("classes.id", ondelete="CASCADE"), nullable=False)
-    campus_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("campuses.id", ondelete="CASCADE"), nullable=False)
     head_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("fee_heads.id", ondelete="CASCADE"), nullable=False)
     amount: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
 
@@ -128,7 +127,6 @@ class Challan(IdMixin, TimeMixin, Base):
     kind: Mapped[str] = mapped_column(String(10), nullable=False, default=ChallanKind.MONTHLY)
     student_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("students.id", ondelete="RESTRICT"), nullable=False, index=True)
     session_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("sessions.id", ondelete="RESTRICT"), nullable=False)
-    campus_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("campuses.id", ondelete="RESTRICT"), nullable=False, index=True)
     section_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("sections.id", ondelete="SET NULL"), nullable=True, index=True)
     class_label: Mapped[str] = mapped_column(String(80), nullable=False, default="")       # as printed: "Class 3 - A"
     month: Mapped[date] = mapped_column(Date, nullable=False, index=True)                  # the 1st of the month it is for
@@ -192,7 +190,6 @@ class Payment(IdMixin, TimeMixin, Base):
     serial: Mapped[int] = mapped_column(Integer, nullable=False)
     challan_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("fee_challans.id", ondelete="RESTRICT"), nullable=False, index=True)
     student_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("students.id", ondelete="RESTRICT"), nullable=False, index=True)
-    campus_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("campuses.id", ondelete="RESTRICT"), nullable=False)
     paid_on: Mapped[date] = mapped_column(Date, nullable=False, index=True)
     amount: Mapped[int] = mapped_column(Integer, nullable=False)                           # towards fees and arrears
     fine: Mapped[int] = mapped_column(Integer, nullable=False, default=0)                  # towards the late fine

@@ -120,7 +120,7 @@ async def audit_page(request: Request, user: User | None = Depends(optional_user
     return _page(request, "audit.html", user, "audit")
 
 
-STUDENT_STAFF = (Role.ADMIN, Role.PRINCIPAL, Role.CAMPUS_HEAD, Role.ACCOUNTS)
+STUDENT_STAFF = (Role.ADMIN, Role.PRINCIPAL, Role.ACCOUNTS)
 
 
 async def _staff_page(request: Request, user: User | None, template: str, active: str, **extra):
@@ -193,7 +193,7 @@ async def challans_print_page(request: Request, user: User | None = Depends(opti
     return await _roles_page(request, user, (Role.ADMIN, Role.ACCOUNTS, Role.PARENT, Role.STUDENT), "challan_print.html", "challans")
 
 
-ATT = (Role.ADMIN, Role.PRINCIPAL, Role.CAMPUS_HEAD, Role.TEACHER)
+ATT = (Role.ADMIN, Role.PRINCIPAL, Role.TEACHER)
 
 
 @router.get("/sw.js", include_in_schema=False)
@@ -222,10 +222,10 @@ async def register_page(request: Request, user: User | None = Depends(optional_u
 
 @router.get("/attendance/setup")
 async def attendance_setup_page(request: Request, user: User | None = Depends(optional_user)):
-    return await _roles_page(request, user, (Role.ADMIN, Role.PRINCIPAL, Role.CAMPUS_HEAD), "attendance_setup.html", "attendance-setup")
+    return await _roles_page(request, user, (Role.ADMIN, Role.PRINCIPAL), "attendance_setup.html", "attendance-setup")
 
 
-EX_OFFICE = (Role.ADMIN, Role.PRINCIPAL, Role.CAMPUS_HEAD)
+EX_OFFICE = (Role.ADMIN, Role.PRINCIPAL)
 
 
 @router.get("/exams")
@@ -273,7 +273,7 @@ async def diary_page(request: Request, user: User | None = Depends(optional_user
     return await _roles_page(request, user, Role.ALL, "diary.html", "diary")
 
 
-STAFF_OFFICE = (Role.ADMIN, Role.PRINCIPAL, Role.CAMPUS_HEAD, Role.ACCOUNTS)
+STAFF_OFFICE = (Role.ADMIN, Role.PRINCIPAL, Role.ACCOUNTS)
 
 
 @router.get("/staff")
@@ -328,7 +328,7 @@ async def pay_slip_page(slip_id: uuid.UUID, request: Request, user: User | None 
 
 @router.get("/my-pay")
 async def my_pay_page(request: Request, user: User | None = Depends(optional_user)):
-    return await _roles_page(request, user, (Role.ADMIN, Role.PRINCIPAL, Role.CAMPUS_HEAD, Role.ACCOUNTS, Role.TEACHER), "my_pay.html", "my-pay")
+    return await _roles_page(request, user, (Role.ADMIN, Role.PRINCIPAL, Role.ACCOUNTS, Role.TEACHER), "my_pay.html", "my-pay")
 
 
 @router.get("/staff/{staff_id}")
@@ -363,7 +363,7 @@ async def fee_setup_page(request: Request, user: User | None = Depends(optional_
 
 @router.get("/admissions/marking")
 async def marking_page(request: Request, user: User | None = Depends(optional_user)):
-    return await _roles_page(request, user, (Role.ADMIN, Role.PRINCIPAL, Role.CAMPUS_HEAD, Role.TEACHER), "marking.html", "marking")
+    return await _roles_page(request, user, (Role.ADMIN, Role.PRINCIPAL, Role.TEACHER), "marking.html", "marking")
 
 
 @router.get("/admissions/{applicant_id}/slip")

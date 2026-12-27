@@ -28,14 +28,14 @@ async def _setup(client, school, make_user):
         {"name": "Break", "starts": "09:20", "ends": "09:40", "is_break": True}, {"name": "3", "starts": "09:40", "ends": "10:20"}]})
     assert r.status_code == 200
     ps = (await client.get("/api/v1/timetable/periods")).json()["periods"]
-    nadia = (await client.get(f"/api/v1/teaching?section_id={school['places'][('Main', 'Playgroup')]}")).json()["teachers"][0]["id"]
+    nadia = (await client.get(f"/api/v1/teaching?section_id={school['places'][('A', 'Playgroup')]}")).json()["teachers"][0]["id"]
     return cls, eng, mat, ps, nadia
 
 
 async def test_periods_week_and_clashes(client, school, make_user):
     cls, eng, mat, ps, nadia = await _setup(client, school, make_user)
     assert (await client.put("/api/v1/timetable/periods", json={"periods": [{"name": "1", "starts": "08:00", "ends": "08:45"}, {"name": "2", "starts": "08:40", "ends": "09:20"}]})).status_code == 422
-    a, b = school["places"][("Main", "Playgroup")], school["places"][("Girls", "Playgroup")]
+    a, b = school["places"][("A", "Playgroup")], school["places"][("B", "Playgroup")]
     await client.put("/api/v1/teaching", json={"section_id": a, "subject_id": eng, "teacher_id": nadia})
     assert (await client.put(f"/api/v1/timetable/sections/{a}", json={"weekday": 0, "period_id": ps[0]["id"], "subject_id": eng})).status_code == 200
     assert (await client.put(f"/api/v1/timetable/sections/{a}", json={"weekday": 0, "period_id": ps[2]["id"], "subject_id": eng})).status_code == 422   # the break
@@ -47,12 +47,12 @@ async def test_periods_week_and_clashes(client, school, make_user):
     await client.post("/api/v1/auth/logout")
     await sign_in(client, "EMP-0003")
     me = (await client.get("/api/v1/timetable/me")).json()
-    assert me["lessons"] == 2 and me["rows"][0]["cells"][0]["section"] == "Playgroup - A" and me["rows"][0]["cells"][1]["section"] == "Playgroup - A"
+    assert me["lessons"] == 2 and me["rows"][0]["cells"][0]["section"] == "Playgroup - A" and me["rows"][0]["cells"][1]["section"] == "Playgroup - B"
 
 
 async def test_diary_by_the_subject_teacher_for_parents(client, school, make_user):
     cls, eng, mat, ps, nadia = await _setup(client, school, make_user)
-    pg = school["places"][("Main", "Playgroup")]
+    pg = school["places"][("A", "Playgroup")]
     kid = await _admit(client, pg)
     await client.put("/api/v1/teaching", json={"section_id": pg, "subject_id": eng, "teacher_id": nadia})
     await client.post("/api/v1/auth/logout")
@@ -75,5 +75,5 @@ async def test_diary_by_the_subject_teacher_for_parents(client, school, make_use
     mine = (await client.get("/api/v1/diary-mine")).json()["children"][0]
     assert mine["name"] == "Ali Raza" and [(e["subject"], e["text"]) for e in mine["entries"]] == [("English", "Learn the poem on page 12 and 13.")]
     assert (await client.get(f"/api/v1/timetable/sections/{pg}")).status_code == 200
-    assert (await client.get(f"/api/v1/timetable/sections/{school['places'][('Main', 'Class 1')]}")).status_code == 404
+    assert (await client.get(f"/api/v1/timetable/sections/{school['places'][('A', 'Class 1')]}")).status_code == 404
     assert kid["id"]

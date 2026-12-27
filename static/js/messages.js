@@ -52,11 +52,11 @@
     onTo();
   }
   function onTo() {
-    const to = $("mw-to").value, list = { CAMPUS: opts.campuses, CLASS: opts.classes, SECTION: opts.sections }[to];
+    const to = $("mw-to").value, list = { CLASS: opts.classes, SECTION: opts.sections }[to];
     $("mw-target-box").hidden = !list; $("mw-adm-box").hidden = to !== "FAMILY";
     $("mw-target").required = !!list; $("mw-adm").required = to === "FAMILY";
     if (list) { $("mw-target").innerHTML = list.map(function (x) { return '<option value="' + x.id + '">' + esc(x.name) + "</option>"; }).join(""); $("mw-target-label").textContent = opts.audiences[to].replace(/^An? /, ""); }
-    $("mw-staff-box").hidden = !(to === "SCHOOL" || to === "CAMPUS"); if ($("mw-staff-box").hidden) $("mw-staff").checked = false;
+    $("mw-staff-box").hidden = to !== "SCHOOL"; if ($("mw-staff-box").hidden) $("mw-staff").checked = false;
     S.form.marks($("ms-write"));
   }
   $("mw-to").addEventListener("change", onTo);

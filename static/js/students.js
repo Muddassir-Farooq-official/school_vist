@@ -15,13 +15,13 @@
     if (Array.prototype.some.call(sel.options, function (o) { return o.value === keep; })) sel.value = keep;
   }
   function sections() {
-    const c = $("st-campus").value, k = $("st-class").value;
-    fill($("st-section"), opts.sections.filter(function (s) { return (!c || s.campus_id === c) && (!k || s.class_id === k); })
-      .map(function (s) { return { id: s.id, name: s.label + (opts.campuses.length > 1 ? " (" + s.campus + ")" : "") }; }), "Every section");
+    const k = $("st-class").value;
+    fill($("st-section"), opts.sections.filter(function (s) { return !k || s.class_id === k; })
+      .map(function (s) { return { id: s.id, name: s.label }; }), "Every section");
     $("st-section-tools").hidden = !$("st-section").value;
   }
   function filtersOn() {
-    return ["st-campus", "st-class", "st-section"].filter(function (id) { return $(id).value; }).length +
+    return ["st-class", "st-section"].filter(function (id) { return $(id).value; }).length +
       ($("st-status").value !== "ACTIVE" ? 1 : 0) + ($("st-nophoto").checked ? 1 : 0);
   }
   function showFilters(open) {
@@ -40,14 +40,13 @@
         '<span class="sd-name"><strong><a href="/students/' + s.id + '">' + esc(s.full_name) + "</a></strong><small>" + esc(s.admission_no) + "</small></span></div></td>" +
       '<td class="sd-prog"><div><strong>' + esc(s.section || "No section") + "</strong><small>" + (s.roll_no == null ? "No roll no." : "Roll no. " + esc(s.roll_no)) + "</small></div></td>" +
       '<td class="sd-father">' + esc(s.father_name) + "</td>" +
-      '<td class="sd-session">' + esc(s.campus) + "</td>" +
       '<td class="sd-contact">' + (s.mobile ? '<a href="tel:' + esc(s.mobile) + '">' + esc(S.phone ? S.phone(s.mobile) : s.mobile) + "</a>" : '<span class="sd-dim">-</span>') + "</td>" +
       '<td class="sd-status"><span class="status-pill ' + (CHIP[s.status] || "") + '">' + esc(opts.statuses[s.status] || s.status) + "</span></td>" +
       '<td class="sd-act"><a class="sd-view" href="/students/' + s.id + '" tabindex="-1">Open</a></td></tr>';
   }
   async function load() {
     const p = new URLSearchParams({ q: $("st-q").value.trim(), status: $("st-status").value, page: String(page), size: String(SIZE) });
-    ["campus", "class", "section"].forEach(function (k) { if ($("st-" + k).value) p.set(k + "_id", $("st-" + k).value); });
+    ["class", "section"].forEach(function (k) { if ($("st-" + k).value) p.set(k + "_id", $("st-" + k).value); });
     if ($("st-nophoto").checked) p.set("no_photo", "true");
     const n = filtersOn();
     $("st-filter-count").textContent = n; $("st-filter-count").hidden = !n;
@@ -69,12 +68,12 @@
 
   $("st-q").addEventListener("input", function () { clearTimeout(timer); timer = setTimeout(again, 300); });
   $("st-filter-btn").addEventListener("click", function () { showFilters($("st-filters").hidden); });
-  ["st-campus", "st-class"].forEach(function (id) { $(id).addEventListener("change", function () { sections(); again(); }); });
+  ["st-class"].forEach(function (id) { $(id).addEventListener("change", function () { sections(); again(); }); });
   $("st-section").addEventListener("change", function () { $("st-section-tools").hidden = !$("st-section").value; again(); });
   $("st-status").addEventListener("change", again);
   $("st-nophoto").addEventListener("change", again);
   $("st-clear").addEventListener("click", function () {
-    ["st-campus", "st-class", "st-section"].forEach(function (id) { $(id).value = ""; });
+    ["st-class", "st-section"].forEach(function (id) { $(id).value = ""; });
     $("st-status").value = "ACTIVE"; $("st-nophoto").checked = false; sections(); again();
   });
   $("st-prev").addEventListener("click", function () { page -= 1; load(); window.scrollTo(0, 0); });
@@ -100,8 +99,6 @@
     const r = await S.api("/api/v1/students/options");
     if (!r.ok) { S.toast(S.message(r.body, "Could not load.")); return; }
     opts = r.body;
-    fill($("st-campus"), opts.campuses, opts.campuses.length > 1 ? "Every campus" : null);
-    $("st-campus").parentNode.hidden = opts.campuses.length < 2;
     fill($("st-class"), opts.classes, "Every class");
     $("st-status").innerHTML = Object.keys(opts.statuses).map(function (k) { return '<option value="' + k + '">' + esc(opts.statuses[k]) + "</option>"; }).join("") +
       '<option value="">Everyone</option>';

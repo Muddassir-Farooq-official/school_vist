@@ -18,13 +18,13 @@ from app.core.db import get_db
 from app.core.deps import ready_user, require
 from app.core.errors import Conflict, NotAllowed, NotFound, ValidationFailed
 from app.exams.models import DEFAULT_SCALE, Exam, ExamMark, ExamSettings, ExamState as ES, Paper, Remark, Teaching
-from app.school.models import Campus, ClassGroup, School, SchoolClass, Section, Session, Subject
+from app.school.models import ClassGroup, School, SchoolClass, Section, Session, Subject
 from app.students import service as sv
 from app.students.models import Family, Status, Student
 
 router = APIRouter(prefix="/api/v1", tags=["exams"])
 admin = require(Role.ADMIN)
-OFFICE = (Role.ADMIN, Role.PRINCIPAL, Role.CAMPUS_HEAD)
+OFFICE = (Role.ADMIN, Role.PRINCIPAL)
 
 
 def _office(user: User) -> bool:
@@ -62,7 +62,7 @@ def grade_of(pct: float | None, sc: list[dict]) -> str:
 @router.get("/teaching", summary="A section's subjects and who teaches each (or every section's, for the overview)")
 async def teaching(section_id: uuid.UUID, db: AsyncSession = Depends(get_db), user: User = Depends(require(*OFFICE))) -> dict:
     sec = await db.get(Section, section_id)
-    if sec is None or not sv.in_scope(user, sec.campus_id):
+    if sec is None:
         raise NotFound("That section is not there.")
     subs = await section_subjects(db, sec)
     have = {t.subject_id: t.teacher_id for t in (await db.execute(select(Teaching).where(Teaching.section_id == sec.id))).scalars()}
@@ -172,8 +172,8 @@ async def exam_detail(exam_id: uuid.UUID, db: AsyncSession = Depends(get_db), us
     e = await _exam(db, exam_id)
     papers = (await db.execute(select(Paper, Subject, SchoolClass).join(Subject, Subject.id == Paper.subject_id).join(SchoolClass, SchoolClass.id == Paper.class_id)
                                .where(Paper.exam_id == e.id).order_by(SchoolClass.position, Subject.position))).all()
-    secs = (await db.execute(select(Section, SchoolClass, ClassGroup, Campus).join(SchoolClass, SchoolClass.id == Section.class_id).outerjoin(ClassGroup, ClassGroup.id == Section.group_id)
-                             .join(Campus, Campus.id == Section.campus_id).where(Section.session_id == e.session_id, Section.class_id.in_({p.class_id for p, _, _ in papers} or {uuid.UUID(int=0)}))
+    secs = (await db.execute(select(Section, SchoolClass, ClassGroup).join(SchoolClass, SchoolClass.id == Section.class_id).outerjoin(ClassGroup, ClassGroup.id == Section.group_id)
+                             .where(Section.session_id == e.session_id, Section.class_id.in_({p.class_id for p, _, _ in papers} or {uuid.UUID(int=0)}))
                              .order_by(SchoolClass.position, Section.letter))).all()
     kids = dict((await db.execute(select(Student.section_id, func.count()).where(Student.status == Status.ACTIVE).group_by(Student.section_id))).all())
     entered: dict[tuple, int] = {}
@@ -185,14 +185,14 @@ async def exam_detail(exam_id: uuid.UUID, db: AsyncSession = Depends(get_db), us
         by_class.setdefault(str(c.id), {"class": c.name, "papers": [], "sections": []})["papers"].append(
             {"id": str(p.id), "subject": sub.name, "group_id": str(sub.group_id) if sub.group_id else None, "total": p.total_marks, "pass": p.pass_marks,
              "on": p.on.isoformat() if p.on else None, "counted": p.counted})
-    for s, c, g, cp in secs:
+    for s, c, g in secs:
         cl = by_class.get(str(c.id))
         if cl is None:
             continue
         mine = [p for p, sub, _ in papers if p.class_id == c.id and (sub.group_id is None or sub.group_id == s.group_id)]
         n = kids.get(s.id, 0)
         done = sum(1 for p in mine if n and entered.get((p.id, s.id), 0) >= n)
-        cl["sections"].append({"id": str(s.id), "label": _label(c, g, s), "campus": cp.name, "students": n, "papers": len(mine), "complete": done})
+        cl["sections"].append({"id": str(s.id), "label": _label(c, g, s), "students": n, "papers": len(mine), "complete": done})
     return {**_exam_out(e, [v["class"] for v in by_class.values()]), "by_class": list(by_class.values()), "can_change": Role.ADMIN in user.role_codes}
 
 
@@ -279,7 +279,7 @@ def _num(v: Decimal | None) -> float | None:
 # ------------------------------------------------------------------ marks entry
 async def _can_mark(db: AsyncSession, user: User, sec: Section, sub_id: uuid.UUID) -> bool:
     if _office(user):
-        return sv.in_scope(user, sec.campus_id) or Role.ADMIN in user.role_codes or Role.PRINCIPAL in user.role_codes
+        return True
     if sec.class_teacher_id == user.id:
         return True
     t = await db.get(Teaching, (sec.id, sub_id))
@@ -378,7 +378,7 @@ async def save_remark(exam_id: uuid.UUID, student_id: uuid.UUID, body: RemarkIn,
     e = await _exam(db, exam_id)
     s = await db.get(Student, student_id)
     sec = await db.get(Section, s.section_id) if s and s.section_id else None
-    if s is None or sec is None or not (sec.class_teacher_id == user.id or (_office(user) and sv.in_scope(user, s.campus_id))):
+    if s is None or sec is None or not (sec.class_teacher_id == user.id or _office(user)):
         raise NotFound("That student is not there, or the remark is not yours to write.")
     r = await db.get(Remark, (e.id, s.id))
     if r is None:
@@ -435,7 +435,7 @@ async def section_results(db: AsyncSession, e: Exam, sec: Section) -> dict:
 
 async def _results_allowed(db: AsyncSession, user: User, sec: Section) -> bool:
     if _office(user):
-        return sv.in_scope(user, sec.campus_id) or Role.ADMIN in user.role_codes or Role.PRINCIPAL in user.role_codes
+        return True
     if sec.class_teacher_id == user.id:
         return True
     return (await db.execute(select(Teaching).where(Teaching.section_id == sec.id, Teaching.teacher_id == user.id))).first() is not None

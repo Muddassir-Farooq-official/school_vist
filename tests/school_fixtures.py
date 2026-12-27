@@ -18,7 +18,7 @@ def jpeg(w=300, h=360, fmt="JPEG") -> bytes:
 
 @pytest.fixture
 async def school(client, make_user, monkeypatch, tmp_path):
-    """A school with two campuses, the current session 2026-27, Playgroup, Class 1 and Class 9 (Science), sections A."""
+    """A school (one campus per system), the current session 2026-27, Playgroup, Class 1 and Class 9 (Science), sections A and B."""
     from app.core.config import settings
 
     monkeypatch.setattr(settings, "two_factor_for_admins", False)
@@ -26,21 +26,18 @@ async def school(client, make_user, monkeypatch, tmp_path):
     await make_user(username="ADMIN", roles=("ADMIN",))
     await sign_in(client, "admin")
     await client.put("/api/v1/setup/school", json={"name": "Green Valley School"})
-    main = (await client.post("/api/v1/setup/campuses", json={"name": "Main"})).json()["id"]
-    girls = (await client.post("/api/v1/setup/campuses", json={"name": "Girls"})).json()["id"]
     sess = (await client.post("/api/v1/setup/sessions", json={"starts_on": "2026-04-01", "ends_on": "2027-03-31", "is_current": True})).json()["id"]
     for name, stage in (("Playgroup", "EARLY"), ("Class 1", "PRIMARY"), ("Class 9", "SSC1")):
         assert (await client.post("/api/v1/setup/classes", json={"name": name, "stage": stage})).status_code == 201
     setup = (await client.get("/api/v1/setup")).json()
     cls = {c["name"]: c for c in setup["classes"]}
     science = next(g["id"] for g in cls["Class 9"]["groups"] if g["name"] == "Science")
-    for campus in (main, girls):
-        for c in ("Playgroup", "Class 1"):
-            await client.put("/api/v1/setup/sections", json={"session_id": sess, "campus_id": campus, "class_id": cls[c]["id"], "group_id": None, "count": 1})
-        await client.put("/api/v1/setup/sections", json={"session_id": sess, "campus_id": campus, "class_id": cls["Class 9"]["id"], "group_id": science, "count": 1})
+    for c in ("Playgroup", "Class 1"):
+        await client.put("/api/v1/setup/sections", json={"session_id": sess, "class_id": cls[c]["id"], "group_id": None, "count": 2})
+    await client.put("/api/v1/setup/sections", json={"session_id": sess, "class_id": cls["Class 9"]["id"], "group_id": science, "count": 2})
     opts = (await client.get("/api/v1/students/options")).json()
-    places = {(s["campus"], s["class"]): s["id"] for s in opts["sections"]}
-    return {"main": main, "girls": girls, "places": places, "classes": cls}
+    places = {(s["letter"], s["class"]): s["id"] for s in opts["sections"]}           # ("A", "Playgroup"), ("B", "Playgroup") ...
+    return {"places": places, "classes": cls, "session": sess}
 
 
 async def photo(client) -> str:

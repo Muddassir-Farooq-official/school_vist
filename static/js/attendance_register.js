@@ -31,7 +31,7 @@
   (async function start() {
     const r = await S.api("/api/v1/attendance/day");
     if (!r.ok) { S.toast(S.message(r.body, "Could not load.")); return; }
-    $("ar-section").innerHTML = r.body.sections.map(function (x) { return '<option value="' + x.id + '">' + esc(x.label + " · " + x.campus) + "</option>"; }).join("");
+    $("ar-section").innerHTML = r.body.sections.map(function (x) { return '<option value="' + x.id + '">' + esc(x.label) + "</option>"; }).join("");
     const now = new Date(), opts = [];
     for (let i = 0; i < 12; i++) { const d = new Date(now.getFullYear(), now.getMonth() - i, 1); opts.push([d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"), MONTHS[d.getMonth()] + " " + d.getFullYear()]); }
     $("ar-month").innerHTML = opts.map(function (o) { return '<option value="' + o[0] + '">' + o[1] + "</option>"; }).join("");

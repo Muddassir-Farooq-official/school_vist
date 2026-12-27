@@ -1,5 +1,33 @@
 [
   {
+    "version": "10.0.0",
+    "date": "2026-12-27",
+    "title": "One campus per system",
+    "summary": "Each campus now has its own school_vist, so campuses are gone from every page: no campus to choose on an inquiry, a student, a fee, a challan or a notice.",
+    "changes": [
+      {
+        "kind": "changed",
+        "for": "Everyone",
+        "text": "Campuses are gone from School setup, admissions, students, fees, challans, payments, defaulters, messages, staff and the home page. Sections, fee amounts and Class 11 seats are set per class (or group) only."
+      },
+      {
+        "kind": "changed",
+        "for": "School admins",
+        "text": "The Campus head role is gone: campus heads are now Principals. A second campus is set up as its own system, with its own address, sign-ins and records."
+      },
+      {
+        "kind": "changed",
+        "for": "School admins",
+        "text": "Every record is kept. The campus's address and phone go into the school's details where those were empty, and notices sent to the campus now show as sent to the whole school."
+      },
+      {
+        "kind": "changed",
+        "for": "Office staff",
+        "text": "Home shows students by class (girls and boys) in place of students by campus. An upload file that still has a Campus column works: the column is ignored."
+      }
+    ]
+  },
+  {
     "version": "9.1.0",
     "date": "2026-12-26",
     "title": "Payroll and pay slips",

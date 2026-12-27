@@ -16,7 +16,7 @@
     $("sl-school-meta").textContent = [school.address, school.city, school.phone].filter(Boolean).join(" · ");
     $("sl-photo").src = a.has_photo ? "/api/v1/admissions/applicants/" + ID + "/photo" : ""; $("sl-photo").hidden = !a.has_photo;
     const rows = [["Application no.", a.application_no], ["Name", a.full_name], ["Father's name", a.father_name], ["Class", a["class"] + (a.group ? " " + a.group : "")],
-      ["Session", a.session], ["Campus", a.campus], ["Test", a.test_when || "The school will tell you"], ["Place", a.test_place || "-"]];
+      ["Session", a.session], ["Test", a.test_when || "The school will tell you"], ["Place", a.test_place || "-"]];
     if (a.interview_total) rows.push(["Interview", "After the test (the school will tell you the time)"]);
     $("sl-rows").innerHTML = rows.map(function (x) { return "<dt>" + esc(x[0]) + "</dt><dd>" + esc(x[1]) + "</dd>"; }).join("");
     $("sl-card").hidden = false;
