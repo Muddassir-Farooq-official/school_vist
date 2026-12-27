@@ -1,5 +1,28 @@
 [
   {
+    "version": "11.6.0",
+    "date": "2026-12-27",
+    "title": "Dropdown lists the school can change",
+    "summary": "Boxes that were typed in by hand now give a list to choose from, with Other… to type something new. A school admin changes any list on System → Dropdown lists.",
+    "changes": [
+      {
+        "kind": "new",
+        "for": "The office",
+        "text": "Lists to choose from: how they heard about the school, religion, nationality, last class at the previous school, why a student left, why an applicant was not admitted, job title, qualification, why an employee left, holiday names and exam names."
+      },
+      {
+        "kind": "new",
+        "for": "School admins",
+        "text": "System → Dropdown lists: add, remove, reorder or rename entries in any list, or go back to the ready-made list. The principal can see them."
+      },
+      {
+        "kind": "changed",
+        "for": "Everyone in the office",
+        "text": "Every list has Other… so nothing is ever blocked; a record whose value is not in the list shows it under Other…."
+      }
+    ]
+  },
+  {
     "version": "11.5.0",
     "date": "2026-12-27",
     "title": "The Timetable wizard, with an automatic timetable maker",

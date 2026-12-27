@@ -109,7 +109,7 @@
     if (!text) { if (p) p.remove(); el.removeAttribute("aria-invalid"); el.removeAttribute("aria-describedby"); return; }
     if (!p) {
       p = document.createElement("p"); p.className = "fx-err"; p.id = el.id + "-err";
-      const after = el.closest(".photo-box") || el.closest(".pw-wrap") || el;
+      const after = el.closest(".photo-box") || el.closest(".pw-wrap") || el.closest(".ch-wrap") || el;
       after.insertAdjacentElement("afterend", p);
     }
     p.textContent = text;
@@ -332,6 +332,68 @@
       });
     }
   }
+  // ---------------------------------------------------------------- dropdown lists (11.6): <input data-choices="religion">
+  // becomes a list the school admin can change (System → Dropdown lists), with "Other…" to type something new. The input
+  // stays the value: a page's script reads and sets it as before, and the list follows.
+  const OTHER = "__other__";
+  function wireChoice(el, values) {
+    el.setAttribute("data-ch-done", "1");
+    const sel = document.createElement("select");
+    sel.id = el.id + "-pick";
+    const wrap = document.createElement("span");
+    wrap.className = "ch-wrap";
+    el.parentNode.insertBefore(wrap, el);
+    wrap.appendChild(sel); wrap.appendChild(el);
+    const label = el.id ? document.querySelector('label[for="' + el.id + '"]') : null;
+    if (label) {
+      if (!label.id) label.id = el.id + "-label";
+      sel.setAttribute("aria-labelledby", label.id);
+      label.addEventListener("click", function (e) { if (el.classList.contains("ch-off")) { e.preventDefault(); sel.focus(); } });
+    }
+    el.setAttribute("placeholder", "Type it here");
+    function options(extra) {
+      const list = values.slice();
+      sel.innerHTML = '<option value="">Choose</option>' + list.map(function (v) { return "<option>" + escapeHtml(v) + "</option>"; }).join("") +
+        '<option value="' + OTHER + '">Other…</option>';
+      if (extra) sel.value = extra;
+    }
+    function sync(v) {
+      v = (v || "").trim();
+      const hit = values.find(function (x) { return x.toLowerCase() === v.toLowerCase(); });
+      if (!v) { sel.value = ""; el.classList.add("ch-off"); }
+      else if (hit) { sel.value = hit; el.classList.add("ch-off"); }
+      else { sel.value = OTHER; el.classList.remove("ch-off"); }
+    }
+    options();
+    Object.defineProperty(el, "value", {
+      configurable: true,
+      get: function () { return NATIVE.get.call(el); },
+      set: function (v) { NATIVE.set.call(el, v == null ? "" : v); sync(NATIVE.get.call(el)); },
+    });
+    const focus = el.focus.bind(el);
+    el.focus = function (o) { if (el.classList.contains("ch-off")) sel.focus(o); else focus(o); };
+    sel.addEventListener("change", function () {
+      if (sel.value === OTHER) { NATIVE.set.call(el, ""); el.classList.remove("ch-off"); focus(); }
+      else { NATIVE.set.call(el, sel.value); el.classList.add("ch-off"); }
+      el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    const mirror = function () { sel.disabled = el.disabled; sel.required = el.required; };
+    new MutationObserver(mirror).observe(el, { attributes: true, attributeFilter: ["disabled", "required"] });
+    mirror();
+    sync(NATIVE.get.call(el));
+  }
+  function escapeHtml(v) { const d = document.createElement("div"); d.textContent = v; return d.innerHTML; }
+  function wireChoices(root) {
+    const els = Array.prototype.slice.call((root || document).querySelectorAll("input[data-choices]:not([data-ch-done])"));
+    if (!els.length) return Promise.resolve();
+    const keys = Array.from(new Set(els.map(function (e) { return e.getAttribute("data-choices"); })));
+    return api("/api/v1/choices?keys=" + keys.join(",")).then(function (r) {
+      if (!r.ok) return;
+      els.forEach(function (el) { const v = r.body.lists[el.getAttribute("data-choices")]; if (v) wireChoice(el, v); });
+    });
+  }
+  window.School.choices = wireChoices;
+  wireChoices(document);
   // the account menu at the top right closes when clicking elsewhere
   const um = document.querySelector(".user-menu");
   if (um) document.addEventListener("click", function (e) { if (um.open && !um.contains(e.target)) um.open = false; });

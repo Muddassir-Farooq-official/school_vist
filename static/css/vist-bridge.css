@@ -183,3 +183,16 @@ body:has(.sf-embed) .demo-pill { display: none; }
 #tw-load-rows td { white-space: nowrap; }
 #tw-clashes li { align-items: center; }
 #tw-clashes .status-pill { white-space: nowrap; flex: none; min-width: 92px; justify-content: center; }
+
+/* ---------------------------------------------------------------- dropdown lists with "Other…" (11.6) */
+.ch-wrap { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ch-wrap > select, .ch-wrap > input { width: 100%; margin: 0; }
+.ch-off { display: none !important; }
+.ch-lists { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; align-items: start; }
+.ch-card .panel-header { justify-content: space-between; }
+.ch-items { list-style: none; margin: 8px 0 10px; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 360px; overflow-y: auto; }
+.ch-items li { display: flex; gap: 6px; align-items: center; }
+.ch-items input { flex: 1; min-width: 0; margin: 0; }
+.ch-add { display: flex; gap: 8px; }
+.ch-add input { flex: 1; min-width: 0; margin: 0; }
+.ch-lists .panel { margin: 0; }

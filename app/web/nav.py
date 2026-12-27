@@ -68,6 +68,8 @@ ITEMS: list[dict] = [
      "icon": "settings", "keywords": "test totals examiners seats"},
     {"slug": "setup", "label": "School setup", "href": "/admin/setup", "roles": (Role.ADMIN,), "group": "System", "icon": "programs",
      "keywords": "sessions classes subjects sections logo colour color theme brand"},
+    {"slug": "choices", "label": "Dropdown lists", "href": "/admin/lists", "roles": (Role.ADMIN, Role.PRINCIPAL), "group": "System", "icon": "tasks",
+     "keywords": "drop down options choices religion designation qualification heard reasons holidays exam names"},
     {"slug": "audit", "label": "Audit log", "href": "/admin/audit", "roles": (Role.ADMIN,), "group": "System", "icon": "shield",
      "keywords": "history who changed sign-ins"},
     {"slug": "two-step", "label": "Two-step sign-in", "href": "/account/two-step", "roles": (Role.ADMIN,), "group": "System", "icon": "key",

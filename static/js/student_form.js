@@ -248,7 +248,6 @@
     if (!$("lv-conduct").options[1]) {
       $("lv-conduct").insertAdjacentHTML("beforeend", c.conducts.map(function (x) { return "<option>" + esc(x) + "</option>"; }).join(""));
       $("ct-conduct").innerHTML = c.conducts.map(function (x) { return "<option>" + esc(x) + "</option>"; }).join("");
-      $("lv-reasons").innerHTML = c.reasons.map(function (x) { return '<option value="' + esc(x) + '">'; }).join("");
     }
     if (c.conduct) $("ct-conduct").value = c.conduct;
     $("ct-exam").value = c.last_exam || $("ct-exam").value;
